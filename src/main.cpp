@@ -39,8 +39,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   g3.openLaunchpad = [] { if (GetHooks().openLaunchpad) GetHooks().openLaunchpad(); };
   g3.openSettings = [] { if (GetHooks().openSettings) GetHooks().openSettings(); };
   g3.quit = [] { if (GetHooks().quit) GetHooks().quit(); };
-  GetHooks().applyTaskbarMode = ApplyTaskbarMode;
-  ApplyTaskbarMode(core.cfg.getStr("taskbar", "off"), core.cfg.getStr("taskbarColor", "#202020"), core.cfg.getInt("taskbarAlpha", 60));
   SetDblClickHideIcons(core.cfg.getBool("dblClickHideIcons", false));
   int deskIconToken = core.cfg.onChange([](const std::string& k, const Json& v) {
     if (k == "dblClickHideIcons") SetDblClickHideIcons(v.is_boolean() && v.get<bool>());
@@ -48,7 +46,6 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   MSG m; while (GetMessageW(&m, nullptr, 0, 0) > 0) { TranslateMessage(&m); DispatchMessageW(&m); }
   core.cfg.removeListener(deskIconToken);
   ShutdownDblClickHideIcons();
-  ApplyTaskbarMode("off", "#202020", 60);
   ShutdownCore(core);
   EmergencyRestoreTaskbar();
   if (mtx) CloseHandle(mtx);

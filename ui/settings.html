@@ -16,6 +16,12 @@
   .brand b { font-size: 16px; letter-spacing: .3px; }
   nav button { display: flex; align-items: center; gap: 11px; width: 100%; padding: 10px 12px; border: 0; border-radius: 11px; background: none; color: #a4aabd; font: inherit; cursor: pointer; outline: none; transition: background .15s, color .15s; }
   nav button:focus-visible { box-shadow: 0 0 0 2px rgba(120,140,255,.5); }
+  .mb-pin-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid var(--line); font-size: 13px; }
+  .mb-pin-x { width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: rgba(255,255,255,.78); font-size: 12px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .14s ease, color .14s ease; }
+  .mb-pin-x:hover { background: rgba(255,255,255,.26); color: #fff; }
+  body.glass-white .mb-pin-chip { background: rgba(20,22,28,.24); border-color: rgba(255,255,255,.24); }
+  body.glass-white .mb-pin-x { background: rgba(255,255,255,.18); color: #fff; }
+  body.glass-white .mb-pin-x:hover { background: rgba(255,255,255,.34); }
   nav button[data-p="general"] { margin-top: auto; }
   nav button svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
   nav button:hover { background: rgba(255,255,255,.05); color: #fff; }
@@ -227,7 +233,7 @@
 <div id="winBar"><div id="winDrag"></div><div id="winBtns"><button type="button" data-w="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button type="button" data-w="max" title="最大化／還原"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button><button type="button" class="x" data-w="close" title="關閉"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div></div>
 <nav>
   <div class="brand"><img src="icon-64.png" onerror="this.style.display='none'"><b>Auradesktop</b></div>
-  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="taskbar"><svg viewBox="0 0 24 24"><rect x="2" y="15" width="20" height="5" rx="2"/><path d="M6 9h12M9 5h6"/></svg>工作列</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
+  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
   <div class="ver">Auradesktop 控制介面</div>
 </nav>
 <main>
@@ -280,8 +286,8 @@
       <div id="mbPinsBox" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" class="btn-reset" data-quickpin="Gemini|https://gemini.google.com">＋ Gemini</button>
-        <button type="button" class="btn-reset" data-quickpin="Claude|https://claude.ai">＋ Claude</button>
-        <button type="button" class="btn-reset" data-quickpin="Surfshark|https://my.surfshark.com">＋ Surfshark</button>
+        <button type="button" class="btn-reset" data-quickpin="Claude|shell:AppsFolder\Claude_pzs8sxrjxfjjc!Claude">＋ Claude</button>
+        <button type="button" class="btn-reset" data-quickpin="Surfshark|C:\Program Files\Surfshark\Surfshark.exe">＋ Surfshark</button>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
         <input type="text" id="mbPinName" placeholder="名稱（例：Notion）" style="width:150px;background:rgba(255,255,255,.08);color:#eceef5;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font:inherit;outline:none;user-select:text;">
@@ -291,18 +297,11 @@
     </div>
     <p class="hint">「時間」與「隱私指示燈（麥克風／相機／螢幕錄製）」為固定顯示項目，無法關閉；時間僅可調整顯示格式（支援 yyyy、MM、dd、HH/hh、mm、ss、W 星期、A 上下午）。</p>
   </section>
-  <section id="taskbar"><div class="sec-hd"><div><h2>工作列</h2><p class="sub">美化 Windows 工作列的外觀（由內建 TranslucentTB 提供）</p></div><button type="button" class="btn-reset" data-reset="taskbar">恢復預設</button></div>
-    <div class="grid">
-      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div><div class="txt"><div class="t">效果</div><div class="d">切換後立即生效</div></div><div class="ctl"><select data-key="taskbar"><option value="off">關閉</option><option value="clear">全透明</option><option value="blur">模糊</option><option value="acrylic">壓克力</option><option value="opaque">純色</option></select></div></div>
-      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3c5 5.5 7 8.3 7 11a7 7 0 0 1-14 0c0-2.7 2-5.5 7-11z"/></svg></div><div class="txt"><div class="t">顏色</div><div class="d">模糊、壓克力、純色會套用</div></div><div class="ctl"><input type="color" data-key="taskbarColor"></div></div>
-      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg></div><div class="txt"><div class="t">濃度</div><div class="d">越低越透明（純色固定 100%）</div></div><div class="ctl"><input type="range" min="0" max="100" data-key="taskbarAlpha"><span class="val"></span></div></div>
-    </div>
-    <p class="hint">關閉效果或離開 Auradesktop 時，工作列會自動還原。</p>
-  </section>
   <section id="dock"><div class="sec-hd"><div><h2>Dock 美化</h2><p class="sub">尺寸、位置、材質、動畫、啟動台與釘選程式</p></div><button type="button" class="btn-reset" data-reset="dock">恢復預設</button></div>
     <div class="grid">
       <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg></div><div class="txt"><div class="t">顯示 Dock</div><div class="d">底部程式列，顯示釘選與執行中的程式。</div></div><div class="ctl"><input type="checkbox" data-key="showDock"></div></label>
       <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4" fill="#ff3b30" stroke="none"/><rect x="4" y="8" width="12" height="12" rx="3"/></svg></div><div class="txt"><div class="t">通知數量角標</div><div class="d">在 Dock 圖示右上角顯示未讀通知紅點與數量（支援 Discord、Telegram、Windows 通知等）。</div></div><div class="ctl"><input type="checkbox" data-key="dockBadges"></div></label>
+      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="txt"><div class="t">通知提示</div><div class="d">收到未讀通知時，圖示會跳動並顯示紅橘色呼吸光暈提醒。</div></div><div class="ctl"><input type="checkbox" data-key="dockNotifAlert"></div></label>
     </div>
     <div class="h3-row"><h3>行為</h3><button type="button" class="btn-reset" data-reset="dockBehavior">恢復預設</button></div>
     <div class="grid">
@@ -376,8 +375,6 @@
       <div class="card wide"><div class="txt"><div class="t">顯示策略</div><div class="disp-sub" id="dockDispInfo"></div></div><div class="ctl"><div class="seg" id="dockDispSeg"></div></div></div>
       <div class="card wide"><div class="txt"><div class="t">開始功能表</div><div class="d">在 Dock 最左側顯示 Windows 開始功能表按鈕</div></div><div class="ctl"><input type="checkbox" data-key="dockStartBtn"></div></div>
     </div>
-    <h3>已釘選</h3><div id="pins"></div>
-    <p class="hint">右鍵點選 Dock 圖示選擇「釘選至工作列」，即可同步固定到 Dock。</p>
   </section>
   <section id="widgets"><div class="sec-hd"><div><h2>桌面小工具</h2><p class="sub">選擇要顯示哪些卡片與放在哪一側</p></div><button type="button" class="btn-reset" data-reset="widgets">恢復預設</button></div>
     <div class="grid">
@@ -555,7 +552,7 @@ const PRESETS = {
     glassTint: '#ffffff', glassTintAlpha: 0, glassBlur: 1, glassBlurEdge: true,
     glassLightIntensity: 35, glassLightAngle: 135, glassReflect: 20, glassReflectSharp: 50,
     glassBorderWidth: 1, glassBorderAlpha: 24, glassShadow: 28, glassShadowSpread: 16,
-    dockGenie: false, launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100, dockStartBtn: true, dockBadges: true
+    dockGenie: false, launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100, dockStartBtn: true, dockBadges: true, dockNotifAlert: true
   },
   widgets: { showWidgets: false, widgetsSide: 'right', widgetsLocked: false, widgetsPos: null, widgetLayout: null, widgetSizes: { clock: '2x2', weather: '2x2', perf: '2x2', music: '2x2', calendar: '2x2', todo: '2x2', countdown: '2x2' }, widgetCards: { clock: true, weather: true, perf: true, music: true, calendar: true, todo: true, countdown: true } },
   island: { showIsland: true, islandClock: false, islandPrivacy: true, islandShowFs: false, islandShowMax: false, islandHideMax: true, islandSize: 'md', islandWidth: 100, islandDisplay: 'follow', islandExpandMode: 'click', islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' }
@@ -662,6 +659,15 @@ function drawMbOrder() {
       e.preventDefault();
       mbDragFrom = i;
       const startX = e.clientX, startY = e.clientY;
+      const chips = [...box.querySelectorAll('.mb-chip')];
+      const rects = chips.map((c) => c.getBoundingClientRect());
+      const centers = rects.map((r) => r.left + r.width / 2);
+      const step = rects.length > 1 ? Math.max(1, rects[1].left - rects[0].left) : (rects[0].width + 8);
+      const dragW = rects[i].width + (rects.length > 1 ? Math.max(0, rects[1].left - rects[0].right) : 8);
+      let curTarget = i;
+      chips.forEach((c) => {
+        if (c !== ch) c.style.transition = 'transform .16s cubic-bezier(.2,.9,.3,1)';
+      });
       ch.classList.add('drag');
       ch.style.cursor = 'grabbing';
       ch.style.transition = 'none';
@@ -673,44 +679,42 @@ function drawMbOrder() {
         if (mbDragFrom < 0) return;
         const dx = ev.clientX - startX, dy = ev.clientY - startY;
         ch.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
-        $$('.mb-chip.over', box).forEach((x) => x.classList.remove('over'));
-        const chips = [...box.querySelectorAll('.mb-chip')];
-        for (const c of chips) {
-          if (c === ch) continue;
-          const r = c.getBoundingClientRect();
-          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
-            c.classList.add('over');
-            break;
-          }
+        const dragCX = centers[i] + dx;
+        let nextT = 0;
+        for (let j = 0; j < centers.length; j++) {
+          if (dragCX > centers[j]) nextT = j;
         }
+        if (nextT < 0) nextT = 0;
+        if (nextT >= chips.length) nextT = chips.length - 1;
+        curTarget = nextT;
+        chips.forEach((c, idx) => {
+          if (c === ch) return;
+          c.classList.remove('over');
+          let shift = 0;
+          if (i < curTarget && idx > i && idx <= curTarget) shift = -dragW;
+          else if (i > curTarget && idx >= curTarget && idx < i) shift = dragW;
+          c.style.transform = shift ? `translate3d(${shift}px, 0, 0)` : '';
+        });
       };
-      const up = (ev) => {
+      const up = () => {
         ch.removeEventListener('pointermove', move);
         ch.removeEventListener('pointerup', up);
         ch.removeEventListener('pointercancel', up);
-        ch.classList.remove('drag');
-        ch.style.cursor = 'grab';
-        ch.style.transform = '';
-        ch.style.transition = '';
-        ch.style.zIndex = '';
-        ch.style.position = '';
-        ch.style.pointerEvents = '';
-        let targetIdx = -1;
-        const chips = [...box.querySelectorAll('.mb-chip')];
-        for (const c of chips) {
-          const r = c.getBoundingClientRect();
-          if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) {
-            targetIdx = Number(c.dataset.idx);
-            break;
-          }
-        }
-        $$('.mb-chip.over', box).forEach((x) => x.classList.remove('over'));
+        chips.forEach((c) => {
+          c.classList.remove('drag', 'over');
+          c.style.cursor = 'grab';
+          c.style.transform = '';
+          c.style.transition = '';
+          c.style.zIndex = '';
+          c.style.position = '';
+          c.style.pointerEvents = '';
+        });
         const from = mbDragFrom;
         mbDragFrom = -1;
-        if (from >= 0 && targetIdx >= 0 && targetIdx !== from) {
+        if (from >= 0 && curTarget >= 0 && curTarget !== from) {
           const next = [...order];
           const [it] = next.splice(from, 1);
-          next.splice(targetIdx, 0, it);
+          next.splice(curTarget, 0, it);
           cfg.menubarOrder = next;
           dg.cfg.set('menubarOrder', next);
           drawMbOrder();
@@ -801,8 +805,9 @@ if (wdResetPos) wdResetPos.onclick = () => {
 };
 dg.cfg.onChange((k, v) => { cfg[k] = v; if (k === 'widgetsSide' || k === 'widgetsLocked' || k === 'widgetSizes' || k === 'dockPos' || k === 'showDock' || k === 'showWidgets' || k === 'showIsland' || k === 'showMenubar' || k === 'menubarPos' || k === 'menubarHideMax' || k === 'menubarClear' || k === 'menubarItems' || k === 'menubarOrder') { bind(); } });
 async function drawPins() {
+  const box = $('#pins'); if (!box) return;
   const pins = cfg.pinned || [];
-  const box = $('#pins'); box.innerHTML = '';
+  box.innerHTML = '';
   for (let i = 0; i < pins.length; i++) {
     const p = pins[i], icon = await dg.icon(p.target);
     const d = document.createElement('div'); d.className = 'pin';
@@ -921,8 +926,8 @@ function drawMbPins() {
   }
   list.forEach((p, idx) => {
     const chip = document.createElement('div');
-    chip.style.cssText = 'display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.09);border:1px solid var(--line);font-size:13px;';
-    chip.innerHTML = `<span>${p.name || p.target}</span><button type="button" style="color:#ff6b61;font-weight:700;padding:0 2px;" title="移除">×</button>`;
+    chip.className = 'mb-pin-chip';
+    chip.innerHTML = `<span>${p.name || p.target}</span><button type="button" class="mb-pin-x" title="移除" aria-label="移除">×</button>`;
     chip.querySelector('button').onclick = async () => {
       const next = (Array.isArray(cfg.menubarPins) ? cfg.menubarPins : []).filter((_, i) => i !== idx);
       cfg.menubarPins = next; await dg.cfg.set('menubarPins', next); drawMbPins();

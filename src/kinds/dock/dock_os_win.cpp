@@ -276,6 +276,17 @@ class WinDockOs : public DockOs {
         }
       }
     }
+    if (low.rfind(L"shell:appsfolder\\", 0) == 0) {
+      ComPtr<IShellItemImageFactory> fac;
+      if (SUCCEEDED(SHCreateItemFromParsingName(f.c_str(), nullptr, IID_PPV_ARGS(&fac)))) {
+        HBITMAP hb = nullptr;
+        if (SUCCEEDED(fac->GetImage(SIZE{128, 128}, SIIGBF_BIGGERSIZEOK | SIIGBF_RESIZETOFIT, &hb)) && hb) {
+          BITMAP bm{}; GetObjectW(hb, sizeof bm, &bm); w = bm.bmWidth; h = bm.bmHeight; px.assign((size_t)w * h * 4, 0); BITMAPINFOHEADER bi{sizeof bi, w, -h, 1, 32, BI_RGB};
+          HDC dc = GetDC(nullptr); bool ok = GetDIBits(dc, hb, 0, h, px.data(), (BITMAPINFO*)&bi, DIB_RGB_COLORS) != 0; ReleaseDC(nullptr, dc); DeleteObject(hb);
+          if (ok && w > 0) return EncodeDataUrl(px.data(), w, h, false);
+        }
+      }
+    }
     if (low.find(L"\\windowsapps\\") != std::wstring::npos) {
       size_t sl = f.find_last_of(L"\\/");
       if (sl != std::wstring::npos) {

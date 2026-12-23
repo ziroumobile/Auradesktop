@@ -4,7 +4,13 @@ Auradesktop is a desktop enhancement tool for Windows featuring a top Menu Bar, 
 
 ![Menu Bar Tool Menu](docs/images/menu.png)
 
-![Settings Panel](docs/images/control-panel.jpg)
+![Dark Theme](docs/images/theme-dark.jpg)
+
+![Gaussian Blur Theme](docs/images/theme-gaussian.jpg)
+
+![Liquid Glass - Dark Theme](docs/images/theme-glass-dark.jpg)
+
+![Liquid Glass - White Theme](docs/images/theme-glass-white.jpg)
 
 ![Dynamic Island Media Playback](docs/images/media-island.png)
 

@@ -248,7 +248,25 @@ struct Sys : ISys {
   }
   void startupOpen(const std::wstring& exe) override {
     if (exe.empty()) return;
-    for (auto& w : VisibleWindows()) if (Lower(ExeOfPid(w.pid)) == Lower(exe)) { Activate(w.h); return; }
+    std::wstring low = Lower(exe);
+    if (low.rfind(L"shell:appsfolder\\", 0) == 0) {
+      // Launch UWP / Microsoft Store apps reliably via explorer.exe shell:AppsFolder\<AUMID>
+      size_t bang = low.find(L'!');
+      std::wstring appName = bang != std::wstring::npos ? low.substr(bang + 1) : L"";
+      if (!appName.empty()) {
+        std::wstring wantExe = appName + L".exe";
+        for (auto& w : VisibleWindows()) {
+          std::wstring p = Lower(ExeOfPid(w.pid));
+          if (p.size() >= wantExe.size() && p.compare(p.size() - wantExe.size(), wantExe.size(), wantExe) == 0) {
+            Activate(w.h);
+            return;
+          }
+        }
+      }
+      ShellExecuteW(nullptr, L"open", L"explorer.exe", exe.c_str(), nullptr, SW_SHOWNORMAL);
+      return;
+    }
+    for (auto& w : VisibleWindows()) if (Lower(ExeOfPid(w.pid)) == low) { Activate(w.h); return; }
     ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
   }
   bool startupAction(const Json& req) override {

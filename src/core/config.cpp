@@ -49,6 +49,7 @@ Json ConfigDefaults(const std::string& sys) {
   d["menubarClockFmt"] = "default";
   d["menubarPos"] = "top";
   d["menubarPins"] = Json::array();
+  d["dockNotifAlert"] = true;
   d["language"] = "en";
   return d;
 }

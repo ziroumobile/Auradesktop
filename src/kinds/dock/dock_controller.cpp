@@ -346,18 +346,26 @@ void DockController::pollRunning(bool force) {
   bool showBadges = !cfgFalse("dockBadges");
   static const std::map<string, std::vector<int64_t>> emptyWpn;
   const auto& wpn = showBadges ? CachedWpnToastIds(now()) : emptyWpn;
+  HWND fg = GetForegroundWindow();
+  HWND fgRoot = fg ? GetAncestor(fg, GA_ROOTOWNER) : nullptr;
   groups = list;
   running = Json::array();
   for (auto& g : list) {
     auto d = descCache_.find(g.exe);
     string fname = FriendlyName(d == descCache_.end() ? "" : d->second, g.name, g.title);
+    bool isFocused = false;
+    if (fg) {
+      for (int64_t hw : g.hwnds) {
+        if ((HWND)hw == fg || (HWND)hw == fgRoot) { isFocused = true; break; }
+      }
+    }
     int badge = 0;
     if (showBadges) {
       badge = BadgeFromTitle(g.title);
       for (auto& w : g.wins) badge = std::max(badge, BadgeFromTitle(w.title));
-      badge = std::max(badge, WpnBadgeFor(wpn, g.exe, fname, g.open, g.key));
+      badge = std::max(badge, WpnBadgeFor(wpn, g.exe, fname, isFocused, g.key));
     }
-    running.push_back({{"key", g.key}, {"exe", g.exe}, {"name", fname}, {"title", g.title}, {"n", g.hwnds.size()}, {"open", g.open}, {"badge", badge}});
+    running.push_back({{"key", g.key}, {"exe", g.exe}, {"name", fname}, {"title", g.title}, {"n", g.hwnds.size()}, {"open", isFocused}, {"badge", badge}});
   }
   Json pins = Json::object(); Json pinned = app_.cfg.get("pinned");
   if (pinned.is_array()) for (auto& p : pinned) if (p.is_object() && p.contains("target")) pins[Str(p["target"])] = pinExe(Str(p["target"]));
@@ -479,8 +487,8 @@ void DockController::dockMenu(DockWin* from, const Json& info, const Json& pos) 
     string launchT = !target.empty() ? target : exe;
     t.push_back({run ? tx.openNew : tx.open, false, true, false, [this, launchT] { launchTarget(launchT); }});
     if (run) {
-      t.push_back({hw().size() > 1 ? string(tx.closeAll) + " (" + std::to_string(hw().size()) + ")" : tx.closeWin, false, true, false, [this, hw] { os_.closeWindows(hw()); after(500, [this] { pollRunning(true); }); }});
       t.push_back({tx.forceQuit, false, true, false, [this, hw] { os_.forceClose(hw()); after(300, [this] { pollRunning(true); }); }});
+      t.push_back({hw().size() > 1 ? string(tx.closeAll) + " (" + std::to_string(hw().size()) + ")" : tx.closeWin, false, true, false, [this, hw] { os_.closeWindows(hw()); after(500, [this] { pollRunning(true); }); }});
     }
     t.push_back({"", true, true, false, nullptr});
     // Taskbar Pin / Unpin (only taskbar pinning is supported; Dock stays synced with taskbar)

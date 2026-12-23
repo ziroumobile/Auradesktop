@@ -9,8 +9,8 @@
   /* readable base on any wallpaper, white text and icons: soft black, or liquid glass with a darker tint; 'clear' only makes it a bit lighter */
   #bar { background: rgba(28,28,32,.78); border-bottom: 1px solid rgba(255,255,255,.08); color: #fff; }
   body.clear #bar { background: rgba(28,28,32,.58); border-bottom-color: rgba(255,255,255,.06); }
-  body.t-gaussian #bar { background: var(--glass-top), rgba(20,20,26,.38); backdrop-filter: none; border-bottom-color: rgba(255,255,255,.12); box-shadow: inset 0 -.5px 0 rgba(255,255,255,.14); }
-  body.t-gaussian.clear #bar { background: var(--glass-top), rgba(20,20,26,.26); }
+  body.t-gaussian #bar { background: var(--glass-top), rgba(20,20,26,.48); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-bottom-color: rgba(255,255,255,.14); box-shadow: inset 0 -.5px 0 rgba(255,255,255,.16); }
+  body.t-gaussian.clear #bar { background: var(--glass-top), rgba(20,20,26,.34); }
   body.t-glass #bar { background: rgba(40,42,50,.58); backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
   body.t-glass.clear #bar { background: rgba(40,42,50,.52); border-bottom-color: rgba(255,255,255,.20); box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
   body.t-glass-white #bar { background: rgba(24,26,30,.22); backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
@@ -116,7 +116,7 @@
   .nrow .ic.chg { background: #30d158; } .nrow .ic.low { background: #ff453a; }
   #tmenu { position: fixed; z-index: 99; display: none; min-width: 210px; padding: 6px; border-radius: 14px; background: rgba(28,30,36,.95); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 32px rgba(0,0,0,.5); color: #fff; }
   #tmenu.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
-  body.t-gaussian #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.72); border-color: rgba(255,255,255,.22); backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.42); }
+  body.t-gaussian #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.72); border-color: rgba(255,255,255,.22); backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.42); }
   body.t-glass #tmenu { background: rgba(40,42,50,.68); border-color: rgba(255,255,255,.22); backdrop-filter: none; text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.38); }
   body.t-glass-white #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   #tmenu .tmh { padding: 6px 10px 5px; font-size: 11.5px; font-weight: 600; opacity: .78; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -154,6 +154,7 @@
   body.t-gaussian #cc, body.t-gaussian .panel { border-radius: 24px; border-color: rgba(255,255,255,.2); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
   body.t-glass #cc { background: rgba(40,42,50,.56); }
   body.t-glass #cc, body.t-glass .panel { border-radius: 26px; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); }
+  body.t-gaussian #cc, body.t-gaussian .panel { backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); }
   body.t-glass-white #cc, body.t-glass-white .panel { border-radius: 26px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   #cc.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
   @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-2px); } }

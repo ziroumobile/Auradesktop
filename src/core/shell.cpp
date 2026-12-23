@@ -242,8 +242,7 @@ void Shell::reconcileBackers() {
 void Shell::onCfg(const std::string& k, const Json& v) {
   a_.bridge.broadcastArgs("cfg:changed", {k, v});
   auto& h = GetHooks(); auto starts = [&](const char* p) { return k.rfind(p, 0) == 0; };
-  if (starts("taskbar")) { if (h.applyTaskbarMode) h.applyTaskbarMode(a_.cfg.getStr("taskbar", "off"), a_.cfg.getStr("taskbarColor", "#202020"), a_.cfg.getInt("taskbarAlpha", 60)); else note["taskbarMode"] = a_.cfg.getStr("taskbar"); }
-  else if (k == "hideTaskbar") applyTaskbarVisibility();
+  if (k == "hideTaskbar") applyTaskbarVisibility();
   else if (k == "showMenubar") { applyVisibility(); layout(); }
   else if (k == "showDock") { applyVisibility(); applyTaskbarVisibility(); }
   else if (starts("show")) applyVisibility();
@@ -341,11 +340,6 @@ std::vector<TrayItem> Shell::trayModel() const {
   m.push_back(chk("toggle:showDock", "Dock", a_.cfg.getBool("showDock", true)));
   m.push_back(chk("toggle:showIsland", u8"靈動島", a_.cfg.getBool("showIsland", true)));
   m.push_back(sep());
-  TrayItem sub; sub.type = TrayItem::Sub; sub.label = u8"工作列效果";
-  struct M { const char* v; const char* l; };
-  const M modes[] = {{"off", u8"關閉"}, {"clear", u8"全透明"}, {"blur", u8"模糊"}, {"acrylic", u8"壓克力"}, {"opaque", u8"深色不透明"}};
-  for (auto& x : modes) { TrayItem r; r.type = TrayItem::Radio; r.id = std::string("taskbar:") + x.v; r.label = x.l; r.checked = a_.cfg.getStr("taskbar", "off") == x.v; sub.sub.push_back(r); }
-  m.push_back(sub);
   bool as = GetHooks().autostartGet ? GetHooks().autostartGet() : DefaultAutostartGet();
   m.push_back(chk("autostart", u8"開機自動啟動", as));
   m.push_back(chk("toggle:hideTaskbar", u8"隱藏 Windows 工作列", a_.cfg.getBool("hideTaskbar", true)));
@@ -357,7 +351,6 @@ void Shell::onTrayCommand(const std::string& id) {
   auto& h = GetHooks();
   if (id == "settings") { if (h.openSettings) h.openSettings(); else { note["settings"] = "open requested"; Log::d("settings requested (no settings window registered yet)"); } }
   else if (id.rfind("toggle:", 0) == 0) { std::string k = id.substr(7); a_.cfg.set(k, !a_.cfg.getBool(k, true)); if (k.rfind("show", 0) == 0) applyVisibility(); }
-  else if (id.rfind("taskbar:", 0) == 0) { a_.cfg.set("taskbar", id.substr(8)); }
   else if (id == "autostart") { bool cur = h.autostartGet ? h.autostartGet() : DefaultAutostartGet(); if (h.autostartSet) h.autostartSet(!cur); else DefaultAutostartSet(!cur); if (rebuildTray) rebuildTray(); }
   else if (id == "quit") { if (h.quit) h.quit(); else quit(); }
 }

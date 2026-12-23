@@ -128,9 +128,15 @@
   }
   body.t-glass #pv { border-radius: 22px; background: rgba(40,42,50,.56); border-color: rgba(255,255,255,.22); box-shadow: 0 10px 28px rgba(0,0,0,.32); }
   body.t-glass-white #pv { border-radius: 22px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
-  body.t-gaussian #cm { background: var(--glass-top), rgba(22,24,30,.46); border-color: rgba(255,255,255,.20); box-shadow: var(--surf-shadow); }
-  body.t-glass #cm { background: rgba(40,42,50,.56); border-color: rgba(255,255,255,.22); backdrop-filter: saturate(1.25); box-shadow: var(--surf-shadow); }
-  body.t-glass-white #cm { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  body.t-dark #cm { background: rgba(34,36,44,.94); color: #f3f5f8; border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(20px) saturate(1.3); box-shadow: 0 14px 36px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.12); }
+  body.t-gaussian #cm { background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(22,24,30,.78); color: #f3f5f8; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(20px) saturate(1.35); box-shadow: 0 14px 36px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.28); }
+  body.t-glass #cm { background: rgba(28,30,38,.82); color: #f3f5f8; border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 14px 36px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.10); }
+  body.t-glass-white #cm { background: rgba(245,247,252,.88); color: #111827; border: 1px solid rgba(255,255,255,.78); backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 14px 36px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.95); }
+  body.t-glass-white #cm .m:hover { background: rgba(15,23,42,.08); }
+  body.t-glass-white #cm .m:active { background: rgba(15,23,42,.14); }
+  body.t-glass-white #cm .sp { background: rgba(15,23,42,.12); }
+  body.t-glass-white #cm .m.danger { color: #dc2626; }
+  body.t-glass-white #cm .m.danger:hover { background: rgba(220,38,38,.12); }
   #pv .hd, .wc .tt { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
   #pv .hd { font-size: 12px; margin: 0 4px 8px; opacity: .95; white-space: nowrap; } #pv .hd b { font-weight: 650; opacity: 1; }
   #pv .row { display: flex; gap: 8px; } /* many windows: the cards shrink to fit the screen instead of running off it */
@@ -160,9 +166,13 @@
   .it svg { pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
   .badge { position: absolute; top: -4px; right: -5px; min-width: 17px; height: 17px; padding: 0 4.5px; border-radius: 999px; background: rgba(44,46,54,.92); color: #fff; border: 1px solid rgba(255,255,255,.22); font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16); pointer-events: none; z-index: 4; display: none; transform: translate3d(var(--mox, 0px), calc(-1 * var(--mo, 0px)), 0); }
   body.t-dark .badge { background: rgba(44,46,54,.94); color: #fff; border-color: rgba(255,255,255,.22); }
-  body.t-gaussian .badge { background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(32,34,44,.62); color: #fff; border-color: rgba(255,255,255,.28); backdrop-filter: blur(8px) saturate(1.3); box-shadow: 0 2px 8px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.32); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-  body.t-glass .badge { background: rgba(40,42,50,.72); color: #fff; border-color: rgba(255,255,255,.30); backdrop-filter: saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
-  body.t-glass-white .badge { background: rgba(255,255,255,.86); color: #111827; border-color: rgba(255,255,255,.78); backdrop-filter: saturate(1.25); box-shadow: 0 2px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.95); text-shadow: none; }
+  body.t-gaussian .badge { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.05)), rgba(28,30,40,.52); color: #fff; border-color: rgba(255,255,255,.32); backdrop-filter: blur(12px) saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.36); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.t-glass .badge { background: rgba(40,42,50,.68); color: #fff; border-color: rgba(255,255,255,.30); backdrop-filter: blur(10px) saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.t-glass-white .badge { background: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,.14)), rgba(24,26,34,.22); color: #fff; border-color: rgba(255,255,255,.46); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 2px 8px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.58), inset 0 -1px 0 rgba(255,255,255,.18); text-shadow: 0 1px 2px rgba(0,0,0,.52); }
+  @keyframes notifGlow { 0%, 100% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 4px rgba(255,107,61,.42)); } 50% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 10px rgba(255,95,45,.85)) drop-shadow(0 0 16px rgba(255,120,50,.55)); } }
+  @keyframes notifBadgePulse { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
+  .it.notif-alert > img, .it.notif-alert > svg, .it.notif-alert > .fb, .it.notif-alert > .lp { animation: notifGlow 1.6s ease-in-out infinite; }
+  .it.notif-alert .badge.on { animation: notifBadgePulse 1.6s ease-in-out infinite; }
   body[data-pos="top"] .badge { transform: translate3d(var(--mox, 0px), 0, 0); }
   body[data-pos="left"] .badge { transform: translate3d(var(--mo, 0px), calc(-1 * var(--mox, 0px)), 0); }
   body[data-pos="right"] .badge { transform: translate3d(0, calc(-1 * var(--mox, 0px)), 0); }
@@ -180,7 +190,7 @@
 enableHitTest();
 const dock = document.getElementById('dock');
 const dockBg = document.getElementById('dockBg');
-let pvEnabled = true; // cfg dockPreview
+let pvEnabled = true, notifAlertOn = true, dockDragBlockClick = false;
 const ICONS = {
   start: '<svg viewBox="0 0 64 64"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60cdff"/><stop offset="1" stop-color="#0078d4"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/><rect x="16" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="16" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/></svg>',
   dl: '<svg viewBox="0 0 64 64"><defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="url(#dlg)"/><path d="M32 14v26m0 0-11-11m11 11 11-11M18 48h28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -350,7 +360,7 @@ function sync(el, d) {
   el.classList.toggle('run', !!d.running);
   el.classList.toggle('open', !!(d.running && d.open));
   const bg = el.querySelector('.badge');
-  if (bg) { const b = +d.badge || 0; bg.textContent = b > 99 ? '99+' : (b > 0 ? String(b) : ''); bg.classList.toggle('on', b > 0); }
+  if (bg) { const b = +d.badge || 0, prev = el._prevBadge || 0; el._prevBadge = b; bg.textContent = b > 99 ? '99+' : (b > 0 ? String(b) : ''); bg.classList.toggle('on', b > 0); el.classList.toggle('notif-alert', notifAlertOn && b > 0 && !d.open); if (notifAlertOn && b > prev && !first && !d.open) { try { el.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-10px,0)' }, { transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-6px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: 620, easing: 'cubic-bezier(.28,.84,.42,1)' }); } catch {} } }
   const tip = el.querySelector('.tip'); if (tip && d.label && tip.textContent !== d.label) tip.textContent = d.label;
 }
 
@@ -544,6 +554,7 @@ dock.addEventListener('mouseleave', (e) => { clearTimeout(pvTimer); if (!pvPeeki
 pv.addEventListener('mouseenter', () => clearTimeout(pvHide)); pv.addEventListener('mouseleave', () => { if (!pvPeeking) pvLater(); });
 dock.addEventListener('mousedown', (e) => { const it = nearestIcon(e); if (it && it === pvFor && (+it.dataset.n || 0) >= 2 && pv.classList.contains('show')) return; pvClose(); }); // a card already open for this icon stays (the click pins it)
 dock.addEventListener('click', (e) => {
+  if (dockDragBlockClick) { dockDragBlockClick = false; e.preventDefault(); e.stopPropagation(); return; }
   const it = nearestIcon(e); if (!it) return;
   if (it.dataset.kind === 'lp') return dg.launchpad(true);
   if (it.dataset.kind === 'start') return dg.sys('start');
@@ -568,6 +579,88 @@ dock.addEventListener('contextmenu', (e) => {
 });
 const cm = document.getElementById('cm');
 function cmClose() { if (cm.classList.contains('show')) { cm.classList.remove('show'); dg.pv.state(false); } }
+
+// Direct drag-to-reorder for pinned Dock icons (persists to cfg.pinned & disables taskbar auto-sync)
+dock.addEventListener('pointerdown', (e) => {
+  if (e.button !== 0 || cm.classList.contains('show')) return;
+  const it = nearestIcon(e);
+  if (!it || !it.dataset.target) return;
+  const startX = e.clientX, startY = e.clientY;
+  const horiz = (DOCK_POS === 'bottom' || DOCK_POS === 'top');
+  let dragging = false, pinEls = [], from = -1, curTarget = -1, rects = [], centers = [], step = 0;
+  const onMove = (ev) => {
+    const dx = ev.clientX - startX, dy = ev.clientY - startY;
+    if (!dragging) {
+      if (Math.hypot(dx, dy) < 7) return;
+      dragging = true;
+      dockDragBlockClick = true;
+      pvClose();
+      pinEls = [...dock.querySelectorAll('.it[data-target]')];
+      from = pinEls.indexOf(it);
+      if (from < 0 || pinEls.length < 2) { cleanup(false); return; }
+      curTarget = from;
+      rects = pinEls.map((el) => el.getBoundingClientRect());
+      centers = rects.map((r) => horiz ? (r.left + r.width / 2) : (r.top + r.height / 2));
+      step = horiz
+        ? (rects.length > 1 ? Math.max(rects[from].width, rects[1].left - rects[0].left) : rects[from].width)
+        : (rects.length > 1 ? Math.max(rects[from].height, rects[1].top - rects[0].top) : rects[from].height);
+      pinEls.forEach((el) => {
+        if (el !== it) el.style.transition = 'transform .15s cubic-bezier(.2,.9,.3,1)';
+      });
+      it.style.transition = 'none';
+      it.style.zIndex = '30';
+      try { it.setPointerCapture(ev.pointerId); } catch {}
+    }
+    const moveAlong = horiz ? dx : dy;
+    it.style.transform = horiz ? `translate3d(${dx}px, ${dy * 0.25}px, 0) scale(1.08)` : `translate3d(${dx * 0.25}px, ${dy}px, 0) scale(1.08)`;
+    const dragC = centers[from] + moveAlong;
+    let nextT = 0;
+    for (let j = 0; j < centers.length; j++) {
+      if (dragC > centers[j]) nextT = j;
+    }
+    curTarget = Math.max(0, Math.min(pinEls.length - 1, nextT));
+    pinEls.forEach((el, idx) => {
+      if (el === it) return;
+      let shift = 0;
+      if (from < curTarget && idx > from && idx <= curTarget) shift = -step;
+      else if (from > curTarget && idx >= curTarget && idx < from) shift = step;
+      el.style.transform = shift ? (horiz ? `translate3d(${shift}px, 0, 0)` : `translate3d(0, ${shift}px, 0)`) : '';
+    });
+  };
+  const cleanup = async (commit) => {
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    if (dragging) {
+      pinEls.forEach((el) => {
+        el.style.transition = '';
+        el.style.transform = '';
+        el.style.zIndex = '';
+      });
+      if (commit && from >= 0 && curTarget >= 0 && curTarget !== from) {
+        const pinned = (await dg.cfg.get('pinned')) || [];
+        const movedTarget = pinEls[from].dataset.target;
+        const targetTarget = pinEls[curTarget].dataset.target;
+        const fi = pinned.findIndex((p) => p && p.target === movedTarget);
+        const ti = pinned.findIndex((p) => p && p.target === targetTarget);
+        if (fi >= 0 && ti >= 0 && fi !== ti) {
+          const next = [...pinned];
+          const [item] = next.splice(fi, 1);
+          next.splice(ti, 0, item);
+          await dg.cfg.set('dockFromTaskbar', false);
+          await dg.cfg.set('pinned', next);
+        }
+      }
+      setTimeout(() => { dockDragBlockClick = false; }, 60);
+    }
+  };
+  const onUp = () => cleanup(true);
+  const onCancel = () => cleanup(false);
+  window.addEventListener('pointermove', onMove);
+  window.addEventListener('pointerup', onUp);
+  window.addEventListener('pointercancel', onCancel);
+});
+
 dg.onDockMenu((items, pos) => {
   cm.innerHTML = '';
   items.forEach((m, i) => {
@@ -646,6 +739,7 @@ function applyBeautify(k, v) {
 dg.cfg.onChange((k, v) => {
   if (k === 'pinned') render();
   else if (k === 'dockAutoHide') { autoHide = v !== false; dock.classList.toggle('tucked', autoHide); }
+  else if (k === 'dockNotifAlert') { notifAlertOn = v !== false; document.querySelectorAll('.it.notif-alert').forEach((x) => { if (!notifAlertOn) x.classList.remove('notif-alert'); }); render(); }
   else if (k === 'dockSize') applyDockCfg(v, magnify);
   else if (k === 'dockMagnify') applyDockCfg(BASE, v);
   else if (k === 'dockPreview') { pvEnabled = v !== false; if (!pvEnabled) pvClose(); }
