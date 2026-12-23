@@ -9,7 +9,7 @@
   /* readable base on any wallpaper, white text and icons: soft black, or liquid glass with a darker tint; 'clear' only makes it a bit lighter */
   #bar { background: rgba(28,28,32,.78); border-bottom: 1px solid rgba(255,255,255,.08); color: #fff; }
   body.clear #bar { background: rgba(28,28,32,.58); border-bottom-color: rgba(255,255,255,.06); }
-  body.t-gaussian #bar { background: var(--glass-top), rgba(20,20,26,.48); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); border-bottom-color: rgba(255,255,255,.14); box-shadow: inset 0 -.5px 0 rgba(255,255,255,.16); }
+  body.t-gaussian #bar { background: var(--glass-top), rgba(20,20,26,.44); backdrop-filter: none; border-bottom-color: rgba(255,255,255,.14); box-shadow: inset 0 -.5px 0 rgba(255,255,255,.16); }
   body.t-gaussian.clear #bar { background: var(--glass-top), rgba(20,20,26,.34); }
   body.t-glass #bar { background: rgba(40,42,50,.58); backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
   body.t-glass.clear #bar { background: rgba(40,42,50,.52); border-bottom-color: rgba(255,255,255,.20); box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
@@ -59,10 +59,15 @@
     box-shadow: var(--surf-shadow); }
   .panel { position: fixed; top: 34px; padding: 14px; border-radius: 24px; display: none; transform-origin: top right; background: var(--surf); backdrop-filter: var(--surf-filter); border: 1px solid var(--surf-border); box-shadow: var(--surf-shadow); }
   .panel.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
-  #privp { width: 280px; } #privp .pvh { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 15px; font-weight: 700; color: #fff; } #privp .pvh svg { width: 19px; height: 19px; flex: none; fill: #fff; }
-  #privp .pvl { height: 1px; margin: 11px -14px; background: rgba(255,255,255,.18); } #prlist { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: start; } #prlist > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; } #prlist > .pe { display: block; grid-column: 1 / -1; font-size: 12.5px; opacity: .8; padding: 2px; }
-  #privp .pr, #privp .ps { display: flex; align-items: center; gap: 8px; min-height: 32px; } #privp .pr img, #privp .pr .pd { width: 32px; height: 32px; border-radius: 8px; flex: none; } #privp .pr .pd { display: grid; place-items: center; } #privp .pr .pd i { width: 9px; height: 9px; border-radius: 50%; } #privp .pr b { min-width: 0; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  #privp .ps { font-size: 15px; white-space: nowrap; color: rgba(255,255,255,.85); } #privp .ps i { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; } #privp .ps svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #privp { width: 268px; } #privp .pvh { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 14.5px; font-weight: 700; color: #fff; } #privp .pvh svg { width: 18px; height: 18px; flex: none; fill: #fff; }
+  #privp .pvl { height: 1px; margin: 10px -14px; background: rgba(255,255,255,.16); } #prlist { display: flex; flex-direction: column; gap: 8px; } #prlist > .pe { font-size: 12.5px; opacity: .82; padding: 2px; }
+  #privp .pv-apps { display: flex; flex-direction: column; gap: 6px; }
+  #privp .pr { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: rgba(255,255,255,.07); min-height: 36px; }
+  #privp .pr img, #privp .pr .pd { width: 28px; height: 28px; border-radius: 7px; flex: none; } #privp .pr .pd { display: grid; place-items: center; } #privp .pr .pd i { width: 9px; height: 9px; border-radius: 50%; }
+  #privp .pr b { flex: 1; min-width: 0; font-size: 13px; font-weight: 600; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #privp .pv-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  #privp .ps { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: rgba(255,255,255,.10); font-size: 12px; font-weight: 500; white-space: nowrap; color: rgba(255,255,255,.92); }
+  #privp .ps i { width: 20px; height: 20px; border-radius: 50%; flex: none; display: grid; place-items: center; } #privp .ps svg { width: 12px; height: 12px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
   #tray { width: 292px; } #netp { width: 280px; } #batpop { width: 272px; } #volp { width: 410px; } #volp .sl { margin-top: 0; } #mdp { width: 300px; }
   /* Menu bar Performance Monitor */
   #perfbtn { font-size: 11.5px; font-variant-numeric: tabular-nums; gap: 5px; cursor: pointer; }
@@ -116,7 +121,7 @@
   .nrow .ic.chg { background: #30d158; } .nrow .ic.low { background: #ff453a; }
   #tmenu { position: fixed; z-index: 99; display: none; min-width: 210px; padding: 6px; border-radius: 14px; background: rgba(28,30,36,.95); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 32px rgba(0,0,0,.5); color: #fff; }
   #tmenu.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
-  body.t-gaussian #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.72); border-color: rgba(255,255,255,.22); backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.42); }
+  body.t-gaussian #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.72); border-color: rgba(255,255,255,.22); backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.42); }
   body.t-glass #tmenu { background: rgba(40,42,50,.68); border-color: rgba(255,255,255,.22); backdrop-filter: none; text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.38); }
   body.t-glass-white #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   #tmenu .tmh { padding: 6px 10px 5px; font-size: 11.5px; font-weight: 600; opacity: .78; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -154,7 +159,6 @@
   body.t-gaussian #cc, body.t-gaussian .panel { border-radius: 24px; border-color: rgba(255,255,255,.2); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
   body.t-glass #cc { background: rgba(40,42,50,.56); }
   body.t-glass #cc, body.t-glass .panel { border-radius: 26px; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); }
-  body.t-gaussian #cc, body.t-gaussian .panel { backdrop-filter: blur(20px) saturate(1.35); -webkit-backdrop-filter: blur(20px) saturate(1.35); }
   body.t-glass-white #cc, body.t-glass-white .panel { border-radius: 26px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   #cc.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
   @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
@@ -307,7 +311,12 @@ function formatClock(n, fmt) {
     return tok;
   }).join('');
 }
-function tickClock() { $('#clkt').textContent = formatClock(new Date(), clockFmt); }
+function tickClock() {
+  const raw = formatClock(new Date(), clockFmt);
+  const txt = (window.dgI18n && dgI18n.tr) ? dgI18n.tr(raw) : raw;
+  const el = $('#clkt');
+  if (el && el.textContent !== txt) el.textContent = txt;
+}
 function restartClock() {
   clearInterval(clockTimer);
   tickClock();
@@ -325,12 +334,13 @@ $('#priv').onclick = () => openPanel('priv', async () => {
   const g = $('#prlist'); g.innerHTML = '';
   const list = await dg.privacy.apps(), cur = await dg.privacy.get();
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const on = cur || {}, act = [['cam', 'cam', '#30d158', '相機'], ['mic', 'mic', '#ff9f0a', '麥克風'], ['share', 'share', '#6a82f9', '分享螢幕'], ['rec', 'scr', '#ff453a', '螢幕錄製']].filter(([k]) => on[k]);
+  const on = cur || {}, act = [['cam', 'cam', '#30d158', '相機使用中'], ['mic', 'mic', '#ff9f0a', '麥克風使用中'], ['share', 'share', '#6a82f9', '分享螢幕中'], ['rec', 'scr', '#ff453a', '螢幕錄製中']].filter(([k]) => on[k]);
   if (!act.length) { g.innerHTML = '<div class="pe">' + (on.scr ? '螢幕錄製或分享中' : '目前沒有程式使用麥克風或相機') + '</div>'; return; }
   const GL = { cam: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', share: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/>', scr: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>' };
-  const left = document.createElement('div'), right = document.createElement('div'), seen = new Set();
-  g.append(left, right);
-  right.innerHTML = act.map(([, gl, col, lbl]) => '<div class="ps"><i style="background:' + col + '"><svg viewBox="0 0 24 24">' + GL[gl] + '</svg></i>' + lbl + '，使用中</div>').join('');
+  const tags = document.createElement('div'); tags.className = 'pv-tags';
+  tags.innerHTML = act.map(([, gl, col, lbl]) => '<div class="ps"><i style="background:' + col + '"><svg viewBox="0 0 24 24">' + GL[gl] + '</svg></i><span>' + lbl + '</span></div>').join('');
+  const left = document.createElement('div'); left.className = 'pv-apps'; const seen = new Set();
+  g.append(tags, left);
   for (const a of list) {
     if (seen.has(a.exe || a.name)) continue; // one line per app, even when it uses several sensors
     seen.add(a.exe || a.name);
@@ -378,7 +388,7 @@ function openLmenu(key, anchorEl, header, items) {
     d.onclick = (ev) => { ev.stopPropagation(); closeCC(); it.fn(); };
     m.appendChild(d);
   }
-  const r = anchorEl.getBoundingClientRect();
+  const r = anchorEl && anchorEl.getBoundingClientRect ? anchorEl.getBoundingClientRect() : anchorEl;
   m.style.left = ''; m.style.right = ''; m.style.top = ''; m.style.bottom = '';
   const estH = 34 + items.reduce((n, x) => n + (x.sep ? 11 : 34), 0) + (header ? 28 : 0) + 46;
   if (mbPos === 'left' || mbPos === 'right') {
@@ -391,12 +401,12 @@ function openLmenu(key, anchorEl, header, items) {
   }
   setTimeout(() => {
     pendingPanel = false;
-    m.classList.add('show'); $('#veil').classList.add('show'); anchorEl.classList.add('on');
+    m.classList.add('show'); $('#veil').classList.add('show'); if (anchorEl && anchorEl.classList) anchorEl.classList.add('on');
     sendGR();
     if (window.repaintGlass) repaintGlass();
   }, 16);
 }
-$('#logo').onclick = () => openLmenu('logo', $('#logo'), 'Auradesktop', [
+const openAuraMenu = (anchor, key = 'logo') => openLmenu(key, anchor, 'Auradesktop', [
   { label: '開啟啟動台', ic: 'lp', fn: () => dg.menubarMenuDo('launchpad') },
   { label: 'Windows 開始選單', ic: 'win', fn: () => dg.menubarMenuDo('start') },
   { label: 'Auradesktop 控制介面…', ic: 'gear', fn: () => dg.menubarMenuDo('settings') },
@@ -404,6 +414,14 @@ $('#logo').onclick = () => openLmenu('logo', $('#logo'), 'Auradesktop', [
   { label: '重新啟動 Auradesktop', ic: 'restart', fn: () => dg.menubarMenuDo('restart') },
   { label: '離開 Auradesktop', ic: 'power', danger: true, fn: () => dg.menubarMenuDo('quit') },
 ]);
+$('#logo').onclick = () => openAuraMenu($('#logo'), 'logo');
+$('#bar').addEventListener('contextmenu', (e) => {
+  if (e.target.closest('.mi')) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const x = Math.max(6, Math.min(innerWidth - 224, e.clientX));
+  openAuraMenu({ left: x, top: e.clientY, right: x, bottom: e.clientY }, 'barctx');
+});
 $('#app').onclick = () => {
   const fg = curFg || {};
   const exe = fg.exe || '';
@@ -685,7 +703,7 @@ function openPanel(k, onOpen) {
   } else {
     el.style.right = Math.max(8, Math.round(innerWidth - r.right - 4)) + 'px';
   }
-  setTimeout(() => { pendingPanel = false; el.classList.add('show'); $('#veil').classList.add('show'); $(b).classList.add('on'); sendGR(); if (window.repaintGlass) repaintGlass(); onOpen && onOpen(); }, 10);
+  requestAnimationFrame(() => { pendingPanel = false; el.classList.add('show'); $('#veil').classList.add('show'); $(b).classList.add('on'); _sendGR(); if (window.repaintGlass) repaintGlass(); onOpen && onOpen(); });
 }
 // ---- now playing (same source as the island)
 let md = { none: true }, mdBase = { pos: 0, at: 0 };
@@ -841,8 +859,9 @@ if (window.dg && dg.onMbOutside) dg.onMbOutside((pt) => {
   if (document.querySelector('.panel.show') || $('#lmenu').classList.contains('show')) closeCC();
 });
 // where the native blur backers go (window-relative px): the bar while it is shown, and the open panel once it has finished popping up
-let lastGR = '';
-function sendGR() {
+let lastGR = '', grRaf = 0;
+function sendGR() { if (grRaf) return; grRaf = requestAnimationFrame(() => { grRaf = 0; _sendGR(); }); }
+function _sendGR() {
   let bar = null, panel = null;
   if (document.body.classList.contains('t-glass') || document.body.classList.contains('t-glass-white') || document.body.classList.contains('t-gaussian')) {
     if (!$('#bar').classList.contains('tucked')) {
@@ -855,7 +874,7 @@ function sendGR() {
 }
 new MutationObserver(sendGR).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 for (const ev of ['animationend', 'animationcancel', 'transitionend', 'resize']) addEventListener(ev, sendGR, true);
-setInterval(sendGR, 1000); sendGR();
+sendGR();
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCC(); });
 function applyMbItems(m) {
   m = m || {};
@@ -953,6 +972,7 @@ dg.cfg.onChange((k, v) => {
   else if (k === 'menubarOrder') { applyMbOrder(v); closeCC(); }
   else if (k === 'menubarPins') { applyMbPins(v); }
   else if (k === 'menubarClockFmt') { clockFmt = v || 'default'; restartClock(); }
+  else if (k === 'language') { setTimeout(tickClock, 20); }
   if ($('#cc').classList.contains('show')) drawTiles();
 });
 dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); });

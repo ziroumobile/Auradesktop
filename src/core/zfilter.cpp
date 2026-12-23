@@ -52,9 +52,12 @@ const Display* NearestDisplay(const std::vector<Display>& d, int x, int y) {
 std::optional<int64_t> DecideFullscreen(const FullscreenInput& in) {
   // with the Windows taskbar hidden, a merely maximised window covers the whole screen and the shell reports it as 'fullscreen busy' too:
   // that must not pull the Dock away (only real fullscreen: games, F11, video)
-  if (in.busy && !in.fgMaximized && in.fgRect) {
+  if (in.busy && in.haveFg && !in.fgMaximized && in.fgRect && !IEndsWith(in.fgExe, L"\\explorer.exe")) {
     const Rect& r = *in.fgRect;
-    if (auto* d = NearestDisplay(in.displays, r.x + r.w / 2, r.y + r.h / 2)) return d->id;
+    if (auto* d = NearestDisplay(in.displays, r.x + r.w / 2, r.y + r.h / 2)) {
+      const Rect& p = d->bounds;
+      if (r.x <= p.x + 2 && r.y <= p.y + 2 && r.x + r.w >= p.x + p.w - 2 && r.y + r.h >= p.y + p.h - 2) return d->id;
+    }
   }
   // borderless "fullscreen" windows the shell does not report: a foreground window covering a whole display, top edge included
   if (in.fgRect && in.haveFg && !IEndsWith(in.fgExe, L"\\explorer.exe") && !in.fgMaximized) {

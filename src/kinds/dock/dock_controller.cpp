@@ -163,7 +163,10 @@ void DockController::onCfg(const string& k, const Json& v) {
   else if (k == "dockRunning" || k == "dockBadges") pollRunning(true);
   else if (k == "dockPreview") { if (v.is_boolean() && !v.get<bool>()) sendAll("pv:dismiss", Json::array()); }
   else if (k == "uiTheme" || k == "dockMaterial" || k == "dockRadius") reconcileGlass();
-  else if (k == "dockAutoHide") { for (auto& d : docks) d->peek.reset(); }
+  else if (k == "dockAutoHide") {
+    bool ah = !(v.is_boolean() && !v.get<bool>());
+    for (auto& d : docks) { d->peek.reset(); if (!ah && !d->dead) peekSet(*d, true); }
+  }
   else if (k == "dockFromTaskbar") syncTaskbarPins();
 }
 

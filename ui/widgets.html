@@ -172,7 +172,7 @@
   .cdrow { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; font-size: 14px; }
   .cdrow b { font-size: 22px; font-weight: 600; } .cdrow small { opacity: .78; margin-left: 4px; }
   .cdrow .x { opacity: 0; margin-left: 8px; } .cdrow:hover .x { opacity: .8; }
-  .add { display: flex; gap: 6px; } .add input[type=date] { color-scheme: dark; }
+  .add { display: flex; gap: 6px; align-items: center; margin-top: 6px; } .add input { margin-top: 0; height: 34px; box-sizing: border-box; } .add input[type=date] { color-scheme: dark; }
   .empty { opacity: .78; font-size: 13px; padding: 4px 0; }
   /* ---- weather ---- */
   .weather h3, .perf h3, .music h3 { font-size: 13px; font-weight: 600; opacity: .85; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
@@ -253,7 +253,7 @@
   </div>
   <div class="card glass todo" data-wid="todo" data-hit><h3>待辦事項</h3><div id="todos"></div><input id="todoIn" placeholder="新增待辦，按 Enter"></div>
   <div class="card glass cd" data-wid="countdown" data-hit><h3>倒數日</h3><div id="cds"></div>
-    <div class="add"><input id="cdName" placeholder="名稱"><input id="cdDate" type="date"></div></div>
+    <div class="add" style="position:relative;"><input id="cdName" placeholder="名稱" style="flex:1;min-width:0;"><input id="cdDate" type="date" style="position:absolute;right:0;bottom:0;width:34px;height:34px;opacity:0;pointer-events:none;" tabindex="-1"><button type="button" id="cdDateBtn" title="選擇日期" style="flex:none;width:34px;height:34px;padding:0;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></div></div>
 </div>
 <script src="shared.js"></script>
 <script src="i18n.js"></script>
@@ -322,6 +322,7 @@ function addCd() {
   dg.cfg.set('countdowns', cdData); drawCds();
 }
 cdName.onkeydown = (e) => e.key === 'Enter' && addCd();
+const cdDateBtn = document.getElementById('cdDateBtn'); if (cdDateBtn) cdDateBtn.onclick = () => { try { cdDate.showPicker(); } catch { cdDate.click(); } };
 cdDate.onchange = addCd;
 function applyCards(c) {
   c = c || {};
@@ -505,7 +506,7 @@ function setRing(fg, valEl, pct, baseColor) {
   valEl.textContent = p + '%';
 }
 async function pollPerf() {
-  if (!GLASS_ON || !window.dg || !dg.wdPerf) return;
+  if (!window.dg || !dg.wdPerf) return;
   const p = await dg.wdPerf().catch(() => null);
   if (!p) return;
   setRing(rCpu, vCpu, p.cpu, '#5ac8fa');

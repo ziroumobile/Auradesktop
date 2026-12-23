@@ -27,12 +27,10 @@ std::string MenubarController::posOf() const {
 }
 int MenubarController::hzOf(const Bar& b) const { return b.tall ? b.tallH : MB_WIN; }
 Rect MenubarController::barRect(const Display& d, const Bar& b) const {
-  std::string p = posOf();
-  int t = PxOf(hzOf(b), d.scale);
-  if (p == "bottom") return Rect{d.bounds.x, d.bounds.y + d.bounds.h - t, d.bounds.w, t};
-  if (p == "left")   return Rect{d.bounds.x, d.bounds.y, t, d.bounds.h};
-  if (p == "right")  return Rect{d.bounds.x + d.bounds.w - t, d.bounds.y, t, d.bounds.h};
-  return Rect{d.bounds.x, d.bounds.y, d.bounds.w, t};
+  (void)b;
+  // Fixed full work-area height: zero SetWindowPos resize on panel open/close (eliminates WebView2 swapchain flicker).
+  // Empty area clicks pass straight through via MakeWvHostTransparent() + WM_NCHITTEST HTTRANSPARENT.
+  return Rect{d.bounds.x, d.bounds.y, d.bounds.w, d.bounds.h};
 }
 
 void MenubarController::start() {
@@ -41,7 +39,9 @@ void MenubarController::start() {
   layout();
   timers_.push_back(env_.every(700, [this] { checkTuck(); }));
   timers_.push_back(env_.every(40, [this] { edgeTick(); }));
-  timers_.push_back(env_.every(1000, [this] { reconcileGlass(); }));
+  timers_.push_back(env_.every(1000, [this] {
+    for (auto& [id, b] : bars_) for (const char* k : {"bar", "panel"}) updateGlass(b, k, false);
+  }));
 }
 
 static bool cfgBool(IEnv& e, const char* k, bool def) { Json v = e.cfg(k); return v.is_boolean() ? v.get<bool>() : def; }
@@ -158,15 +158,11 @@ void MenubarController::edgeTick() {
 
 void MenubarController::onExpand(IWin& from, const Json& a) {
   Bar* b = barOfWin(from); if (!b) return;
-  const Display* d = dispOf(b->disp); if (!d) return;
   Json v = a.is_array() && !a.empty() ? a[0] : a;
   int h = v.is_number() ? (int)std::lround(v.get<double>()) : ((v.is_boolean() && v.get<bool>()) ? 680 : 0);
-  std::string pos = posOf();
-  bool vert = (pos == "left" || pos == "right");
-  int dispMax = (int)std::lround((vert ? d->bounds.w : d->bounds.h) / std::max(0.01, d->scale));
-  b->tall = h > MB_WIN; b->tallH = std::max(MB_WIN, std::min(dispMax, h));
-  b->w->setBoundsPx(barRect(*d, *b));
-  if (!b->primary) b->rebound = 2;  // other-scale displays need it twice (main.js: 150 ms)
+  b->tall = h > MB_WIN;
+  b->tallH = std::max(MB_WIN, h);
+  // Intentionally do NOT call setBoundsPx(): menubar HWND stays fixed size to prevent flicker.
 }
 
 static bool rectOf(const Json& j, double out[5]) {

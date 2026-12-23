@@ -217,6 +217,14 @@ double SampleGpu(std::string& outName) {
 }
 
 Json SamplePerf() {
+  static std::mutex cacheMu;
+  static uint64_t lastAt = 0;
+  static Json cached;
+  {
+    std::lock_guard<std::mutex> lk(cacheMu);
+    uint64_t now = GetTickCount64();
+    if (!cached.is_null() && now - lastAt < 1000) return cached;
+  }
   double cpu = std::round(SampleCpu());
   double ramPct = 0.0, ramUsedGb = 0.0, ramTotalGb = 0.0;
   MEMORYSTATUSEX ms{sizeof(ms)};
@@ -283,7 +291,7 @@ Json SamplePerf() {
     diskFreeGb = (double)freeBytes.QuadPart / (1024.0 * 1024.0 * 1024.0);
     diskPct = std::round((diskTotalGb - diskFreeGb) * 100.0 / diskTotalGb);
   }
-  return Json{
+  Json out{
     {"cpu", cpu},
     {"ram", ramPct},
     {"ramUsed", std::round(ramUsedGb * 10.0) / 10.0},
@@ -297,6 +305,12 @@ Json SamplePerf() {
     {"diskFree", std::round(diskFreeGb)},
     {"diskTotal", std::round(diskTotalGb)},
   };
+  {
+    std::lock_guard<std::mutex> lk(cacheMu);
+    cached = out;
+    lastAt = GetTickCount64();
+  }
+  return out;
 }
 
 Json GetWeather(bool force) {
