@@ -1,0 +1,31 @@
+#include <winres.h>
+#include "version_gen.h"
+1 ICON "icon.ico"
+1 24 "Auradesktop.manifest"
+UIPACK RCDATA "ui.pak"
+VS_VERSION_INFO VERSIONINFO
+ FILEVERSION DG_VER_COMMA
+ PRODUCTVERSION DG_VER_COMMA
+ FILEFLAGSMASK 0x3fL
+ FILEFLAGS 0
+ FILEOS VOS_NT_WINDOWS32
+ FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "040904B0"
+    BEGIN
+      VALUE "CompanyName", "Auradesktop"
+      VALUE "FileDescription", "Auradesktop"
+      VALUE "FileVersion", DG_VER_STR
+      VALUE "InternalName", "Auradesktop"
+      VALUE "OriginalFilename", "Auradesktop.exe"
+      VALUE "ProductName", "Auradesktop"
+      VALUE "ProductVersion", DG_VER_STR
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x409, 1200
+  END
+END

@@ -1,0 +1,681 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="shared.css">
+<style>
+  body { display: flex; align-items: flex-end; justify-content: center; height: 100vh; padding-bottom: var(--bottom, 6px); }
+  body[data-align="left"] { justify-content: flex-start; padding-left: 16px; }
+  body[data-align="right"] { justify-content: flex-end; padding-right: 16px; }
+  body[data-pos="top"] { align-items: flex-start; padding-bottom: 0; padding-top: var(--bottom, 6px); }
+  body[data-pos="left"] { align-items: center; justify-content: flex-start; padding: 0 0 0 var(--bottom, 6px); }
+  body[data-pos="right"] { align-items: center; justify-content: flex-end; padding: 0 var(--bottom, 6px) 0 0; }
+  body[data-pos="left"][data-align="left"], body[data-pos="right"][data-align="left"] { align-items: flex-start; padding-top: 16px; }
+  body[data-pos="left"][data-align="right"], body[data-pos="right"][data-align="right"] { align-items: flex-end; padding-bottom: 16px; }
+  #dock { position: relative; display: flex; align-items: flex-end; padding: 8px 12px; height: calc(var(--s, 52px) + 16px);
+    transition: transform .55s cubic-bezier(.2,.9,.25,1), opacity .35s ease; }
+  #dockBg { position: absolute; inset: 0; border-radius: var(--dock-r, 22px); pointer-events: none; z-index: -1; transform-origin: center center; will-change: transform;
+    transition: border-radius .2s ease; }
+  body[data-align="left"] #dockBg { transform-origin: left center; }
+  body[data-align="right"] #dockBg { transform-origin: right center; }
+  body[data-pos="left"][data-align="left"] #dockBg, body[data-pos="right"][data-align="left"] #dockBg { transform-origin: center top; }
+  body[data-pos="left"][data-align="right"] #dockBg, body[data-pos="right"][data-align="right"] #dockBg { transform-origin: center bottom; }
+  body[data-pos="top"] #dock { align-items: flex-start; }
+  body[data-pos="left"] #dock, body[data-pos="right"] #dock { flex-direction: column; height: auto; width: calc(var(--s, 52px) + 16px); padding: 12px 8px; }
+  body[data-pos="left"] #dock { align-items: flex-start; }
+  body[data-pos="right"] #dock { align-items: flex-end; }
+  /* invisible strip above and beside the bar so the pointer stays 'inside' while it is over a magnified icon */
+  #dock::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(100% + var(--s, 52px) * 1.1); pointer-events: auto; z-index: -2; }
+  body.mag-on #dock::before { left: -40px; right: -40px; }
+  body[data-pos="top"] #dock::before { bottom: auto; top: 0; }
+  body[data-pos="left"] #dock::before { left: 0; right: auto; top: 0; bottom: 0; width: calc(100% + var(--s, 52px) * 1.1); height: auto; }
+  body.mag-on[data-pos="left"] #dock::before { top: -40px; bottom: -40px; }
+  body[data-pos="right"] #dock::before { left: auto; right: 0; top: 0; bottom: 0; width: calc(100% + var(--s, 52px) * 1.1); height: auto; }
+  body.mag-on[data-pos="right"] #dock::before { top: -40px; bottom: -40px; }
+  #dock.out { transform: translateY(calc(48px + var(--bottom, 6px))) scale(.96); opacity: 0; pointer-events: none; }
+  #dock.tucked { transform: translateY(calc(100% + var(--bottom, 6px) + 52px)); pointer-events: none; }
+  body[data-pos="left"] #dock.tucked { transform: translateX(calc(-100% - var(--bottom, 6px) - 52px)); }
+  body[data-pos="right"] #dock.tucked { transform: translateX(calc(100% + var(--bottom, 6px) + 52px)); }
+  body.genie #dock { transition: transform .62s cubic-bezier(.55,.04,.22,1.18), opacity .35s ease, border-radius .2s ease; }
+  body.genie #dock.out, body.genie #dock.tucked { transform: translateY(calc(100% + var(--bottom, 6px) + 56px)) scaleX(.48) scaleY(.16) skewX(-8deg); opacity: 0; }
+  body.genie[data-pos="left"] #dock.out, body.genie[data-pos="left"] #dock.tucked { transform: translateX(calc(-100% - var(--bottom, 6px) - 56px)) scaleX(.16) scaleY(.48); opacity: 0; }
+  body.genie[data-pos="right"] #dock.out, body.genie[data-pos="right"] #dock.tucked { transform: translateX(calc(100% + var(--bottom, 6px) + 56px)) scaleX(.16) scaleY(.48); opacity: 0; }
+  /* icons stay at resting layout size; magnification runs purely on GPU transform (zero reflow per frame) */
+  .it { --h: var(--s, 52px); width: var(--s, 52px); height: var(--s, 52px); flex: none; margin: 0 calc(var(--gap, 8px) / 2); position: relative; display: grid; place-items: center; transform-origin: bottom center; opacity: 1; transition: opacity .28s ease; will-change: transform; }
+  body[data-pos="top"] .it { transform-origin: top center; }
+  body[data-pos="left"] .it { transform-origin: left center; margin: calc(var(--gap, 8px) / 2) 0; }
+  body[data-pos="right"] .it { transform-origin: right center; margin: calc(var(--gap, 8px) / 2) 0; }
+  body.reflect[data-pos="bottom"] .it > img,
+  body.reflect[data-pos="bottom"] .it > .fb,
+  body.reflect[data-pos="bottom"] .it > .lp,
+  body.reflect[data-pos="bottom"] .it > svg {
+    -webkit-box-reflect: below 2px linear-gradient(to bottom, transparent calc(100% - var(--ref-sc, 50%)), rgba(255,255,255,calc(var(--ref-op, .5) * .65)) calc(100% - var(--ref-sc, 50%) * .65), rgba(255,255,255,var(--ref-op, .5)) 100%);
+  }
+  .it.pre, .it.leaving { opacity: 0; }
+  .it > img, .it > .fb, .it > .lp, .it > svg { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--h); transform-origin: bottom center; will-change: transform; }
+  body[data-pos="top"] .it > img, body[data-pos="top"] .it > .fb, body[data-pos="top"] .it > .lp, body[data-pos="top"] .it > svg { transform-origin: top center; }
+  body[data-pos="left"] .it > img, body[data-pos="left"] .it > .fb, body[data-pos="left"] .it > .lp, body[data-pos="left"] .it > svg { transform-origin: left center; }
+  body[data-pos="right"] .it > img, body[data-pos="right"] .it > .fb, body[data-pos="right"] .it > .lp, body[data-pos="right"] .it > svg { transform-origin: right center; }
+  .it img { object-fit: contain; pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+  .it .fb { border-radius: 22%; background: linear-gradient(135deg,#5e5ce6,#0a84ff); display: grid; place-items: center; font-weight: 700; font-size: 22px; }
+  .it .lp { border-radius: 22%; background: linear-gradient(135deg,#3a3a46,#1c1c24); display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 22%; }
+  .it .lp i { background: #fff; border-radius: 50%; opacity: .9; }
+  #cm { position: fixed; display: none; z-index: 6; min-width: 196px; padding: 6px; border-radius: 16px; transform-origin: 0 100%; }
+  #cm.show { display: block; animation: cmin .16s cubic-bezier(.2,1.2,.3,1); } @keyframes cmin { from { opacity: 0; transform: scale(.92); } }
+  #cm .t { padding: 7px 12px 6px; font-size: 11.5px; font-weight: 600; opacity: .78; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cm .m { padding: 7px 12px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background .1s; white-space: nowrap; } #cm .m:hover { background: rgba(255,255,255,.17); } #cm .m:active { background: rgba(255,255,255,.26); }
+  #cm .m.danger { color: #ff6b61; } #cm .m.danger:hover { background: rgba(255,69,58,.2); }
+  #cm .sp { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
+  #pv { position: fixed; display: none; padding: 10px; border-radius: 22px; z-index: 5; max-width: calc(100vw - 24px); box-sizing: border-box; }
+  #pv.mv { transition: left .13s cubic-bezier(.2,.9,.3,1); }
+  #pv.show { display: block; animation: pvin .2s cubic-bezier(.2,1.1,.3,1); } @keyframes pvin { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+  /* glass: the blur behind is live (a companion window blurred by Windows), so no captured wallpaper here: only a tint plus the shared highlight/edge */
+  /* the band around the inset live-blur backer carries the same tint as the inside, so the pill reads as one surface; only a thin light rim edges it */
+  /* one rim only: the 1px border is the light edge, the live-blur backer (native/glasshost) is clipped to the very same capsule; a uniform tint, no inset band, no outer shadow */
+  body.t-dark #dockBg {
+    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .14)), transparent 42%, rgba(255,255,255,var(--g-refl, .06))), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), var(--widget-surf);
+    border: var(--g-bw, 1px) solid rgba(255,255,255,var(--g-ba, .20));
+    box-shadow: 0 var(--g-shadow-spread, 16px) calc(var(--g-shadow-spread, 16px) * 1.8) rgba(0,0,0,var(--g-shadow, .28)), inset 0 1px 0 rgba(255,255,255,var(--g-light, .22));
+    backdrop-filter: blur(var(--g-blur, 1px)) saturate(var(--g-sat, 1.15));
+  }
+  body.t-gaussian #dockBg {
+    border-radius: var(--dock-r, 22px);
+    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .18)), transparent 44%, rgba(255,255,255,var(--g-refl, .08))), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), var(--glass-top), rgba(18,19,24,.16);
+    border: var(--g-bw, 1px) solid rgba(255,255,255,var(--g-ba, .24));
+    box-shadow: 0 var(--g-shadow-spread, 16px) calc(var(--g-shadow-spread, 16px) * 1.8) rgba(0,0,0,var(--g-shadow, .28)), inset 0 1px 0 rgba(255,255,255,var(--g-light, .28));
+    backdrop-filter: blur(var(--g-blur, 1px)) saturate(var(--g-sat, 1.2));
+  }
+  /* 液態玻璃-黑 (dark-theme widget tint rgba(40,42,50,.52)) */
+  body.t-glass #dockBg {
+    border-radius: var(--dock-r, 22px);
+    background: rgba(40,42,50,.52);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.32),
+      inset 0 -1px 0 rgba(255,255,255,.12),
+      0 10px 28px rgba(0,0,0,.32);
+    backdrop-filter: saturate(1.25);
+  }
+  /* 液態玻璃-白 (clear translucent Tahoe glass) */
+  body.t-glass-white #dockBg {
+    border-radius: var(--dock-r, 22px);
+    background: rgba(24,26,30,.18);
+    border: 1px solid rgba(255,255,255,.22);
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,.38),
+      inset 0 -1px 0 rgba(255,255,255,.16),
+      inset 1px 0 0 rgba(255,255,255,.12),
+      inset -1px 0 0 rgba(255,255,255,.12),
+      0 10px 28px rgba(0,0,0,.32);
+    backdrop-filter: saturate(1.25);
+  }
+  body[data-mat="frosted"] #dockBg {
+    background: rgba(52,54,64,.58);
+    border: 1px solid rgba(255,255,255,.18);
+    backdrop-filter: blur(18px) saturate(1.3);
+    box-shadow: 0 12px 32px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  body.t-glass[data-mat="frosted"] #dockBg { background: rgba(40,42,50,.60); }
+  body.t-glass-white[data-mat="frosted"] #dockBg { background: rgba(24,26,32,.34); }
+  body[data-mat="acrylic"] #dockBg {
+    background: rgba(34,36,44,.74);
+    border: 1px solid rgba(255,255,255,.14);
+    backdrop-filter: blur(28px) saturate(1.6);
+    box-shadow: 0 14px 36px rgba(0,0,0,.40), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  body.t-glass[data-mat="acrylic"] #dockBg { background: rgba(40,42,50,.68); }
+  body.t-glass-white[data-mat="acrylic"] #dockBg { background: rgba(20,22,28,.46); }
+  body[data-mat="none"] #dockBg {
+    background: transparent !important; border-color: transparent !important;
+    box-shadow: none !important; backdrop-filter: none !important;
+  }
+  body.t-glass #pv { border-radius: 22px; background: rgba(40,42,50,.56); border-color: rgba(255,255,255,.22); box-shadow: 0 10px 28px rgba(0,0,0,.32); }
+  body.t-glass-white #pv { border-radius: 22px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  body.t-gaussian #cm { background: var(--glass-top), rgba(22,24,30,.46); border-color: rgba(255,255,255,.20); box-shadow: var(--surf-shadow); }
+  body.t-glass #cm { background: rgba(40,42,50,.56); border-color: rgba(255,255,255,.22); backdrop-filter: saturate(1.25); box-shadow: var(--surf-shadow); }
+  body.t-glass-white #cm { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  #pv .hd, .wc .tt { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+  #pv .hd { font-size: 12px; margin: 0 4px 8px; opacity: .95; white-space: nowrap; } #pv .hd b { font-weight: 650; opacity: 1; }
+  #pv .row { display: flex; gap: 8px; } /* many windows: the cards shrink to fit the screen instead of running off it */
+  .wc { position: relative; flex: 0 1 190px; min-width: 84px; padding: 6px; border-radius: 14px; cursor: pointer; transition: background .14s; } .wc:hover { background: rgba(255,255,255,.16); }
+  .wc .th { width: 100%; height: 112px; border-radius: 9px; background: rgba(0,0,0,.28) center/cover no-repeat; display: grid; place-items: center; overflow: hidden; } .wc .th img { width: 44px; height: 44px; opacity: .85; }
+  .wc .tt { font-size: 11.5px; margin: 6px 2px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wc .x { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; background: rgba(20,20,24,.7); font-size: 13px; line-height: 1; } .wc:hover .x { display: grid; } .wc .x:hover { background: #e5484d; }
+  body.pvon .it .tip { display: none; }
+  .it .tip { position: absolute; bottom: calc(var(--h) + 14px); padding: 4px 10px; border-radius: 8px; font-size: 12px; white-space: nowrap; color: #fff; background: rgba(30,30,36,.92); border: 1px solid rgba(255,255,255,.10); box-shadow: 0 6px 16px rgba(0,0,0,.32); opacity: 0; transform: translate3d(0, calc(-1 * var(--mo, 0px) + 4px), 0); pointer-events: none; transition: opacity .14s ease; will-change: transform, opacity; }
+  body.t-gaussian .it .tip { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.46); border-color: rgba(255,255,255,.20); backdrop-filter: blur(6px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 6px 16px rgba(0,0,0,.28); text-shadow: 0 1px 2px rgba(0,0,0,.55); }
+  body.t-glass .it .tip { background: rgba(40,42,50,.60); border-color: rgba(255,255,255,.22); backdrop-filter: saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 6px 16px rgba(0,0,0,.28); text-shadow: 0 1px 2px rgba(0,0,0,.58); }
+  body.t-glass-white .it .tip { background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(22,24,30,.36); border-color: rgba(255,255,255,.22); backdrop-filter: saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 6px 16px rgba(0,0,0,.24); text-shadow: 0 1px 2px rgba(0,0,0,.58); }
+  body[data-pos="top"] .it .tip { bottom: auto; top: calc(var(--h) + 14px); transform: translate3d(0, calc(var(--mo, 0px) - 4px), 0); }
+  body[data-pos="left"] .it .tip { bottom: auto; left: calc(var(--h) + 16px); transform: translate3d(calc(var(--mo, 0px) - 4px), 0, 0); }
+  body[data-pos="right"] .it .tip { bottom: auto; right: calc(var(--h) + 16px); transform: translate3d(calc(-1 * var(--mo, 0px) + 4px), 0, 0); }
+  .it:hover .tip { opacity: 1; transform: translate3d(0, calc(-1 * var(--mo, 0px)), 0); }
+  body[data-pos="top"] .it:hover .tip { transform: translate3d(0, var(--mo, 0px), 0); }
+  body[data-pos="left"] .it:hover .tip { transform: translate3d(var(--mo, 0px), 0, 0); }
+  body[data-pos="right"] .it:hover .tip { transform: translate3d(calc(-1 * var(--mo, 0px)), 0, 0); }
+  .dot { position: absolute; bottom: -7px; width: 5px; height: 5px; border-radius: 999px; background: #fff; opacity: 0; transform: scale(.3); box-shadow: 0 0 4px rgba(255,255,255,.7); transition: width .24s cubic-bezier(.3,1.2,.4,1), height .24s cubic-bezier(.3,1.2,.4,1), opacity .25s, transform .3s cubic-bezier(.3,1.5,.5,1); }
+  body[data-pos="top"] .dot { bottom: auto; top: -7px; }
+  body[data-pos="left"] .dot { bottom: auto; left: -7px; }
+  body[data-pos="right"] .dot { bottom: auto; right: -7px; }
+  .run .dot { opacity: .9; transform: none; }
+  .run.open .dot { width: 16px; height: 3.5px; opacity: .95; }
+  body[data-pos="left"] .run.open .dot, body[data-pos="right"] .run.open .dot { width: 3.5px; height: 16px; }
+  .it svg { pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
+  .badge { position: absolute; top: -4px; right: -5px; min-width: 17px; height: 17px; padding: 0 4.5px; border-radius: 999px; background: #ff3b30; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,.45), 0 0 0 1.5px rgba(255,255,255,.22); pointer-events: none; z-index: 4; display: none; transform: translate3d(var(--mox, 0px), calc(-1 * var(--mo, 0px)), 0); }
+  body[data-pos="top"] .badge { transform: translate3d(var(--mox, 0px), 0, 0); }
+  body[data-pos="left"] .badge { transform: translate3d(var(--mo, 0px), calc(-1 * var(--mox, 0px)), 0); }
+  body[data-pos="right"] .badge { transform: translate3d(0, calc(-1 * var(--mox, 0px)), 0); }
+  .badge.on { display: block; }
+  .sep { width: 1px; align-self: stretch; margin: 6px 8px; background: rgba(255,255,255,.2); flex: none; }
+  body[data-pos="left"] .sep, body[data-pos="right"] .sep { width: auto; height: 1px; margin: 8px 6px; }
+</style>
+<div id="dock" class="out" data-hit data-hit-up="4" data-hit-x="0"><div id="dockBg" class="glass" aria-hidden="true"></div></div>
+<div id="cm" class="glass" data-hit></div>
+<div id="pv" class="glass" data-hit><div class="hd"></div><div class="row"></div></div>
+<script>window.NOWALL = true;</script>
+<script src="shared.js"></script>
+<script src="i18n.js"></script>
+<script>
+enableHitTest();
+const dock = document.getElementById('dock');
+const dockBg = document.getElementById('dockBg');
+let pvEnabled = true; // cfg dockPreview
+const ICONS = {
+  start: '<svg viewBox="0 0 64 64"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60cdff"/><stop offset="1" stop-color="#0078d4"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/><rect x="16" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="16" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/></svg>',
+  dl: '<svg viewBox="0 0 64 64"><defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="url(#dlg)"/><path d="M32 14v26m0 0-11-11m11 11 11-11M18 48h28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  trash: '<svg viewBox="0 0 64 64"><defs>'
+    + '<linearGradient id="trBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f4f8" stop-opacity=".55"/><stop offset=".45" stop-color="#d8dce6" stop-opacity=".52"/><stop offset=".82" stop-color="#e9edf4" stop-opacity=".78"/><stop offset="1" stop-color="#ffffff" stop-opacity=".92"/></linearGradient>'
+    + '<linearGradient id="trSide" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff" stop-opacity=".58"/><stop offset=".18" stop-color="#c9cfd9" stop-opacity=".12"/><stop offset=".5" stop-color="#b4bac6" stop-opacity="0"/><stop offset=".82" stop-color="#c9cfd9" stop-opacity=".14"/><stop offset="1" stop-color="#ffffff" stop-opacity=".52"/></linearGradient>'
+    + '<linearGradient id="trIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22252e" stop-opacity=".62"/><stop offset="1" stop-color="#8b92a3" stop-opacity=".28"/></linearGradient>'
+    + '<linearGradient id="trRim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".6" stop-color="#d5dae5" stop-opacity=".72"/><stop offset="1" stop-color="#ffffff" stop-opacity=".85"/></linearGradient>'
+    + '<radialGradient id="trGlow" cx="50%" cy="88%" r="48%"><stop offset="0" stop-color="#ffffff" stop-opacity=".65"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>'
+    + '</defs>'
+    + '<path d="M13.2 15.5 C13.2 12.2 21 10.5 32 10.5 C43 10.5 50.8 12.2 50.8 15.5 L47.2 50.5 C46.8 54.4 43.8 56.5 39.2 56.8 Q32 57.2 24.8 56.8 C20.2 56.5 17.2 54.4 16.8 50.5 Z" fill="url(#trBody)" stroke="rgba(255,255,255,.42)" stroke-width="1"/>'
+    + '<path d="M13.2 15.5 C13.2 12.2 21 10.5 32 10.5 C43 10.5 50.8 12.2 50.8 15.5 L47.2 50.5 C46.8 54.4 43.8 56.5 39.2 56.8 Q32 57.2 24.8 56.8 C20.2 56.5 17.2 54.4 16.8 50.5 Z" fill="url(#trSide)"/>'
+    + '<path d="M18.2 46 L45.8 46 L44.9 51.2 C44.5 54 42.2 55.6 38.4 55.9 Q32 56.3 25.6 55.9 C21.8 55.6 19.5 54 19.1 51.2 Z" fill="url(#trGlow)"/>'
+    + '<ellipse cx="32" cy="15.4" rx="18.2" ry="4.5" fill="url(#trIn)" stroke="url(#trRim)" stroke-width="1.8"/>'
+    + '<ellipse cx="32" cy="15.8" rx="15.6" ry="2.8" fill="rgba(16,18,24,.28)"/>'
+    + '<path d="M16.2 22 L19.2 49.5 M47.8 22 L44.8 49.5" stroke="rgba(255,255,255,.32)" stroke-width="1.1" stroke-linecap="round"/>'
+    + '<path d="M21 53.8 Q32 56.4 43 53.8" fill="none" stroke="rgba(255,255,255,.72)" stroke-width="1.4" stroke-linecap="round"/>'
+    + '</svg>',
+};
+
+// ---------------- sizes: a spring toward a target, magnified like macOS ----------------
+let BASE = 52, MAX = 86, magnify = true, GAP = 8, DOCK_POS = 'bottom', DOCK_ALIGN = 'center', DOCK_RADIUS = 22;
+let LP_ON = false, START_BTN = true, DOCK_EXTRAS = true;
+const isVert = () => DOCK_POS === 'left' || DOCK_POS === 'right';
+const RANGE = 128, TAU = 42;          // magnify radius (px), spring time constant (ms)
+let mouseP = null, over = false, raf = 0, lastT = 0, cachedRest = null, restDirty = true, restTotal = 0, curExtra = 0;
+const kids = () => [...dock.children].filter((el) => el !== dockBg);
+const isSep = (el) => el.classList.contains('sep');
+const iconVis = (el) => el._iv || (el._iv = el.querySelector(':scope > img, :scope > svg, :scope > .fb, :scope > .lp'));
+
+let EB = BASE;
+function fitBase() {
+  const list = kids().filter((el) => !el._leaving), n = list.filter((el) => !isSep(el)).length, seps = list.length - n;
+  const span = isVert() ? innerHeight : innerWidth;
+  const eb = Math.max(24, Math.min(BASE, Math.floor((span - 48 - seps * 17) / Math.max(1, n)) - GAP));
+  if (eb !== EB) { EB = eb; restDirty = true; document.documentElement.style.setProperty('--s', EB + 'px'); }
+  return EB;
+}
+function restCenters() {
+  if (!restDirty && cachedRest) return cachedRest;
+  const list = kids().filter((el) => !el._leaving);
+  const vert = isVert();
+  const baseX = dock.offsetLeft, baseY = dock.offsetTop;
+  const out = new Map();
+  let total = 0;
+  for (const el of list) {
+    const c = vert ? (baseY + el.offsetTop + el.offsetHeight / 2) : (baseX + el.offsetLeft + el.offsetWidth / 2);
+    out.set(el, c);
+  }
+  total = vert ? dock.offsetHeight : dock.offsetWidth;
+  restTotal = total;
+  cachedRest = out; restDirty = false;
+  return out;
+}
+function loop(t) {
+  const dt = Math.min(32, lastT ? t - lastT : 16); lastT = t;
+  const k = 1 - Math.exp(-dt / TAU);
+  if (restDirty) fitBase();
+  const maxS = EB > 0 ? MAX / BASE : 1;
+  const frozen = pv.classList.contains('show') && pvFor && pvFor.isConnected && !pvFor._leaving;
+  const rest = ((over && mouseP !== null) || frozen) && magnify ? restCenters() : null;
+  const fx = (over && mouseP !== null) ? mouseP : (frozen && rest && rest.has(pvFor) ? rest.get(pvFor) : mouseP);
+  const items = kids();
+  let moving = false, totalExtra = 0;
+  const deltas = new Array(items.length);
+  for (let i = 0; i < items.length; i++) {
+    const el = items[i];
+    if (isSep(el)) { deltas[i] = 0; continue; }
+    let target = el._leaving ? 0 : 1;
+    if (rest && fx !== null && !el._leaving) {
+      const cPos = rest.get(el);
+      if (cPos !== undefined) {
+        const d = Math.abs(fx - cPos);
+        if (d < RANGE) { const c = Math.cos((d / RANGE) * Math.PI / 2); target = 1 + (maxS - 1) * c * c; }
+      }
+    }
+    const cur = el._sc ?? 1;
+    const raw = cur + (target - cur) * k;
+    const diff = Math.abs(target - raw);
+    if (diff > 0.001) moving = true;
+    const nxt = diff > 0.001 ? raw : target;
+    el._sc = nxt;
+    const dw = el._leaving ? EB * (nxt - 1) : EB * (nxt - 1);
+    deltas[i] = dw;
+    totalExtra += dw;
+    if (el._leaving && nxt < 0.03) { el.remove(); restDirty = true; }
+  }
+  // Apply pure GPU transforms (zero layout reflow per frame!)
+  const vert = isVert();
+  const start = DOCK_ALIGN === 'left' ? 0 : DOCK_ALIGN === 'right' ? -totalExtra : -totalExtra / 2;
+  let cum = 0;
+  for (let i = 0; i < items.length; i++) {
+    const el = items[i], dw = deltas[i], shift = start + cum + dw / 2;
+    cum += dw;
+    const s = Math.round(shift * 10) / 10;
+    if (s !== el._tr) {
+      el._tr = s;
+      el.style.transform = vert ? `translate3d(0,${s}px,0)` : `translate3d(${s}px,0,0)`;
+    }
+    if (!isSep(el)) {
+      const sc = Math.round((el._sc ?? 1) * 1000) / 1000;
+      const iv = iconVis(el);
+      if (iv && sc !== el._lastSc) {
+        el._lastSc = sc;
+        iv.style.transform = sc === 1 ? '' : `scale(${sc})`;
+        const tipOff = Math.round(EB * Math.max(0, sc - 1));
+        const tipOffX = Math.round(tipOff / 2);
+        el.style.setProperty('--mo', tipOff > 0 ? tipOff + 'px' : '0px');
+        el.style.setProperty('--mox', tipOffX > 0 ? tipOffX + 'px' : '0px');
+      }
+    }
+  }
+  curExtra = totalExtra;
+  if (restTotal > 4) {
+    const bgScale = Math.max(0.2, (restTotal + totalExtra) / restTotal);
+    const bs = Math.round(bgScale * 10000) / 10000;
+    if (bs !== dockBg._bs) {
+      dockBg._bs = bs;
+      dockBg.style.transform = bs === 1 ? '' : (vert ? `scaleY(${bs})` : `scaleX(${bs})`);
+    }
+  }
+  const active = moving || over || frozen;
+  if (active) raf = requestAnimationFrame(loop); else { raf = 0; lastT = 0; sendGR(); }
+}
+const kick = () => { if (!raf) { lastT = 0; raf = requestAnimationFrame(loop); } };
+
+function syncDockHit() {
+  const expand = over && magnify;
+  dock.dataset.hitUp = expand ? '44' : '4';
+  dock.dataset.hitX = expand ? '28' : '0';
+  if (window.dgSendHits) dgSendHits();
+}
+dock.addEventListener('mouseenter', (e) => { mouseP = isVert() ? e.clientY : e.clientX; restDirty = true; over = true; syncDockHit(); kick(); });
+dock.addEventListener('mousemove', (e) => { mouseP = isVert() ? e.clientY : e.clientX; over = true; kick(); });
+dock.addEventListener('mouseleave', () => { over = false; mouseP = null; syncDockHit(); kick(); });
+addEventListener('resize', () => { restDirty = true; kick(); });
+
+function applyDockCfg(size, mag) {
+  BASE = size || 52; MAX = Math.round(BASE * 1.7); magnify = mag !== false;
+  document.body.classList.toggle('mag-on', magnify);
+  syncDockHit();
+  EB = -1; fitBase(); kick();
+  kick();
+}
+
+// ---------------- content: keyed update, existing icons are kept ----------------
+let state = { running: [], pins: {} }, first = true, busy = false, dirty = false;
+const iconCache = new Map();
+async function iconFor(t) { if (!iconCache.has(t)) iconCache.set(t, await dg.icon(t)); return iconCache.get(t); }
+const els = new Map(); // id -> element
+
+function build(d) {
+  const el = document.createElement('div');
+  if (d.type === 'sep') { el.className = 'sep'; return el; }
+  el.className = 'it';
+  if (d.type === 'lp') el.innerHTML = '<div class="lp">' + '<i></i>'.repeat(9) + '</div><span class="tip">啟動台</span><span class="dot"></span>';
+  else if (d.type === 'extra') el.innerHTML = ICONS[d.kind] + '<span class="tip"></span><span class="dot"></span>';
+  else el.innerHTML = (d.icon ? `<img src="${d.icon}">` : '<div class="fb"></div>') + '<span class="tip"></span><span class="badge"></span><span class="dot"></span>';
+  const fb = el.querySelector('.fb'); if (fb) fb.textContent = (d.name[0] || '?').toUpperCase();
+  return el;
+}
+function sync(el, d) {
+  if (d.type === 'sep') return;
+  const set = (k, v) => { if (v === undefined || v === null) delete el.dataset[k]; else el.dataset[k] = v; };
+  set('kind', d.type === 'lp' ? 'lp' : d.type === 'extra' ? d.kind : undefined);
+  set('target', d.target); set('key', d.key); set('n', d.n || undefined); set('exe', d.exe); set('name', d.name);
+  el.classList.toggle('run', !!d.running);
+  el.classList.toggle('open', !!(d.running && d.open));
+  const bg = el.querySelector('.badge');
+  if (bg) { const b = +d.badge || 0; bg.textContent = b > 99 ? '99+' : (b > 0 ? String(b) : ''); bg.classList.toggle('on', b > 0); }
+  const tip = el.querySelector('.tip'); if (tip && d.label && tip.textContent !== d.label) tip.textContent = d.label;
+}
+
+async function desiredList() {
+  const pinned = await dg.cfg.get('pinned') || [];
+  const byExe = new Map(state.running.map((g) => [g.exe.toLowerCase(), g]));
+  const byName = new Map(state.running.map((g) => [g.exe.toLowerCase().split('\\').pop(), g]));
+  const list = [];
+  if (START_BTN) list.push({ id: 'x:start', type: 'extra', kind: 'start', name: '開始功能表', label: '開始功能表' });
+  if (LP_ON) list.push({ id: 'lp', type: 'lp', name: '啟動台' });
+  if (list.length) list.push({ id: 'sep1', type: 'sep' });
+  for (const p of pinned) {
+    const exe = state.pins[p.target];
+    const g = byExe.get(exe) || byName.get((exe || '').split('\\').pop());
+    list.push({ id: 'p:' + p.target, type: 'pin', target: p.target, name: p.name, label: p.name, key: g && g.key, n: g ? g.n : 0, running: !!g, open: !!(g && g.open), badge: g ? (g.badge || 0) : 0, icon: await iconFor(p.target) });
+  }
+  // programs that are open but not pinned: a separate group to the right of the pinned ones
+  const pinnedExe = new Set(pinned.map((p) => state.pins[p.target])), pinnedName = new Set([...pinnedExe].map((e) => (e || '').split('\\').pop()));
+  const extra = state.running.filter((g) => !pinnedExe.has(g.exe.toLowerCase()) && !pinnedName.has(g.exe.toLowerCase().split('\\').pop()));
+  if (extra.length) {
+    list.push({ id: 'sep2', type: 'sep' });
+    for (const g of extra) list.push({ id: 'r:' + g.exe.toLowerCase(), type: 'app', exe: g.exe, name: g.name, label: g.name, key: g.key, n: g.n, running: true, open: !!g.open, badge: g.badge || 0, icon: await iconFor(g.exe) });
+  }
+  if (DOCK_EXTRAS) {
+    list.push({ id: 'sep3', type: 'sep' });
+    list.push({ id: 'x:trash', type: 'extra', kind: 'trash', name: '資源回收筒', label: '資源回收筒' });
+  }
+  return list;
+}
+async function render() {
+  if (busy) { dirty = true; return; }
+  busy = true;
+  try {
+    do {
+      dirty = false;
+      const list = await desiredList();
+      if (dirty) continue; // state changed while we were fetching icons
+      const ids = new Set(list.map((d) => d.id));
+      // remove items that are gone: shrink out, then drop
+      for (const [id, el] of els) if (!ids.has(id)) {
+        if (isSep(el)) el.remove();
+        else { el._leaving = true; el.classList.add('leaving'); }
+        els.delete(id);
+      }
+      // create / update / order (leaving items are skipped when finding the slot)
+      let prev = null;
+      for (const d of list) {
+        let el = els.get(d.id), fresh = false;
+        if (!el) { el = build(d); els.set(d.id, el); fresh = true; }
+        sync(el, d);
+        let ref = prev ? prev.nextElementSibling : dockBg.nextElementSibling;
+        while (ref && ref._leaving) ref = ref.nextElementSibling;
+        if (el !== ref) dock.insertBefore(el, ref);
+        if (fresh && d.type !== 'sep') {
+          if (first) { el._sc = 1; }
+          else { el._sc = 0.01; el.classList.add('pre'); requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('pre'))); }
+        }
+        prev = el;
+      }
+      restDirty = true; first = false; kick();
+    } while (dirty);
+  } finally { busy = false; }
+}
+
+const $ = (s) => document.querySelector(s);
+// ---------------- interaction ----------------
+// macOS-style launch bounce: keeps hopping until the app shows up as running.
+function bounce(el) {
+  if (el._bouncing) return; el._bouncing = true;
+  let n = 0;
+  const hop = () => {
+    if (n++ >= 6 || !el.isConnected || (n > 1 && el.classList.contains('run'))) { el._bouncing = false; return; }
+    const d1 = Math.round(BASE * 0.5), d2 = Math.round(BASE * 0.16);
+    const mv = (v) => DOCK_POS === 'top' ? `0 ${v}px` : DOCK_POS === 'left' ? `${v}px 0` : DOCK_POS === 'right' ? `-${v}px 0` : `0 -${v}px`;
+    const a = el.animate([
+      { translate: '0 0', easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { translate: mv(d1), offset: .38, easing: 'cubic-bezier(.7,0,.9,.4)' },
+      { translate: '0 0', offset: .72, easing: 'cubic-bezier(.2,.7,.3,1)' },
+      { translate: mv(d2), offset: .86, easing: 'cubic-bezier(.7,0,.9,.4)' },
+      { translate: '0 0' },
+    ], { duration: 760 });
+    a.onfinish = hop;
+  };
+  hop();
+}
+// ---- hover preview (like the Windows taskbar): after a short dwell, show every window of the program
+const pv = $('#pv'); let pvTimer, pvHide, pvFor = null, pvTok = 0, pvForced = false;
+pv.addEventListener('animationend', () => glassPos(pv)); pv.addEventListener('transitionend', (e) => { if (e.target === pv) glassPos(pv); });
+function pvClose() { clearTimeout(pvTimer); if (pv.classList.contains('show')) dg.log('card closed by ' + ((new Error().stack || '').split('\n')[2] || '').trim()); pvHoverId = null; pvPeeking = false; pvForced = false; clearTimeout(pvTimer); pvTok++; pvFor = null; if (pv.classList.contains('show')) { pv.classList.remove('show'); document.body.classList.remove('pvon'); dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
+const pvCache = new Map(); let pvHoverId = null, pvPeeking = false;
+// the card rects go to the main process, which decides the big preview from the pointer position
+function pvCards() { if (!pv.classList.contains('show')) return dg.pv.cards([]); dg.pv.cards([...pv.querySelectorAll('.wc')].map((el) => { const r = el.getBoundingClientRect(); return { id: +el.dataset.id, l: r.left, t: r.top, r: r.right, b: r.bottom }; }), (() => { const r = pv.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })()); }
+pv.addEventListener('transitionend', pvCards);
+dg.pv.onPeeking((on, inBox) => { pvPeeking = on; clearTimeout(pvHide); if (!on && !inBox && pvFor) pvLater(); }); // ended away from the card: close it unless the pointer comes back (mouseover/mouseenter cancel this)
+async function pvOpen(it, force) {
+  if (!pvEnabled && !force) return; // force: a click on an icon with several windows asks for the card even with hover previews off
+  const tok = ++pvTok, key = it.dataset.key, cached = pvCache.get(key);
+  if (force) pvForced = true;
+  if (cached) pvRender(it, cached); // instant from the last look
+  const list = await dg.pv.windows(key, !!force || pvForced); if (tok !== pvTok) return; // answered at once (thumbnails may still be the old ones)
+  if (!list.length) { if (cached) pvClose(); return; }
+  pvCache.set(key, list);
+  const shown = [...pv.querySelectorAll('.wc')];
+  if (cached && pv.classList.contains('show') && pvFor === it && shown.map((x) => x.dataset.id).join() === list.map((w) => String(w.id)).join()) return pvThumbs(list);
+  pvRender(it, list);
+}
+// fresh thumbnails: swap them into the cards in place (re-creating cards under the pointer would lose their hover)
+function pvThumbs(list) { for (const w of list) { if (!w.thumb) continue; const el = pv.querySelector('.wc[data-id="' + w.id + '"] .th'); if (el) { el.innerHTML = ''; el.style.backgroundImage = 'url(' + w.thumb + ')'; } } }
+dg.pv.onThumbs((key, list) => { const c = pvCache.get(key); if (c) for (const w of c) { const n = list.find((x) => x.id === w.id); if (n && n.thumb) w.thumb = n.thumb; } if (pvFor && pvFor.dataset.key === key && pv.classList.contains('show')) pvThumbs(list); });
+function pvRender(it, list) {
+  pv.classList.toggle('mv', pv.classList.contains('show')); // slide to the next icon instead of jumping
+  pvFor = it; const name = it.dataset.name || '';
+  pv.querySelector('.hd').innerHTML = '<b></b> · ' + list.length + ' 個視窗'; pv.querySelector('.hd b').textContent = name;
+  const row = pv.querySelector('.row'); row.innerHTML = '';
+  for (const w of list) {
+    const c = document.createElement('div'); c.className = 'wc';
+    c.dataset.id = w.id; c.innerHTML = '<div class="th"></div><div class="tt"></div><div class="x">×</div>'; c.querySelector('.tt').textContent = w.title; c.title = w.title;
+    const th = c.querySelector('.th'); if (w.thumb) th.style.backgroundImage = 'url(' + w.thumb + ')'; else { const im = it.querySelector('img'); if (im) th.innerHTML = '<img src="' + im.src + '">'; }
+    c.onclick = (e) => { if (e.target.classList.contains('x')) { dg.pv.close(w.id); c.remove(); if (!row.children.length) pvClose(); else { pv.querySelector('.hd').innerHTML = '<b></b> · ' + row.children.length + ' 個視窗'; pv.querySelector('.hd b').textContent = name; pvCards(); } return; } dg.pv.activate(w.id); pvClose(); };
+    c.onmouseenter = () => { pvHoverId = w.id; }; c.onmouseleave = () => { if (pvHoverId === w.id) pvHoverId = null; };
+    row.appendChild(c);
+  }
+  pv.classList.add('show'); document.body.classList.add('pvon'); dg.pv.state(true);
+  const r = it.getBoundingClientRect(), bar = dock.getBoundingClientRect(), pw = pv.offsetWidth, ph = pv.offsetHeight;
+  pv.style.left = ''; pv.style.right = ''; pv.style.top = ''; pv.style.bottom = '';
+  const gap = magnify ? Math.round(BASE * 0.8) + 12 : 12;
+  const vGap = magnify ? Math.round(BASE * 0.5) + 12 : 12;
+  if (DOCK_POS === 'top') {
+    pv.style.top = (bar.bottom + gap) + 'px';
+    pv.style.left = Math.max(12, Math.min(innerWidth - pw - 12, r.left + r.width / 2 - pw / 2)) + 'px';
+  } else if (DOCK_POS === 'left') {
+    pv.style.left = (bar.right + vGap) + 'px';
+    pv.style.top = Math.max(12, Math.min(innerHeight - ph - 12, r.top + r.height / 2 - ph / 2)) + 'px';
+  } else if (DOCK_POS === 'right') {
+    pv.style.right = (innerWidth - bar.left + vGap) + 'px';
+    pv.style.top = Math.max(12, Math.min(innerHeight - ph - 12, r.top + r.height / 2 - ph / 2)) + 'px';
+  } else {
+    pv.style.bottom = (innerHeight - bar.top + gap) + 'px'; // clear of icons (tight when magnify is off)
+    pv.style.left = Math.max(12, Math.min(innerWidth - pw - 12, r.left + r.width / 2 - pw / 2)) + 'px';
+  }
+  if (window.repaintGlass) repaintGlass();
+  if (window.dgSendHits) dgSendHits();
+  pvCards(); setTimeout(pvCards, 320);
+}
+function inPvSpan(ev) {
+  if (!pv.classList.contains('show')) return false;
+  const r = pv.getBoundingClientRect(), pad = 16;
+  if (DOCK_POS === 'left' || DOCK_POS === 'right') return ev.clientY >= r.top - pad && ev.clientY <= r.bottom + pad;
+  return ev.clientX >= r.left - pad && ev.clientX <= r.right + pad;
+}
+function pvLingerMs(ev) {
+  if (!pv.classList.contains('show')) return 180;
+  const r = pv.getBoundingClientRect();
+  const span = (DOCK_POS === 'left' || DOCK_POS === 'right') ? r.height : r.width;
+  if (ev && !inPvSpan(ev)) return 90; // swept past the preview card's actual width: close almost immediately
+  return Math.round(Math.min(520, Math.max(240, span * 0.72))); // scale linger to preview width (short vs wide apps)
+}
+function nearestIcon(e) {
+  const direct = e.target && e.target.closest ? e.target.closest('.it') : null;
+  if (direct) return direct;
+  const x = e.clientX, y = e.clientY;
+  const vert = DOCK_POS === 'left' || DOCK_POS === 'right';
+  const padX = vert ? 18 : 10, padY = vert ? 10 : 18;
+  let best = null, bestD = Infinity;
+  dock.querySelectorAll('.it').forEach((el) => {
+    if (el.classList.contains('leaving')) return;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    if (x < r.left - padX || x > r.right + padX || y < r.top - padY || y > r.bottom + padY) return;
+    const d = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2));
+    if (d < bestD) { bestD = d; best = el; }
+  });
+  return best;
+}
+function handleDockHover(e) {
+  const it = nearestIcon(e);
+  if (!pvEnabled) { if (pvForced && it !== pvFor) pvLater(pvLingerMs(e)); return; } // hover does nothing with previews off, but a card opened by a click closes once the pointer leaves its icon
+  if (!it || !it.dataset.key) { clearTimeout(pvTimer); if (pvFor || pv.classList.contains('show')) pvLater(pvLingerMs(e)); return; } // moved onto something without windows: close fast if outside pv width
+  clearTimeout(pvHide); if (pvFor === it) return;
+  clearTimeout(pvTimer); pvTimer = setTimeout(() => pvOpen(it), 180);
+}
+dock.addEventListener('mouseover', handleDockHover);
+dock.addEventListener('mousemove', handleDockHover);
+// the card lingers when the pointer wanders off (scaled to the preview's actual width so wide cards stay reachable)
+const PV_LINGER = 320;
+// close later unless the pointer is (still) on the card or a peek runs; checked by the main process from the real pointer position
+dg.pv.onDismiss(() => pvClose());
+// the card stays only while the pointer is on the icon or the card (or a window is being peeked); after leaving it waits a moment
+function pvLater(ms = PV_LINGER) { clearTimeout(pvHide); pvHide = setTimeout(async function chk() { if (pvPeeking || await dg.pv.inside()) { pvHide = setTimeout(chk, 220); return; } pvClose(); }, ms); }
+dock.addEventListener('mouseleave', (e) => { clearTimeout(pvTimer); if (!pvPeeking) pvLater(pvLingerMs(e)); });
+pv.addEventListener('mouseenter', () => clearTimeout(pvHide)); pv.addEventListener('mouseleave', () => { if (!pvPeeking) pvLater(); });
+dock.addEventListener('mousedown', (e) => { const it = nearestIcon(e); if (it && it === pvFor && (+it.dataset.n || 0) >= 2 && pv.classList.contains('show')) return; pvClose(); }); // a card already open for this icon stays (the click pins it)
+dock.addEventListener('click', (e) => {
+  const it = nearestIcon(e); if (!it) return;
+  if (it.dataset.kind === 'lp') return dg.launchpad(true);
+  if (it.dataset.kind === 'start') return dg.sys('start');
+  if (it.dataset.kind) return dg.dockExtra(it.dataset.kind);
+  if (it.dataset.key) {
+    if ((+it.dataset.n || 0) >= 2) { if (pvFor === it && pv.classList.contains('show')) { clearTimeout(pvHide); return; } return pvOpen(it, true); } // several windows: the card, a thumbnail picks one
+    return dg.activate(it.dataset.key); // one window: bring to front / minimise
+  }
+  bounce(it);
+  dg.launch(it.dataset.target);
+});
+dock.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  const it = nearestIcon(e); if (!it) return;
+  pvClose();
+  const pos = { x: e.clientX, y: e.clientY };
+  if (it.dataset.kind === 'lp') return dg.dockMenu({ kind: 'lp', name: '啟動台' }, pos);
+  if (it.dataset.kind) return dg.dockMenu({ kind: 'extra', extra: it.dataset.kind, name: it.dataset.name }, pos);
+  const { target, key, exe, name } = it.dataset;
+  dg.dockMenu({ kind: 'item', target, key, exe, name }, pos);
+});
+const cm = document.getElementById('cm');
+function cmClose() { if (cm.classList.contains('show')) { cm.classList.remove('show'); dg.pv.state(false); } }
+dg.onDockMenu((items, pos) => {
+  cm.innerHTML = '';
+  items.forEach((m, i) => {
+    const d = document.createElement('div');
+    if (m.sep) d.className = 'sp'; else if (m.off) { d.className = 't'; d.textContent = m.label; }
+    else { d.className = 'm' + (m.danger ? ' danger' : ''); d.textContent = m.label; d.onclick = () => { cmClose(); dg.dockMenuDo(i); }; }
+    cm.appendChild(d);
+  });
+  cm.classList.add('show'); dg.pv.state(true);
+  const w = cm.offsetWidth, h = cm.offsetHeight;
+  if (DOCK_POS === 'left') {
+    cm.style.left = Math.min(innerWidth - w - 8, Math.max(8, pos.x + 12)) + 'px';
+    cm.style.top = Math.max(8, Math.min(innerHeight - h - 8, pos.y - h / 2)) + 'px';
+  } else if (DOCK_POS === 'right') {
+    cm.style.left = Math.max(8, Math.min(innerWidth - w - 8, pos.x - w - 12)) + 'px';
+    cm.style.top = Math.max(8, Math.min(innerHeight - h - 8, pos.y - h / 2)) + 'px';
+  } else if (DOCK_POS === 'top') {
+    cm.style.left = Math.max(8, Math.min(innerWidth - w - 8, pos.x - 8)) + 'px';
+    cm.style.top = Math.min(innerHeight - h - 8, Math.max(8, pos.y + 12)) + 'px';
+  } else {
+    cm.style.left = Math.max(8, Math.min(innerWidth - w - 8, pos.x - 8)) + 'px';
+    cm.style.top = Math.max(8, pos.y - h - 12) + 'px'; // opens upward, away from the screen edge
+  }
+  if (window.repaintGlass) repaintGlass();
+});
+addEventListener('blur', cmClose); addEventListener('keydown', (e) => { if (e.key === 'Escape') cmClose(); });
+addEventListener('mousedown', (e) => { if (!cm.contains(e.target)) cmClose(); });
+// drop an app / shortcut onto the dock to pin it
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', async (e) => {
+  e.preventDefault();
+  for (const f of e.dataTransfer.files) {
+    const p = dg.pathOf(f);
+    if (p) await dg.pin({ name: f.name.replace(/\.(lnk|exe)$/i, ''), target: p });
+  }
+});
+
+// slide in / out when the dock is shown or hidden (startup, fullscreen apps, toggles)
+let autoHide = true;
+function playIn() { dock.style.transition = 'none'; dock.classList.add('out'); void dock.offsetWidth; dock.style.transition = ''; requestAnimationFrame(() => dock.classList.remove('out')); }
+dg.onPeek((on) => { dock.classList.toggle('tucked', !on); });
+dg.onOverlay((mode) => { if (mode === 'in') playIn(); else dock.classList.add('out'); });
+
+function hexRgb(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
+  if (!m) return '255,255,255';
+  const n = parseInt(m[1], 16);
+  return ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255);
+}
+function applyBeautify(k, v) {
+  const r = document.documentElement.style, b = document.body;
+  if (k == 'dockGap') { GAP = Math.max(0, Math.min(24, Number(v ?? 8))); r.setProperty('--gap', GAP + 'px'); EB = -1; restDirty = true; kick(); }
+  else if (k === 'dockPos') { DOCK_POS = (v === 'left' || v === 'right') ? v : 'bottom'; b.dataset.pos = DOCK_POS; EB = -1; restDirty = true; kick(); bumpGR(); }
+  else if (k === 'dockAlign') { DOCK_ALIGN = v || 'center'; b.dataset.align = DOCK_ALIGN; restDirty = true; kick(); bumpGR(); }
+  else if (k === 'dockRadius') { DOCK_RADIUS = Math.max(10, Math.min(48, Number(v ?? 22))); r.setProperty('--dock-r', DOCK_RADIUS + 'px'); bumpGR(); }
+  else if (k === 'dockReflect') b.classList.toggle('reflect', !!v);
+  else if (k === 'dockReflectScale') r.setProperty('--ref-sc', Math.max(10, Math.min(100, Number(v ?? 50))) + '%');
+  else if (k === 'dockReflectOpacity') r.setProperty('--ref-op', (Math.max(0, Math.min(100, Number(v ?? 50))) / 100).toFixed(2));
+  else if (k === 'dockGenie') b.classList.toggle('genie', !!v);
+  else if (k === 'dockStartBtn') { START_BTN = !!v; render(); }
+  else if (k === 'launchpadEnabled') { LP_ON = v !== false; render(); }
+  else if (k === 'dockExtras') { DOCK_EXTRAS = v !== false; render(); }
+  else if (k === 'glassTint') r.setProperty('--g-tint-rgb', hexRgb(v));
+  else if (k === 'glassTintAlpha') r.setProperty('--g-tint-a', (Math.max(0, Math.min(100, Number(v ?? 0))) / 100).toFixed(2));
+  else if (k === 'glassBlur') r.setProperty('--g-blur', Math.max(0, Math.min(24, Number(v ?? 1))) + 'px');
+  else if (k === 'glassDispersion' || k === 'glassIor') { if (k === 'glassIor') r.setProperty('--g-sat', (0.8 + (Number(v ?? 1.4) - 1) * 0.8).toFixed(2)); }
+  else if (k === 'glassLightIntensity') r.setProperty('--g-light', (Math.max(0, Math.min(100, Number(v ?? 35))) / 100 * 0.65).toFixed(2));
+  else if (k === 'glassLightAngle') r.setProperty('--g-angle', (Number(v ?? 135) % 360) + 'deg');
+  else if (k === 'glassReflect') r.setProperty('--g-refl', (Math.max(0, Math.min(100, Number(v ?? 20))) / 100 * 0.45).toFixed(2));
+  else if (k === 'glassBorderWidth') r.setProperty('--g-bw', Math.max(0, Math.min(4, Number(v ?? 1))) + 'px');
+  else if (k === 'glassBorderAlpha') r.setProperty('--g-ba', (Math.max(0, Math.min(100, Number(v ?? 24))) / 100).toFixed(2));
+  else if (k === 'glassShadow') r.setProperty('--g-shadow', (Math.max(0, Math.min(100, Number(v ?? 28))) / 100).toFixed(2));
+  else if (k === 'glassShadowSpread') r.setProperty('--g-shadow-spread', Math.max(0, Math.min(40, Number(v ?? 16))) + 'px');
+}
+dg.cfg.onChange((k, v) => {
+  if (k === 'pinned') render();
+  else if (k === 'dockAutoHide') { autoHide = v !== false; dock.classList.toggle('tucked', autoHide); }
+  else if (k === 'dockSize') applyDockCfg(v, magnify);
+  else if (k === 'dockMagnify') applyDockCfg(BASE, v);
+  else if (k === 'dockPreview') { pvEnabled = v !== false; if (!pvEnabled) pvClose(); }
+  else if (k === 'dockBottom') document.documentElement.style.setProperty('--bottom', v + 'px');
+  else applyBeautify(k, v);
+});
+dg.cfg.get('dockPreview').then((v) => { pvEnabled = v !== false; });
+dg.cfg.get('dockBottom').then((v) => document.documentElement.style.setProperty('--bottom', (v ?? 6) + 'px'));
+dg.onRunning((d) => { state = d; render(); });
+// where the live-blur backers go (window-relative px): the visible pill, and the card at its final place while it is open
+let lastGR = '', fastUntil = 0;
+function sendGR() {
+  let dk = null, pc = null;
+  if (!dock.classList.contains('out')) {
+    const r = dockBg.getBoundingClientRect();
+    if (r.width > 4 && r.height > 4 && r.top < innerHeight - 2 && r.bottom > 2 && r.left < innerWidth - 2 && r.right > 2) {
+      dk = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.min(DOCK_RADIUS, Math.round(Math.min(r.width, r.height) / 2)) };
+    }
+  }
+  if (pv.classList.contains('show') && (pvEnabled || pvForced)) pc = { l: pv.offsetLeft, t: pv.offsetTop, w: pv.offsetWidth, h: pv.offsetHeight, r: 22 };
+  const k = JSON.stringify([dk, pc]); if (k !== lastGR) { lastGR = k; dg.glassRects({ dock: dk, pv: pc }); }
+}
+const bumpGR = () => { fastUntil = Date.now() + 900; };
+for (const ev of ['transitionrun', 'animationstart', 'mousemove']) addEventListener(ev, bumpGR, true);
+new MutationObserver(() => { restDirty = true; bumpGR(); }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+(function grLoop() { sendGR(); setTimeout(grLoop, (raf || Date.now() < fastUntil) ? 50 : 120); })();
+(async () => {
+  const all = await dg.cfg.all();
+  for (const k of ['dockGap', 'dockPos', 'dockAlign', 'dockRadius', 'dockReflect', 'dockReflectScale', 'dockReflectOpacity', 'dockGenie', 'dockStartBtn', 'launchpadEnabled', 'dockExtras', 'glassTint', 'glassTintAlpha', 'glassBlur', 'glassIor', 'glassLightIntensity', 'glassLightAngle', 'glassReflect', 'glassBorderWidth', 'glassBorderAlpha', 'glassShadow', 'glassShadowSpread']) {
+    if (all && k in all) applyBeautify(k, all[k]);
+  }
+  applyDockCfg(all.dockSize, all.dockMagnify);
+  state = await dg.running();
+  await render();
+  autoHide = all.dockAutoHide !== false;
+  if (autoHide) dock.classList.add('tucked');
+  playIn();
+})();
+</script>

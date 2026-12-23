@@ -1,0 +1,34 @@
+﻿<!doctype html>
+<meta charset="utf-8">
+<title>Auradesktop selftest page</title>
+<style>html,body{margin:0;background:transparent;overflow:hidden}#b{position:absolute;left:20px;top:20px;width:100px;height:100px;background:#ff0000}</style>
+<div id="b" data-hit></div>
+<script>
+// Test page of the native self-test (selftest_step1.exe). Talks to the shell through window.dg and, for generic channels, the raw protocol.
+const wv = window.chrome.webview;
+const rep = (n, v) => wv.postMessage('st:report\n0\n' + JSON.stringify([n, v === undefined ? null : v]));
+let seq = 100000; const pend = new Map();
+const inv = (ch, ...a) => new Promise((r) => { const id = ++seq; pend.set(id, r); wv.postMessage(ch + '\n' + id + '\n' + JSON.stringify(a)); });
+wv.addEventListener('message', (e) => {
+  const m = e.data; if (!m) return;
+  if (m.t === 'r' && pend.has(m.id)) { const f = pend.get(m.id); pend.delete(m.id); f(m.v); }
+  else if (m.t === 'e' && String(m.ch).startsWith('st:')) rep('evt:' + m.ch, m.a);
+});
+const paths = (o, p, out) => { for (const k of Object.keys(o)) { const v = o[k]; if (typeof v === 'function') out.push(p + k); else if (v && typeof v === 'object') paths(v, p + k + '.', out); } return out; };
+(async () => {
+  rep('surface', paths(window.dg, '', []));
+  rep('echo', await inv('st:echo', 1, 'two', { a: 3 }));
+  rep('unknown', await inv('st:nope', 1));
+  rep('stub', await window.dg.running());
+  rep('cfg.get', await window.dg.cfg.get('dockSize'));
+  rep('cfg.all.pinned', Array.isArray((await window.dg.cfg.all()).pinned));
+  window.dg.cfg.onChange((k, v) => rep('cfg.changed', [k, v]));
+  rep('cfg.set', await window.dg.cfg.set('dockSize', 44));
+  rep('cfg.get2', await window.dg.cfg.get('dockSize'));
+  rep('displays', (await window.dg.displays()).length);
+  window.dg.hitRects([[20, 20, 120, 120]]);
+  wv.postMessage('st:ping\n0\n[7]');
+  rep('transparent-bg', getComputedStyle(document.body).backgroundColor);
+  rep('ready', true);
+})();
+</script>

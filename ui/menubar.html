@@ -1,0 +1,958 @@
+﻿<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="shared.css">
+<style>
+  html, body { height: 100%; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; height: 28px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 13px; letter-spacing: .1px;
+    background: var(--bar); backdrop-filter: var(--surf-filter); border-bottom: 1px solid var(--surf-border); }
+  body.clear #bar { background: transparent; border-bottom-color: transparent; backdrop-filter: none; }
+  body.clear #bar .mi { text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 0 8px rgba(0,0,0,.35); } body.clear #bar .mi svg, body.clear #bar .mi img { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  /* readable base on any wallpaper, white text and icons: soft black, or liquid glass with a darker tint; 'clear' only makes it a bit lighter */
+  #bar { background: rgba(28,28,32,.78); border-bottom: 1px solid rgba(255,255,255,.08); color: #fff; }
+  body.clear #bar { background: rgba(28,28,32,.58); border-bottom-color: rgba(255,255,255,.06); }
+  body.t-gaussian #bar { background: var(--glass-top), rgba(20,20,26,.38); backdrop-filter: none; border-bottom-color: rgba(255,255,255,.12); box-shadow: inset 0 -.5px 0 rgba(255,255,255,.14); }
+  body.t-gaussian.clear #bar { background: var(--glass-top), rgba(20,20,26,.26); }
+  body.t-glass #bar { background: rgba(40,42,50,.58); backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
+  body.t-glass.clear #bar { background: rgba(40,42,50,.52); border-bottom-color: rgba(255,255,255,.20); box-shadow: inset 0 -1px 0 rgba(255,255,255,.10); }
+  body.t-glass-white #bar { background: rgba(24,26,30,.22); backdrop-filter: none; border-bottom: 1px solid rgba(255,255,255,.18); box-shadow: inset 0 -1px 0 rgba(255,255,255,.12); }
+  body.t-glass-white.clear #bar { background: rgba(22,24,28,.12); border-bottom-color: rgba(255,255,255,.10); }
+  #bar .mi { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.45); } #bar .mi svg, #bar .mi img { filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.45)); }
+  #bar { transition: transform .32s cubic-bezier(.2,.9,.25,1); } #bar.tucked { transform: translateY(-110%); }
+  /* edge positions: bottom / left / right */
+  body.pos-bottom #bar { top: auto; bottom: 0; border-bottom: 0; border-top: 1px solid rgba(255,255,255,.14); }
+  body.pos-bottom #bar.tucked { transform: translateY(110%); }
+  body.pos-bottom .panel, body.pos-bottom #cc { top: auto; bottom: 34px; transform-origin: bottom right; }
+  body.pos-bottom #lmenu { top: auto; bottom: 34px; transform-origin: bottom left; }
+  body.pos-left #bar, body.pos-right #bar { top: 0; bottom: 0; width: 38px; height: auto; flex-direction: column; padding: 8px 0; border-bottom: 0; }
+  body.pos-left #bar { left: 0; right: auto; border-right: 1px solid rgba(255,255,255,.14); }
+  body.pos-right #bar { right: 0; left: auto; border-left: 1px solid rgba(255,255,255,.14); }
+  body.pos-left #bar.tucked { transform: translateX(-110%); }
+  body.pos-right #bar.tucked { transform: translateX(110%); }
+  body.pos-left .grp, body.pos-right .grp { flex-direction: column; gap: 4px; width: 100%; }
+  body.pos-left .mi, body.pos-right .mi { justify-content: center; padding: 4px 0; height: auto; min-height: 28px; width: 30px; font-size: 11px; }
+  body.pos-left #app, body.pos-right #app { display: none; }
+  body.pos-left #clk, body.pos-right #clk { writing-mode: vertical-rl; text-orientation: mixed; padding: 6px 0; letter-spacing: .5px; max-height: 180px; overflow: hidden; }
+  body.pos-left #priv, body.pos-right #priv { padding: 4px 0; }
+  body.pos-left #bat, body.pos-right #bat { flex-direction: column; gap: 2px; font-size: 10px; }
+  body.pos-left .panel, body.pos-left #cc, body.pos-left #lmenu { left: 44px; right: auto; transform-origin: left center; }
+  body.pos-right .panel, body.pos-right #cc, body.pos-right #lmenu { right: 44px; left: auto; transform-origin: right center; }
+  .grp { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .mi { display: flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 6px; white-space: nowrap; cursor: default; transition: background .12s; }
+  .mi:hover, .mi.on { background: rgba(255,255,255,.17); }
+  .mi svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .mi img { width: 16px; height: 16px; border-radius: 4px; }
+  .mb-pin { padding: 0 5px !important; cursor: pointer; }
+  .mb-pin img { width: 16px; height: 16px; object-fit: contain; border-radius: 4px; display: block; }
+  .mb-pin .pin-fb { width: 16px; height: 16px; border-radius: 4px; display: grid; place-items: center; font-size: 10px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #5e8bff, #9b59ff); }
+  .name { font-weight: 700; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  #priv { gap: 5px; padding: 0 8px 0 2px; cursor: pointer; } #priv:empty { display: none; } #priv i { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 6px currentColor; }
+  #bat { display: none; } #bat.show { display: flex; }
+  #net.off svg { opacity: .45; }
+  /* user-customizable visibility (clock & privacy lights stay always visible) */
+  body.mb-hide-logo #logo, body.mb-hide-app #app, body.mb-hide-bat #bat,
+  body.mb-hide-ime #im1, body.mb-hide-ime #im2, body.mb-hide-media #mdbtn,
+  body.mb-hide-tray #trbtn, body.mb-hide-vol #vlbtn, body.mb-hide-net #net,
+  body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn { display: none !important; }
+  /* control centre panel */
+  #veil { position: fixed; inset: 0; display: none; } #veil.show { display: block; }
+  #cc { position: fixed; top: 34px; right: 8px; width: 330px; padding: 14px; border-radius: 24px; display: none; transform-origin: top right;
+    background: var(--surf); backdrop-filter: var(--surf-filter); border: 1px solid var(--surf-border);
+    box-shadow: var(--surf-shadow); }
+  .panel { position: fixed; top: 34px; padding: 14px; border-radius: 24px; display: none; transform-origin: top right; background: var(--surf); backdrop-filter: var(--surf-filter); border: 1px solid var(--surf-border); box-shadow: var(--surf-shadow); }
+  .panel.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
+  #privp { width: 280px; } #privp .pvh { display: flex; align-items: center; gap: 8px; margin: 0 2px; font-size: 15px; font-weight: 700; color: #fff; } #privp .pvh svg { width: 19px; height: 19px; flex: none; fill: #fff; }
+  #privp .pvl { height: 1px; margin: 11px -14px; background: rgba(255,255,255,.18); } #prlist { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; align-items: start; } #prlist > div { display: flex; flex-direction: column; gap: 8px; min-width: 0; } #prlist > .pe { display: block; grid-column: 1 / -1; font-size: 12.5px; opacity: .8; padding: 2px; }
+  #privp .pr, #privp .ps { display: flex; align-items: center; gap: 8px; min-height: 32px; } #privp .pr img, #privp .pr .pd { width: 32px; height: 32px; border-radius: 8px; flex: none; } #privp .pr .pd { display: grid; place-items: center; } #privp .pr .pd i { width: 9px; height: 9px; border-radius: 50%; } #privp .pr b { min-width: 0; font-size: 13px; font-weight: 700; color: #fff; line-height: 1.25; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  #privp .ps { font-size: 15px; white-space: nowrap; color: rgba(255,255,255,.85); } #privp .ps i { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; } #privp .ps svg { width: 16px; height: 16px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #tray { width: 292px; } #netp { width: 280px; } #batpop { width: 272px; } #volp { width: 410px; } #volp .sl { margin-top: 0; } #mdp { width: 300px; }
+  /* Menu bar Performance Monitor */
+  #perfbtn { font-size: 11.5px; font-variant-numeric: tabular-nums; gap: 5px; cursor: pointer; }
+  #perfbtn svg { width: 14px; height: 14px; flex: none; }
+  body.pos-left #perfbtn #perft, body.pos-right #perfbtn #perft { display: none; }
+  #perfp { width: 288px; }
+  .pf-row { padding: 8px 10px; border-radius: 13px; background: var(--tile); border: 1px solid var(--tile-line); margin-bottom: 8px; }
+  .pf-row:last-of-type { margin-bottom: 0; }
+  .pf-hd { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 12.5px; }
+  .pf-hd b { font-weight: 650; }
+  .pf-hd span { font-size: 11.5px; opacity: .82; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pf-sub { font-size: 10.5px; opacity: .65; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pf-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+  .pf-bar i { display: block; height: 100%; width: 0; border-radius: 3px; background: #0a84ff; transition: width .35s ease, background .2s; }
+  /* macOS-style right-edge Notification Center */
+  #notifp { position: fixed; top: 34px; right: 10px; left: auto; width: 340px; max-height: min(600px, calc(var(--sh, 760px) - 52px)); padding: 12px; border-radius: 22px; display: none; flex-direction: column; overflow: hidden; transform-origin: right center; }
+  #notifp.show { display: flex; animation: ncSlideIn .24s cubic-bezier(.18,.9,.24,1); }
+  @keyframes ncSlideIn { from { opacity: 0; transform: translateX(calc(100% + 22px)); } to { opacity: 1; transform: translateX(0); } }
+  body.pos-bottom #notifp { top: auto; bottom: 36px; right: 10px; }
+  body.pos-right #notifp { top: 10px; right: 46px; }
+  body.pos-left #notifp { top: 10px; right: 10px; left: auto; }
+  #notifp .nc-hd { display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 10px; flex: none; }
+  #notifp .nc-title { font-size: 14px; font-weight: 700; letter-spacing: .2px; }
+  #notifp .nc-clr { font-size: 11.5px; padding: 4px 10px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.14); cursor: pointer; transition: background .12s; }
+  #notifp .nc-clr:hover { background: rgba(255,255,255,.22); }
+  #notifp .nc-clr.off { opacity: .4; pointer-events: none; }
+  #ncList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 8px 4px 2px; overscroll-behavior: contain; }
+  #ncList::-webkit-scrollbar { width: 5px; } #ncList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.24); border-radius: 3px; } #ncList::-webkit-scrollbar-button { display: none; }
+  .nc-card { position: relative; overflow: visible; padding: 10px 12px; border-radius: 15px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); transition: background .12s, transform .12s; }
+  .nc-card:hover { background: rgba(255,255,255,.15); }
+  body.t-gaussian .nc-card { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
+  body.t-glass .nc-card { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
+  body.t-glass-white .nc-card { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.32); }
+  .nc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; font-size: 11px; opacity: .78; }
+  .nc-app { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nc-time { flex: none; font-variant-numeric: tabular-nums; }
+  .nc-t { font-size: 13px; font-weight: 650; line-height: 1.3; overflow-wrap: anywhere; }
+  .nc-b { font-size: 12px; opacity: .85; line-height: 1.35; margin-top: 2px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .nc-x { position: absolute; top: -7px; right: -7px; left: auto; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; line-height: 1; background: rgba(44,46,54,.94); border: 1px solid rgba(255,255,255,.18); box-shadow: 0 3px 10px rgba(0,0,0,.38); color: #fff; opacity: 0; transform: scale(.8); cursor: pointer; z-index: 2; transition: opacity .12s, transform .12s, filter .12s; }
+  body.t-gaussian .nc-x { background: rgba(24,26,34,.82); border-color: rgba(255,255,255,.26); box-shadow: inset 0 .5px 0 rgba(255,255,255,.32), 0 3px 10px rgba(0,0,0,.32); }
+  body.t-glass .nc-x { background: rgba(40,42,50,.78); border-color: rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 3px 10px rgba(0,0,0,.32); }
+  body.t-glass-white .nc-x { background: rgba(24,26,32,.66); border-color: rgba(255,255,255,.32); box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 3px 10px rgba(0,0,0,.26); }
+  .nc-card:hover .nc-x { opacity: 1; transform: scale(1); }
+  .nc-x:hover { filter: brightness(1.22); transform: scale(1.06); }
+  .nc-empty { padding: 36px 12px; text-align: center; font-size: 12.5px; opacity: .72; }
+  #notifp .btn { flex: none; margin-top: 10px; }
+  .bbar { height: 7px; border-radius: 4px; background: rgba(255,255,255,.16); overflow: hidden; margin: 2px 2px 10px; }
+  .bbar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #fff; transition: width .25s ease, background .2s; }
+  .binfo { display: flex; justify-content: space-between; align-items: center; font-size: 12px; opacity: .88; padding: 8px 10px; border-radius: 12px; background: var(--tile); border: 1px solid var(--tile-line); }
+  .binfo b { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .nrow .ic.chg { background: #30d158; } .nrow .ic.low { background: #ff453a; }
+  #tmenu { position: fixed; z-index: 99; display: none; min-width: 210px; padding: 6px; border-radius: 14px; background: rgba(28,30,36,.95); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 32px rgba(0,0,0,.5); color: #fff; }
+  #tmenu.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
+  body.t-gaussian #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.72); border-color: rgba(255,255,255,.22); backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 12px 32px rgba(0,0,0,.42); }
+  body.t-glass #tmenu { background: rgba(40,42,50,.68); border-color: rgba(255,255,255,.22); backdrop-filter: none; text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.38); }
+  body.t-glass-white #tmenu { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); text-shadow: 0 1px 2px rgba(0,0,0,.55); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  #tmenu .tmh { padding: 6px 10px 5px; font-size: 11.5px; font-weight: 600; opacity: .78; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #tmenu .tmi { padding: 7px 11px; border-radius: 8px; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background .1s; }
+  #tmenu .tmi:hover { background: rgba(255,255,255,.16); }
+  #tmenu .tmi.danger { color: #ff6b61; } #tmenu .tmi.danger:hover { background: rgba(255,69,58,.22); }
+  #tmenu .tms { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
+  #lmenu { position: fixed; top: 34px; left: 8px; z-index: 99; display: none; min-width: 212px; padding: 6px; border-radius: 16px; transform-origin: top left; color: #fff; background: rgba(28,30,36,.94); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 14px 36px rgba(0,0,0,.48); }
+  #lmenu.show { display: block; animation: lmPop .13s cubic-bezier(.2,1.1,.3,1); }
+  @keyframes lmPop { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
+  body.t-gaussian #lmenu { background: var(--glass-top), var(--glass-base); border-color: rgba(255,255,255,.22); backdrop-filter: var(--surf-filter); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 10px 28px rgba(0,0,0,.20); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  body.t-glass #lmenu { background: rgba(40,42,50,.58); border-color: rgba(255,255,255,.22); backdrop-filter: var(--surf-filter); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  body.t-glass-white #lmenu { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); text-shadow: 0 1px 2px rgba(0,0,0,.52); }
+  #lmenu .lmh { padding: 7px 11px 5px; font-size: 11.5px; font-weight: 600; opacity: .76; max-width: 248px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #lmenu .lmi { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border-radius: 9px; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background .1s; }
+  #lmenu .lmi svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .88; }
+  #lmenu .lmi:hover { background: rgba(255,255,255,.17); } #lmenu .lmi:active { background: rgba(255,255,255,.26); }
+  #lmenu .lmi.danger { color: #ff6b61; } #lmenu .lmi.danger:hover { background: rgba(255,69,58,.20); }
+  #lmenu .lms { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
+  #mdp .mt { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mdp .ma { font-size: 12.5px; opacity: .8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #mdp .mh { display: flex; align-items: center; gap: 12px; } #mdp .mtx { min-width: 0; flex: 1; } #mdp .mart { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  #mdp .mb { height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 14px 0 6px; overflow: hidden; } #mdp .mb i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  #mdp .mtm { display: flex; justify-content: space-between; font-size: 11px; opacity: .78; font-variant-numeric: tabular-nums; }
+  #mdp .mc { display: flex; justify-content: center; gap: 22px; margin-top: 10px; } #mdp .mc div { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: background .12s, transform .1s; } #mdp .mc div:hover { background: rgba(255,255,255,.16); } #mdp .mc div:active { transform: scale(.92); }
+  #mdp .mc svg { width: 22px; height: 22px; fill: #fff; stroke: none; } #mdp .mc .pp svg { width: 28px; height: 28px; }
+  .ph { font-size: 12px; opacity: .78; margin: 0 2px 10px; letter-spacing: .4px; }
+  .tgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  .ti { position: relative; height: 48px; display: grid; place-items: center; border-radius: 12px; cursor: pointer; transition: background .12s, transform .1s; } .ti:hover { background: rgba(255,255,255,.14); } .ti:active { transform: scale(.94); }
+  .ti img { width: 32px; height: 32px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); } .ti.off img { opacity: .5; filter: grayscale(1); }
+  .ti i { position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: #fff; opacity: .85; }
+  .empty { font-size: 12.5px; opacity: .78; padding: 10px 4px; }
+  .nrow { display: flex; align-items: center; gap: 12px; padding: 4px 2px 12px; } .nrow .big { font-size: 15px; font-weight: 650; } .nrow .sm { font-size: 12px; opacity: .8; margin-top: 2px; }
+  .nrow .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #0a84ff; flex: none; } .nrow .ic.off { background: rgba(255,255,255,.18); } .nrow .ic svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.t-gaussian #cc { background: var(--glass-top), var(--glass-base); }
+  body.t-gaussian #cc, body.t-gaussian .panel { border-radius: 24px; border-color: rgba(255,255,255,.2); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
+  body.t-glass #cc { background: rgba(40,42,50,.56); }
+  body.t-glass #cc, body.t-glass .panel { border-radius: 26px; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); }
+  body.t-glass-white #cc, body.t-glass-white .panel { border-radius: 26px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  #cc.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
+  @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
+  .tile { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 16px; background: var(--tile); border: 1px solid var(--tile-line); cursor: pointer; transition: background .15s, transform .1s; }
+  .tile:hover { background: var(--tile-hover); } .tile:active { transform: scale(.97); }
+  .tile .ic { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.16); flex: none; transition: background .2s; }
+  .tile .ic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tile.on .ic { background: #0a84ff; }
+  .tile .l { font-size: 12.5px; font-weight: 600; line-height: 1.25; } .tile .s { font-size: 11px; opacity: .78; font-weight: 400; }
+  .sl { margin-top: 10px; padding: 12px 14px; border-radius: 16px; background: var(--tile); border: 1px solid var(--tile-line); }
+  .sl .h { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 10px; } .sl .h span { opacity: .78; font-weight: 400; }
+  input[type=range] { --th: 22px; --p: 0; --on: rgba(255,255,255,.85); --off: rgba(255,255,255,.18); appearance: none; width: 100%; height: 22px; border-radius: 11px; outline: none;
+    background: linear-gradient(90deg, var(--on) calc(var(--th) / 2 + (100% - var(--th)) * var(--p)), var(--off) 0); }
+  input[type=range]::-webkit-slider-thumb { appearance: none; box-sizing: border-box; width: var(--th); height: var(--th); border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 4px rgba(0,0,0,.35); }
+  input[type=range].z::-webkit-slider-thumb { background: rgba(255,255,255,.16); border: 2px solid rgba(255,255,255,.5); box-shadow: none; }
+  .sl .row { display: flex; align-items: center; gap: 10px; } .sl .row input { flex: 1; }
+  .sl .mu { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.14); cursor: pointer; flex: none; } .sl .mu:hover { background: rgba(255,255,255,.24); }
+  .sl .mu svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .sl .sec { font-size: 11px; opacity: .78; margin: 0 0 8px; letter-spacing: .5px; }
+  .apphd { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; font-size: 11.5px; opacity: .8; cursor: pointer; padding: 2px 2px 0; } .apphd:hover { opacity: 1; }
+  .apphd svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2; transition: transform .2s; } .apphd.open svg { transform: rotate(180deg); }
+  #apps { display: none; margin-top: 8px; } #apps.show { display: block; }
+  #outs { max-height: 132px; overflow-y: auto; margin-top: 4px; } #outs .od { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 9px; font-size: 12px; cursor: pointer; } #outs .od:hover { background: rgba(255,255,255,.12); }
+  #outs .od span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #outs .od svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; visibility: hidden; flex: none; } #outs .od.on svg { visibility: visible; } #outs .od.on { font-weight: 650; }
+  .ar { display: flex; align-items: center; gap: 8px; padding: 5px 0; } .ar img { width: 22px; height: 22px; object-fit: contain; flex: none; } .ar .nm { width: 78px; font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: none; }
+  .ar input { flex: 1; min-width: 0; height: 16px; --th: 16px; --off: rgba(255,255,255,.26); } .ar .pc { width: 34px; text-align: right; font-size: 11px; opacity: .8; flex: none; font-variant-numeric: tabular-nums; }
+  .ar .mu { width: 22px; height: 22px; } .ar .mu svg { width: 12px; height: 12px; }
+  .ar.q .nm, .ar.q img { opacity: .78; }
+  .links { margin-top: 10px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .lk { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 4px; border-radius: 14px; background: var(--tile); border: 1px solid var(--tile-line); font-size: 11.5px; cursor: pointer; transition: background .15s, transform .1s; } .lk:hover { background: rgba(255,255,255,.16); } .lk:active { transform: scale(.96); }
+  .lk svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #cc { max-height: min(636px, calc(var(--sh, 700px) - 44px)); overflow-y: auto; } /* not 100vh: the window is only as tall as the open panel */
+  #cc::-webkit-scrollbar { width: 6px; } #cc::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; } #cc::-webkit-scrollbar-button { display: none; }
+  .btn { margin-top: 10px; width: 100%; padding: 10px; border-radius: 14px; background: var(--tile); border: 1px solid var(--tile-line); text-align: center; font-size: 12.5px; font-weight: 600; cursor: pointer; } .btn:hover { background: rgba(255,255,255,.2); }
+</style>
+<div id="bar" data-hit>
+  <div class="grp">
+    <div class="mi" id="logo"><img src="icon-32.png"></div>
+    <div class="mi name" id="app">桌面</div>
+  </div>
+  <div class="grp" id="rgrp">
+    <div class="mi" id="bat"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="batfill" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg><span id="batp"></span></div>
+    <div class="mi" id="perfbtn" title="效能監視"><svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21"/></svg><span id="perft">--%</span></div>
+    <div class="mi" id="snipbtn" title="截圖 (Win+Shift+S)"><svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.8"/></svg></div>
+    <div class="mi" id="im2" style="display:none"></div><div class="mi" id="im1" style="display:none"></div>
+    <div class="mi" id="mdbtn"><svg id="mdic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/></svg></div>
+    <div class="mi" id="trbtn"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></div>
+    <div class="mi" id="vlbtn"><svg id="vlic" viewBox="0 0 24 24"></svg></div>
+    <div class="mi" id="net"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div>
+    <div class="mi" id="ccbtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div>
+    <div class="mi" id="clk"><span id="clkt"></span></div>
+    <div class="mi" id="priv"></div>
+  </div>
+</div>
+<div id="veil"></div>
+<div id="privp" class="panel" data-hit><div class="pvh"><svg viewBox="0 0 24 24"><path d="M7 12.5V5.6a1.4 1.4 0 0 1 2.8 0V11h.5V3.4a1.4 1.4 0 0 1 2.8 0V11h.5V4.4a1.4 1.4 0 0 1 2.8 0V12h.5V7.4a1.4 1.4 0 0 1 2.8 0V15c0 4.4-3 7.5-7.2 7.5-3 0-4.7-1.3-6.2-3.6L3.3 13.8c-.8-1.3.9-2.6 2-1.5z"/></svg>隱私權</div><div class="pvl"></div><div id="prlist"></div></div>
+<div id="tray" class="panel" data-hit><div class="ph">開機啟動的常駐程式</div><div class="tgrid" id="tgrid"></div></div>
+<div id="tmenu" data-hit></div>
+<div id="lmenu" data-hit></div>
+<div id="netp" class="panel" data-hit><div class="nrow"><div class="ic" id="nic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div><div><div class="big" id="nbig">檢查中…</div><div class="sm" id="nsm"></div></div></div><div class="btn" style="margin-top:0" id="nset">開啟網路設定…</div><div class="btn" id="nquick">快速設定（Wi-Fi、飛航模式）</div></div>
+<div id="batpop" class="panel" data-hit>
+  <div class="nrow"><div class="ic off" id="bpIc"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="bpFillMini" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg></div><div><div class="big" id="bpPct">--%</div><div class="sm" id="bpState">讀取中…</div></div></div>
+  <div class="bbar"><i id="bpBar"></i></div>
+  <div class="binfo"><span id="bpTimeLbl">預估剩餘時間</span><b id="bpTimeVal">—</b></div>
+  <div class="btn" id="bset">電源與電池設定…</div>
+</div>
+<div id="volp" class="panel" data-hit>
+  <div class="sl"><div class="h">音量 <span id="volv"></span></div><div class="row"><div class="mu" id="mute"><svg viewBox="0 0 24 24" id="muteic"></svg></div><input type="range" id="vol" min="0" max="100"></div>
+    <div class="apphd"><span>輸出裝置</span></div><div id="outs"></div>
+    <div class="apphd"><span>應用程式音量</span></div><div id="apps" class="show"></div></div>
+  <div class="btn" id="vset">聲音設定…</div>
+</div>
+<div id="mdp" class="panel" data-hit></div>
+<div id="perfp" class="panel" data-hit>
+  <div class="ph">效能監視</div>
+  <div class="pf-row">
+    <div class="pf-hd"><b>CPU</b><span id="pfCpuV">--%</span></div>
+    <div class="pf-bar"><i id="pfCpuB"></i></div>
+  </div>
+  <div class="pf-row">
+    <div class="pf-hd"><b>記憶體 (RAM)</b><span id="pfRamV">--%</span></div>
+    <div class="pf-bar"><i id="pfRamB"></i></div>
+    <div class="pf-sub" id="pfRamS"></div>
+  </div>
+  <div class="pf-row">
+    <div class="pf-hd"><b>GPU</b><span id="pfGpuV">--%</span></div>
+    <div class="pf-bar"><i id="pfGpuB"></i></div>
+    <div class="pf-sub" id="pfGpuS"></div>
+  </div>
+  <div class="pf-row">
+    <div class="pf-hd"><b>顯存 (VRAM)</b><span id="pfVramV">--%</span></div>
+    <div class="pf-bar"><i id="pfVramB"></i></div>
+    <div class="pf-sub" id="pfVramS"></div>
+  </div>
+  <div class="btn" id="pfTaskmgr">開啟工作管理員</div>
+</div>
+<div id="notifp" class="panel" data-hit>
+  <div class="nc-hd">
+    <div class="nc-title">通知中心</div>
+    <div class="nc-clr off" id="ncClear">全部清除</div>
+  </div>
+  <div id="ncList"><div class="nc-empty">讀取中…</div></div>
+  <div class="btn" id="ncWin">開啟 Windows 通知中心</div>
+</div>
+<div id="cc" class="panel" data-hit>
+  <div class="links" id="links"></div>
+  <div class="sl" id="brwrap" style="display:none"><div class="h">螢幕亮度 <span id="brv"></span></div><input type="range" id="br" min="5" max="100"></div>
+  <div class="sl"><div class="h">Dock 圖示大小 <span id="szv"></span></div><input type="range" id="sz" min="36" max="54" step="2"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="btn" id="open">開啟控制介面…</div>
+</div>
+<script>window.NOWALL = true;</script>
+<script src="shared.js"></script>
+<script src="i18n.js"></script>
+<script>
+enableHitTest();
+const $ = (s) => document.querySelector(s);
+const WD = ['日', '一', '二', '三', '四', '五', '六'];
+let clockFmt = 'default', clockTimer = 0;
+function formatClock(n, fmt) {
+  const Y = n.getFullYear(), M = n.getMonth() + 1, D = n.getDate(), H = n.getHours(), m = n.getMinutes(), s = n.getSeconds();
+  if (!fmt || fmt === 'default') return `${M}月${D}日 週${WD[n.getDay()]}  ${pad(H)}:${pad(m)}`;
+  const use12 = /[aA]/.test(fmt);
+  const h12 = H % 12 || 12;
+  const hVal = use12 ? h12 : H;
+  // Support both strict (MM/mm) and casual lowercase (yyyy/mm/dd/hh/mm, hh/mm) formats
+  const tokens = fmt.match(/yyyy|YYYY|yy|YY|MM|M|mm|m|dd|DD|d|D|HH|H|hh|h|ss|SS|W|A|a|./g) || [];
+  let prevMeaning = '';
+  return tokens.map((tok, i) => {
+    const next = tokens[i + 1] || '', next2 = tokens[i + 2] || '';
+    if (tok === 'yyyy' || tok === 'YYYY') { prevMeaning = 'y'; return String(Y); }
+    if (tok === 'yy' || tok === 'YY') { prevMeaning = 'y'; return String(Y).slice(-2); }
+    if (tok === 'MM') { prevMeaning = 'M'; return pad(M); }
+    if (tok === 'M') { prevMeaning = 'M'; return String(M); }
+    if (tok === 'dd' || tok === 'DD') { prevMeaning = 'd'; return pad(D); }
+    if (tok === 'd' || tok === 'D') { prevMeaning = 'd'; return String(D); }
+    if (tok === 'HH' || tok === 'hh') { prevMeaning = 'h'; return pad(hVal); }
+    if (tok === 'H' || tok === 'h') { prevMeaning = 'h'; return String(hVal); }
+    if (tok === 'ss' || tok === 'SS') { prevMeaning = 's'; return pad(s); }
+    if (tok === 'mm' || tok === 'm') {
+      const looksMonth = prevMeaning === 'y' || /^[dD]/.test(next2) || /^[dD]/.test(next);
+      const isMin = !looksMonth && (prevMeaning === 'h' || /^[sS]/.test(next2) || true);
+      prevMeaning = isMin ? 'min' : 'M';
+      const val = isMin ? m : M;
+      return tok.length === 2 ? pad(val) : String(val);
+    }
+    if (tok === 'W') return WD[n.getDay()];
+    if (tok === 'A' || tok === 'a') return H < 12 ? '上午' : '下午';
+    return tok;
+  }).join('');
+}
+function tickClock() { $('#clkt').textContent = formatClock(new Date(), clockFmt); }
+function restartClock() {
+  clearInterval(clockTimer);
+  tickClock();
+  const fast = /s/i.test(clockFmt || '');
+  clockTimer = setInterval(tickClock, fast ? 1000 : 5000);
+}
+restartClock();
+
+// privacy lights, like macOS: orange = microphone, green = camera, purple = screen capture
+const PRIV = [['share', '#6a82f9', '分享螢幕中'], ['rec', '#ff453a', '螢幕錄製中'], ['cam', '#30d158', '相機使用中'], ['mic', '#ff9f0a', '麥克風使用中']];
+const drawPriv = (p) => { const hit = PRIV.find(([k]) => p && (p[k] || (k === 'rec' && p.scr && !p.share))); $('#priv').innerHTML = hit ? '<i style="background:' + hit[1] + ';color:' + hit[1] + '" title="' + hit[2] + '"></i>' : ''; };
+dg.privacy.on(drawPriv); dg.privacy.get().then(drawPriv);
+// click the dot: who is using the microphone / camera right now
+$('#priv').onclick = () => openPanel('priv', async () => {
+  const g = $('#prlist'); g.innerHTML = '';
+  const list = await dg.privacy.apps(), cur = await dg.privacy.get();
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const on = cur || {}, act = [['cam', 'cam', '#30d158', '相機'], ['mic', 'mic', '#ff9f0a', '麥克風'], ['share', 'share', '#6a82f9', '分享螢幕'], ['rec', 'scr', '#ff453a', '螢幕錄製']].filter(([k]) => on[k]);
+  if (!act.length) { g.innerHTML = '<div class="pe">' + (on.scr ? '螢幕錄製或分享中' : '目前沒有程式使用麥克風或相機') + '</div>'; return; }
+  const GL = { cam: '<rect x="3" y="7" width="12" height="10" rx="2"/><path d="m15 11 6-3v8l-6-3"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>', share: '<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M12 10v6M9.5 13.5 12 16l2.5-2.5"/>', scr: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/>' };
+  const left = document.createElement('div'), right = document.createElement('div'), seen = new Set();
+  g.append(left, right);
+  right.innerHTML = act.map(([, gl, col, lbl]) => '<div class="ps"><i style="background:' + col + '"><svg viewBox="0 0 24 24">' + GL[gl] + '</svg></i>' + lbl + '，使用中</div>').join('');
+  for (const a of list) {
+    if (seen.has(a.exe || a.name)) continue; // one line per app, even when it uses several sensors
+    seen.add(a.exe || a.name);
+    const el = document.createElement('div'); el.className = 'pr';
+    const col = a.kind === 'share' ? '#6a82f9' : (a.kind === 'rec' || a.kind === 'scr') ? '#ff453a' : a.kind === 'cam' ? '#30d158' : '#ff9f0a';
+    el.innerHTML = (a.exe ? '<img>' : '<div class="pd" style="background:rgba(255,255,255,.14)"><i style="background:' + col + '"></i></div>') + '<b>' + esc(a.name) + '</b>';
+    left.appendChild(el);
+    if (a.exe) dg.icon(a.exe).then((u) => { const im = el.querySelector('img'); if (u) im.src = u; else im.style.visibility = 'hidden'; });
+  }
+});
+// foreground app
+let curFg = null;
+const setApp = (i) => { if (i) { curFg = i; $('#app').textContent = i.name; $('#app').title = i.title || ''; } };
+dg.fg().then(setApp); dg.onFg(setApp);
+const LM_IC = {
+  lp: '<rect x="3" y="3" width="4" height="4" rx="1"/><rect x="10" y="3" width="4" height="4" rx="1"/><rect x="17" y="3" width="4" height="4" rx="1"/><rect x="3" y="10" width="4" height="4" rx="1"/><rect x="10" y="10" width="4" height="4" rx="1"/><rect x="17" y="10" width="4" height="4" rx="1"/><rect x="3" y="17" width="4" height="4" rx="1"/><rect x="10" y="17" width="4" height="4" rx="1"/><rect x="17" y="17" width="4" height="4" rx="1"/>',
+  win: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/>',
+  gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  restart: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+  open: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  close: '<path d="M18 6 6 18M6 6l12 12"/>',
+  kill: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'
+};
+let lmenuKey = '';
+function hideLmenu() {
+  const m = $('#lmenu'); if (m) m.classList.remove('show');
+  $('#logo').classList.remove('on'); $('#app').classList.remove('on');
+  lmenuKey = '';
+}
+function openLmenu(key, anchorEl, header, items) {
+  const was = lmenuKey === key && $('#lmenu').classList.contains('show');
+  closeCC();
+  if (was) return;
+  lmenuKey = key;
+  const m = $('#lmenu'); m.innerHTML = '';
+  if (header) { const h = document.createElement('div'); h.className = 'lmh'; h.textContent = header; m.appendChild(h); }
+  for (const it of items) {
+    if (it.sep) { const s = document.createElement('div'); s.className = 'lms'; m.appendChild(s); continue; }
+    const d = document.createElement('div'); d.className = 'lmi' + (it.danger ? ' danger' : '');
+    d.innerHTML = (it.ic ? `<svg viewBox="0 0 24 24">${LM_IC[it.ic] || ''}</svg>` : '') + '<span></span>';
+    d.lastChild.textContent = it.label;
+    d.onclick = (ev) => { ev.stopPropagation(); closeCC(); it.fn(); };
+    m.appendChild(d);
+  }
+  const r = anchorEl.getBoundingClientRect();
+  m.style.left = ''; m.style.right = ''; m.style.top = ''; m.style.bottom = '';
+  const estH = 34 + items.reduce((n, x) => n + (x.sep ? 11 : 34), 0) + (header ? 28 : 0) + 46;
+  if (mbPos === 'left' || mbPos === 'right') {
+    m.style[mbPos] = '44px';
+    m.style.top = Math.max(8, Math.min(innerHeight - estH, Math.round(r.top))) + 'px';
+    clearTimeout(shrinkT); dg.mbExpand(Math.max(290, 44 + 240 + 28)); pendingPanel = true;
+  } else {
+    m.style.left = Math.max(6, Math.round(r.left)) + 'px';
+    clearTimeout(shrinkT); dg.mbExpand(Math.max(200, estH)); pendingPanel = true;
+  }
+  setTimeout(() => {
+    pendingPanel = false;
+    m.classList.add('show'); $('#veil').classList.add('show'); anchorEl.classList.add('on');
+    sendGR();
+    if (window.repaintGlass) repaintGlass();
+  }, 16);
+}
+$('#logo').onclick = () => openLmenu('logo', $('#logo'), 'Auradesktop', [
+  { label: '開啟啟動台', ic: 'lp', fn: () => dg.menubarMenuDo('launchpad') },
+  { label: 'Windows 開始選單', ic: 'win', fn: () => dg.menubarMenuDo('start') },
+  { label: 'Auradesktop 控制介面…', ic: 'gear', fn: () => dg.menubarMenuDo('settings') },
+  { sep: true },
+  { label: '重新啟動 Auradesktop', ic: 'restart', fn: () => dg.menubarMenuDo('restart') },
+  { label: '離開 Auradesktop', ic: 'power', danger: true, fn: () => dg.menubarMenuDo('quit') },
+]);
+$('#app').onclick = () => {
+  const fg = curFg || {};
+  const exe = fg.exe || '';
+  const name = fg.name || '桌面';
+  if (!exe || name === '桌面') {
+    return openLmenu('app', $('#app'), name, [
+      { label: '開啟檔案總管', ic: 'folder', fn: () => dg.launch('explorer.exe') },
+      { label: 'Auradesktop 控制介面…', ic: 'gear', fn: () => dg.menubarMenuDo('settings') },
+    ]);
+  }
+  openLmenu('app', $('#app'), name, [
+    { label: '切換到此程式', ic: 'open', fn: () => dg.startup.action({ act: 'open', exe }) },
+    { label: '以系統管理員身分執行', ic: 'shield', fn: () => dg.startup.action({ act: 'admin', exe }) },
+    { label: '開啟檔案位置', ic: 'folder', fn: () => dg.startup.action({ act: 'locate', exe }) },
+    { sep: true },
+    { label: '關閉視窗', ic: 'close', fn: () => dg.startup.action({ act: 'close', exe }) },
+    { label: '強制結束程式', ic: 'kill', danger: true, fn: () => dg.startup.action({ act: 'kill', exe }) },
+  ]);
+};
+
+// battery (only shown on devices that have one) and network
+let batRef = null;
+function fmtBatTime(sec) {
+  if (!Number.isFinite(sec) || sec <= 0) return '計算中…';
+  const m = Math.round(sec / 60), h = Math.floor(m / 60), r = m % 60;
+  if (h > 0 && r > 0) return `${h} 小時 ${r} 分鐘`;
+  if (h > 0) return `${h} 小時`;
+  return `${Math.max(1, r)} 分鐘`;
+}
+function drawBatPanel() {
+  const b = batRef;
+  if (!b) { $('#bpPct').textContent = '無電池'; $('#bpState').textContent = '使用交流電源'; $('#bpBar').style.width = '100%'; $('#bpBar').style.background = '#fff'; $('#bpTimeLbl').textContent = '預估時間'; $('#bpTimeVal').textContent = '—'; return; }
+  const pct = Math.round(b.level * 100);
+  const full = b.level >= 0.995 && b.charging;
+  const low = !b.charging && b.level < 0.2;
+  const state = full ? '已充滿' : b.charging ? '充電中' : '使用電池中';
+  const col = (b.charging || full) ? '#30d158' : low ? '#ff453a' : '#fff';
+  $('#bpPct').textContent = pct + '%';
+  $('#bpState').textContent = state;
+  const ic = $('#bpIc');
+  ic.classList.remove('off', 'chg', 'low');
+  if (b.charging || full) ic.classList.add('chg');
+  else if (low) ic.classList.add('low');
+  else ic.classList.add('off');
+  $('#bpFillMini').setAttribute('width', Math.max(1, 12 * b.level));
+  $('#bpFillMini').setAttribute('fill', '#fff');
+  $('#bpBar').style.width = Math.max(2, pct) + '%';
+  $('#bpBar').style.background = col;
+  if (full) {
+    $('#bpTimeLbl').textContent = '充電狀態';
+    $('#bpTimeVal').textContent = '已接上電源，已充滿';
+  } else if (b.charging) {
+    $('#bpTimeLbl').textContent = '預估充飽時間';
+    $('#bpTimeVal').textContent = fmtBatTime(b.chargingTime);
+  } else {
+    $('#bpTimeLbl').textContent = '預估剩餘時間';
+    $('#bpTimeVal').textContent = fmtBatTime(b.dischargingTime);
+  }
+}
+navigator.getBattery && navigator.getBattery().then((b) => {
+  batRef = b;
+  const draw = () => {
+    const has = !(b.charging && b.level === 1 && b.dischargingTime === Infinity);
+    const pct = Math.round(b.level * 100);
+    const full = b.level >= 0.995 && b.charging;
+    $('#bat').classList.toggle('show', has);
+    $('#bat').title = (full ? '已充滿' : b.charging ? '充電中' : '使用電池中') + ' · ' + pct + '%';
+    $('#batp').textContent = pct + '%';
+    $('#batfill').setAttribute('width', Math.max(1, 12 * b.level));
+    $('#batfill').setAttribute('fill', b.charging ? '#30d158' : b.level < .2 ? '#ff453a' : '#fff');
+    if ($('#batpop').classList.contains('show')) drawBatPanel();
+  };
+  ['levelchange', 'chargingchange', 'chargingtimechange', 'dischargingtimechange'].forEach((ev) => b.addEventListener(ev, draw)); draw();
+});
+$('#bat').onclick = () => openPanel('bat', drawBatPanel);
+$('#bset').onclick = () => { closeCC(); dg.sys('ms-settings:powersleep'); };
+const drawNet = () => $('#net').classList.toggle('off', !navigator.onLine);
+addEventListener('online', drawNet); addEventListener('offline', drawNet); drawNet();
+
+// control centre
+const SVG = {
+  wid: '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',
+  dock: '<rect x="3" y="14" width="18" height="6" rx="3"/><path d="M7 9h2M11 7h2M15 9h2"/>',
+  isl: '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/>',
+  bar: '<rect x="2" y="15" width="20" height="5" rx="2"/><path d="M6 9h12M9 5h6"/>',
+  hide: '<path d="M4 8l8 8 8-8"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+};
+const TILES = [
+  ['showWidgets', '桌面小工具', 'wid'], ['showDock', 'Dock', 'dock'], ['showIsland', '靈動島', 'isl'],
+  ['hideTaskbar', '隱藏工作列', 'bar'], ['dockAutoHide', 'Dock 自動隱藏', 'hide'], ['dockMagnify', '鎖定圖示大小', 'lock', true], // locked = the icons no longer swell under the pointer
+];
+let cfg = {};
+function drawTiles() {
+  $('#tiles').innerHTML = TILES.map(([k, l, ic, inv]) => { const on = inv ? cfg[k] === false : !!cfg[k]; return `<div class="tile ${on ? 'on' : ''}" data-k="${k}"><div class="ic"><svg viewBox="0 0 24 24">${SVG[ic]}</svg></div><div><div class="l">${l}</div><div class="s">${on ? (inv ? '已鎖定' : '開啟') : (inv ? '可放大' : '關閉')}</div></div></div>`; }).join('');
+  $('#sz').value = cfg.dockSize || 52; $('#szv').textContent = (cfg.dockSize || 52) + 'px';
+}
+$('#tiles').onclick = (e) => { const t = e.target.closest('.tile'); if (!t) return; const k = t.dataset.k; cfg[k] = cfg[k] === undefined && k === 'dockMagnify' ? false : !cfg[k]; dg.cfg.set(k, cfg[k]); drawTiles(); };
+$('#sz').oninput = (e) => { cfg.dockSize = +e.target.value; $('#szv').textContent = cfg.dockSize + 'px'; dg.cfg.set('dockSize', cfg.dockSize); };
+// ---- Windows controls: volume, brightness (laptops), shortcuts into Windows panels
+const SPK = (muted, v) => muted || v === 0 ? '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9z"/>' + (v > .5 ? '<path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9a4 4 0 0 1 0 6"/>');
+let vol = { v: 0.5, m: false }, dragging = false;
+function drawVol() { $('#vlic').innerHTML = SPK(vol.m, vol.v); if (!dragging) $('#vol').value = Math.round(vol.v * 100); $('#volv').textContent = vol.m ? '靜音' : Math.round(vol.v * 100) + '%'; $('#muteic').innerHTML = SPK(vol.m, vol.v); }
+$('#vol').oninput = (e) => { dragging = true; vol = { v: +e.target.value / 100, m: false }; drawVol(); dg.vol.set(vol.v); };
+$('#vol').onchange = () => { setTimeout(() => { dragging = false; }, 400); };
+// ---- per-application volume
+let appList = [], appKeys = '', appDrag = false;
+const appKey = (a) => a.path || a.name;
+// range sliders: fill + hollow thumb at zero, kept in step with every value change
+function fillRange(el) { const mn = +el.min || 0, mx = +el.max || 100, p = (el.value - mn) / (mx - mn); el.style.setProperty('--p', p); el.classList.toggle('z', p <= 0); }
+{ const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  Object.defineProperty(HTMLInputElement.prototype, 'value', { get() { return d.get.call(this); }, set(v) { d.set.call(this, v); if (this.type === 'range') fillRange(this); } });
+  addEventListener('input', (e) => { if (e.target.type === 'range') fillRange(e.target); }, true);
+  addEventListener('DOMContentLoaded', () => document.querySelectorAll('input[type=range]').forEach(fillRange)); }
+function drawApps() {
+  const box = $('#apps'); if (!box.classList.contains('show')) return;
+  const keys = appList.map(appKey).join('|');
+  if (keys !== appKeys) {
+    appKeys = keys; box.innerHTML = appList.length ? '' : '<div class="empty">目前沒有程式使用音訊</div>';
+    for (const a of appList) {
+      const r = document.createElement('div'); r.className = 'ar'; r.dataset.k = appKey(a);
+      r.innerHTML = '<img><div class="nm"></div><input type="range" min="0" max="100"><div class="pc"></div><div class="mu"><svg viewBox="0 0 24 24"></svg></div>';
+      const label = a.name === '@system' ? '系統音效' : a.name;
+      r.querySelector('.nm').textContent = label; r.querySelector('.nm').title = label;
+      if (a.name === '@system') r.querySelector('img').src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7" r="1"/></svg>');
+      else if (a.path) dg.icon(a.path).then((u) => { if (u) r.querySelector('img').src = u; else r.querySelector('img').style.visibility = 'hidden'; }); else r.querySelector('img').style.visibility = 'hidden';
+      const sl = r.querySelector('input');
+      sl.oninput = () => { appDrag = true; a.vol = sl.value / 100; a.mute = false; dg.apps.vol(appKey(a), a.vol); paintApp(r, a); };
+      // the command file is polled: a value written mid-read can be lost, so the final one is sent again after release
+      sl.onchange = () => { const v = sl.value / 100; for (const ms of [0, 120, 350]) setTimeout(() => dg.apps.vol(appKey(a), v), ms); setTimeout(() => { appDrag = false; }, 600); };
+      r.querySelector('.mu').onclick = () => { a.mute = !a.mute; dg.apps.mute(appKey(a), a.mute); paintApp(r, a); };
+      box.appendChild(r);
+    }
+  }
+  [...box.querySelectorAll('.ar')].forEach((r, i) => { if (!appDrag || document.activeElement !== r.querySelector('input')) paintApp(r, appList[i]); });
+}
+function paintApp(r, a) { r.querySelector('input').value = Math.round(a.vol * 100); r.querySelector('.pc').textContent = a.mute ? '靜音' : Math.round(a.vol * 100) + '%'; r.querySelector('.mu svg').innerHTML = SPK(a.mute, a.vol); r.classList.toggle('q', !a.active); }
+// output devices: the one with a tick is the Windows default; a click makes another one the default
+let outs = [];
+function drawOuts() {
+  $('#outs').innerHTML = outs.map((o, i) => '<div class="od' + (o.def ? ' on' : '') + '" data-i="' + i + '"><svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span></span></div>').join('');
+  [...$('#outs').children].forEach((el, i) => { el.querySelector('span').textContent = outs[i].name; el.title = outs[i].name; });
+}
+$('#outs').onclick = async (e) => { const el = e.target.closest('.od'); if (!el) return; const o = outs[+el.dataset.i]; outs.forEach((x) => { x.def = x === o; }); drawOuts(); outs = (await dg.outDev.set(o.id)) || outs; drawOuts(); };
+const loadOuts = async () => { const l = await dg.outDev.list(); if (l && l.length) { outs = l; drawOuts(); } };
+$('#vlbtn').onclick = () => openPanel('vol', () => { appKeys = ''; drawApps(); loadOuts(); });
+$('#vset').onclick = () => { closeCC(); dg.sys('ms-settings:sound'); };
+const sysFirst = (x) => [...x].sort((a, b) => (b.name === '@system') - (a.name === '@system'));
+dg.apps.on((x) => { appList = sysFirst(x); drawApps(); }); dg.apps.get().then((x) => { appList = sysFirst(x); });
+$('#mute').onclick = () => { vol.m = !vol.m; drawVol(); dg.vol.mute(vol.m); };
+dg.vol.on((x) => { if (!dragging) { vol = x; drawVol(); } }); dg.vol.get().then((x) => { vol = x; drawVol(); });
+dg.bright.get().then((b) => { if (b === null) return; $('#brwrap').style.display = ''; $('#br').value = b; $('#brv').textContent = b + '%'; });
+$('#br').oninput = (e) => { $('#brv').textContent = e.target.value + '%'; dg.bright.set(+e.target.value); };
+const LINKS = [
+  ['網路', 'quick', '<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9"/>'],
+  ['藍牙', 'quick', '<path d="m7 7 10 10-5 4V3l5 4L7 17"/>'],
+  ['夜間模式', 'quick', '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>'],
+  ['通知', 'notify', '<path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/>'],
+  ['快速設定', 'quick', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h6"/>'],
+  ['Windows 設定', 'ms-settings:', '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'],
+];
+$('#links').innerHTML = LINKS.map(([l, w, ic]) => `<div class="lk" data-w="${w}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</div>`).join('');
+$('#links').onclick = (e) => { const t = e.target.closest('.lk'); if (!t) return; closeCC(); dg.sys(t.dataset.w); };
+$('#open').onclick = () => { closeCC(); dg.openSettings(); };
+let wantTucked = false;
+let pendingPanel = false;
+const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show'));
+dg.onMbTuck((on) => { wantTucked = on; applyTuck(); });
+// input method: the layout's language, and whether its IME is typing native text (中/あ/한) or Latin (A)
+const IME_LANG = { 0x0404: '繁', 0x0804: '简', 0x0c04: '繁', 0x0411: 'あ', 0x0412: '한', 0x0409: 'ENG', 0x0809: 'ENG' }, IME_NATIVE = { 0x0404: '中', 0x0804: '中', 0x0c04: '中', 0x0411: 'あ', 0x0412: '한' };
+dg.ime.on((v) => {
+  const l = IME_LANG[v.lang] || 'ENG', a = $('#im1'), b = $('#im2'); // any other layout is shown by its tag too, so it can always be switched back
+  a.style.display = ''; a.textContent = l;
+  b.style.display = IME_NATIVE[v.lang] ? '' : 'none'; b.textContent = v.native ? IME_NATIVE[v.lang] : 'A';
+});
+const NC_DISMISS_KEY = 'dgDismissedNotifs';
+function getDismissedNotifs() {
+  try { const a = JSON.parse(localStorage.getItem(NC_DISMISS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
+}
+function saveDismissedNotifs(arr) {
+  try { localStorage.setItem(NC_DISMISS_KEY, JSON.stringify(arr.slice(-200))); } catch {}
+}
+function fmtNotifTime(ms) {
+  if (!ms) return '';
+  const diff = Math.max(0, Date.now() - ms);
+  if (diff < 60000) return '剛剛';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分鐘前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小時前';
+  const d = new Date(ms);
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+let curNotifItems = [];
+function renderNotifs(items) {
+  curNotifItems = items;
+  const box = $('#ncList'), clr = $('#ncClear');
+  if (!items.length) {
+    clr.classList.add('off');
+    box.innerHTML = '<div class="nc-empty">目前沒有新通知</div>';
+    return;
+  }
+  clr.classList.remove('off');
+  box.innerHTML = '';
+  for (const n of items) {
+    const card = document.createElement('div');
+    card.className = 'nc-card';
+    const x = document.createElement('div');
+    x.className = 'nc-x';
+    x.textContent = '×';
+    x.onclick = (ev) => {
+      ev.stopPropagation();
+      const dis = getDismissedNotifs();
+      if (!dis.includes(n.id)) dis.push(n.id);
+      saveDismissedNotifs(dis);
+      renderNotifs(curNotifItems.filter((it) => it.id !== n.id));
+    };
+    const top = document.createElement('div');
+    top.className = 'nc-top';
+    const app = document.createElement('span');
+    app.className = 'nc-app';
+    app.textContent = n.app || '系統';
+    const tm = document.createElement('span');
+    tm.className = 'nc-time';
+    tm.textContent = fmtNotifTime(n.timeMs);
+    top.append(app, tm);
+    const t = document.createElement('div');
+    t.className = 'nc-t';
+    t.textContent = n.title || '';
+    card.append(x, top, t);
+    if (n.body) {
+      const b = document.createElement('div');
+      b.className = 'nc-b';
+      b.textContent = n.body;
+      card.appendChild(b);
+    }
+    box.appendChild(card);
+  }
+}
+async function loadNotifs() {
+  const box = $('#ncList');
+  box.innerHTML = '<div class="nc-empty">讀取中…</div>';
+  try {
+    const raw = await dg.notifList();
+    const dis = new Set(getDismissedNotifs());
+    const list = (Array.isArray(raw) ? raw : []).filter((n) => n && !dis.has(n.id));
+    renderNotifs(list);
+  } catch {
+    renderNotifs([]);
+  }
+}
+$('#ncClear').onclick = () => {
+  if (!curNotifItems.length) return;
+  const dis = getDismissedNotifs();
+  for (const n of curNotifItems) if (!dis.includes(n.id)) dis.push(n.id);
+  saveDismissedNotifs(dis);
+  renderNotifs([]);
+};
+$('#ncWin').onclick = () => { closeCC(); dg.sys('notify'); };
+$('#clk').onclick = () => openPanel('notif', loadNotifs); $('#im1').onclick = () => dg.ime.toggle('lang'); $('#im2').onclick = () => dg.ime.toggle('mode');
+const PANELS = { cc: ['#cc', '#ccbtn'], vol: ['#volp', '#vlbtn'], md: ['#mdp', '#mdbtn'], tray: ['#tray', '#trbtn'], priv: ['#privp', '#priv'], net: ['#netp', '#net'], bat: ['#batpop', '#bat'], notif: ['#notifp', '#clk'], perf: ['#perfp', '#perfbtn'] };
+let shrinkT;
+// the window is exactly as tall as the bar until a panel opens, then as tall as that panel (top gap + panel + shadow); the real height follows the content
+const PH = { cc: 560, vol: 200, md: 260, tray: 220, priv: 160, net: 130, bat: 185, notif: 540, perf: 320 };
+const PW = { cc: 330, vol: 410, md: 300, tray: 292, priv: 280, net: 280, bat: 272, notif: 350, perf: 288 };
+const mbVert = () => mbPos === 'left' || mbPos === 'right';
+const mbWant = (k) => mbVert() ? (44 + (PW[k] || 320) + 32) : (34 + (PH[k] || 400) + 44);
+function reportMb() { const k = Object.keys(PANELS).find((x) => $(PANELS[x][0]).classList.contains('show')); if (!k) return; PH[k] = $(PANELS[k][0]).offsetHeight; PW[k] = $(PANELS[k][0]).offsetWidth || PW[k]; dg.mbExpand(mbWant(k)); }
+{ const sh = () => document.documentElement.style.setProperty('--sh', screen.height + 'px'); sh(); addEventListener('resize', sh); const ro = new ResizeObserver(reportMb); Object.values(PANELS).forEach(([p]) => ro.observe($(p))); }
+function closeCC() { hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
+function openPanel(k, onOpen) {
+  const [p, b] = PANELS[k], el = $(p), was = el.classList.contains('show'); closeCC(); if (was) return;
+  clearTimeout(shrinkT); dg.mbExpand(mbWant(k)); pendingPanel = true;
+  const r = $(b).getBoundingClientRect();
+  el.style.left = ''; el.style.right = ''; el.style.top = ''; el.style.bottom = '';
+  if (k === 'notif') {
+    el.style.right = (mbPos === 'right' ? 46 : 10) + 'px';
+  } else if (mbVert()) {
+    const estH = Math.min(PH[k] || 300, innerHeight - 16);
+    el.style.top = Math.max(8, Math.min(innerHeight - estH - 8, Math.round(r.bottom - estH))) + 'px';
+  } else {
+    el.style.right = Math.max(8, Math.round(innerWidth - r.right - 4)) + 'px';
+  }
+  setTimeout(() => { pendingPanel = false; el.classList.add('show'); $('#veil').classList.add('show'); $(b).classList.add('on'); sendGR(); if (window.repaintGlass) repaintGlass(); onOpen && onOpen(); }, 10);
+}
+// ---- now playing (same source as the island)
+let md = { none: true }, mdBase = { pos: 0, at: 0 };
+const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const MD_ICON = { prev: '<path d="M6 5h2v14H6zM20 5v14L9 12z"/>', next: '<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>', play: '<path d="M7 4.5v15l13-7.5z"/>', pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' };
+const mdPos = () => Math.min(md.dur || 1e9, (mdBase.pos || 0) + (md.playing ? (Date.now() - mdBase.at) / 1000 : 0));
+function drawMedia() {
+  const has = !md.none && md.title;
+  const mb = $('#mdbtn'); mb.style.display = ''; mb.style.opacity = has ? '1' : '0.52'; if (!$('#mdic path')) $('#mdic').innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/>';
+  if (!$('#mdp').classList.contains('show')) return;
+  if (!has) { $('#mdp').innerHTML = '<div class="empty">目前沒有播放的媒體</div>'; return; }
+  const p = mdPos(), pct = md.dur > 0 ? Math.min(100, p / md.dur * 100) : 0;
+  if (!$('#mdp .mt')) $('#mdp').innerHTML = '<div class="mh"><img class="mart"><div class="mtx"><div class="mt"></div><div class="ma"></div></div></div><div class="mb"><i></i></div><div class="mtm"><span class="t1"></span><span class="t2"></span></div><div class="mc"><div data-c="prev"><svg viewBox="0 0 24 24">' + MD_ICON.prev + '</svg></div><div class="pp" data-c="playpause"><svg viewBox="0 0 24 24"></svg></div><div data-c="next"><svg viewBox="0 0 24 24">' + MD_ICON.next + '</svg></div></div>';
+  { const im = $('#mdp .mart'); if (md.art) { if (im.dataset.k !== md.art.length + md.title) { im.dataset.k = md.art.length + md.title; im.src = md.art; } im.style.display = ''; } else im.style.display = 'none'; }
+  $('#mdp .mt').textContent = md.title; $('#mdp .ma').textContent = md.artist || md.app || '';
+  $('#mdp .mb i').style.width = pct + '%'; $('#mdp .t1').textContent = fmtT(p); $('#mdp .t2').textContent = fmtT(md.dur);
+  $('#mdp .pp svg').innerHTML = md.playing ? MD_ICON.pause : MD_ICON.play;
+}
+const onMedia = (x) => { const ch = x.pos !== md.pos || x.title !== md.title || x.playing !== md.playing; mdBase = { pos: x.pos, at: x.upd > 1e12 ? x.upd : (ch ? Date.now() : mdBase.at) }; md = x; drawMedia(); };
+dg.media.on(onMedia); dg.media.last().then((x) => { if (x) onMedia(x); }); setInterval(drawMedia, 500);
+$('#mdp').onclick = (e) => { if (e.target.closest('.mt, .ma')) { closeCC(); return dg.media.open({ title: md.title, app: md.app }); } const b = e.target.closest('[data-c]'); if (b) dg.media.cmd(b.dataset.c); };
+function pfColor(p) { return p >= 90 ? '#ff453a' : p >= 70 ? '#ff9f0a' : '#0a84ff'; }
+function paintPerfBar(valEl, barEl, pct) {
+  const v = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  valEl.textContent = v + '%';
+  barEl.style.width = Math.max(2, v) + '%';
+  barEl.style.background = pfColor(v);
+}
+async function pollPerf() {
+  if (!window.dg || !dg.wdPerf) return;
+  try {
+    const p = await dg.wdPerf();
+    if (!p) return;
+    const cpu = Math.round(p.cpu || 0), ram = Math.round(p.ram || 0);
+    $('#perft').textContent = `${cpu}% · ${ram}%`;
+    $('#perfbtn').title = `效能監視 · CPU ${cpu}% · RAM ${ram}% · GPU ${Math.round(p.gpu || 0)}%`;
+    if ($('#perfp').classList.contains('show')) {
+      paintPerfBar($('#pfCpuV'), $('#pfCpuB'), p.cpu);
+      paintPerfBar($('#pfRamV'), $('#pfRamB'), p.ram);
+      $('#pfRamS').textContent = p.ramTotal ? `已使用 ${p.ramUsed} / ${p.ramTotal} GB` : '';
+      paintPerfBar($('#pfGpuV'), $('#pfGpuB'), p.gpu);
+      $('#pfGpuS').textContent = p.gpuName || '';
+      paintPerfBar($('#pfVramV'), $('#pfVramB'), p.vram);
+      $('#pfVramS').textContent = p.vramTotal ? `已使用 ${p.vramUsed} / ${p.vramTotal} GB` : '';
+    }
+  } catch {}
+}
+$('#perfbtn').onclick = () => openPanel('perf', pollPerf);
+$('#pfTaskmgr').onclick = () => { closeCC(); dg.launch('taskmgr.exe'); };
+setInterval(pollPerf, 2500);
+pollPerf();
+$('#mdbtn').onclick = () => openPanel('md', drawMedia);
+$('#snipbtn').onclick = () => { closeCC(); dg.sys('snip'); };
+$('#ccbtn').onclick = () => openPanel('cc', drawTiles);
+$('#net').onclick = () => openPanel('net', async () => {
+  const on = navigator.onLine; $('#nic').classList.toggle('off', !on); $('#nbig').textContent = on ? '已連線' : '沒有網路'; $('#nsm').textContent = '';
+  if (!on) return;
+  const i = await dg.netInfo(); $('#nbig').textContent = i.ssid || '有線網路'; $('#nsm').textContent = i.ssid ? '無線網路' + (i.signal != null ? '・訊號 ' + i.signal + '%' : '') : '已連線';
+});
+$('#nset').onclick = () => { closeCC(); dg.sys('ms-settings:network'); };
+$('#nquick').onclick = () => { closeCC(); dg.sys('quick'); };
+function hideTmenu() { const m = $('#tmenu'); if (m) m.classList.remove('show'); }
+function showTmenu(e, s) {
+  e.preventDefault(); e.stopPropagation();
+  const m = $('#tmenu'); m.innerHTML = '';
+  const hd = document.createElement('div'); hd.className = 'tmh';
+  hd.textContent = s.name + (s.running ? ' · 執行中' : s.on ? '' : ' · 已停用');
+  m.appendChild(hd);
+  const addItem = (label, cls, fn) => {
+    const it = document.createElement('div'); it.className = 'tmi' + (cls ? ' ' + cls : ''); it.textContent = label;
+    it.onclick = (ev) => { ev.stopPropagation(); hideTmenu(); fn(); };
+    m.appendChild(it);
+  };
+  const sep = () => { const d = document.createElement('div'); d.className = 'tms'; m.appendChild(d); };
+  addItem(s.running ? '切換到視窗' : '開啟', '', () => { closeCC(); dg.startup.open(s.exe); });
+  addItem('以系統管理員身分執行', '', () => { closeCC(); dg.startup.action({ act: 'admin', exe: s.exe }); });
+  addItem('開啟檔案位置', '', () => { closeCC(); dg.startup.action({ act: 'locate', exe: s.exe }); });
+  sep();
+  if (s.scope === 'hkcu' || s.scope === 'hklm') {
+    addItem(s.on ? '停用開機啟動' : '啟用開機啟動', '', async () => {
+      await dg.startup.action({ act: 'toggle', scope: s.scope, valName: s.valName, on: !s.on });
+      loadTray();
+    });
+  }
+  if (s.running) {
+    addItem('關閉視窗', '', async () => {
+      await dg.startup.action({ act: 'close', exe: s.exe });
+      setTimeout(loadTray, 350);
+    });
+    addItem('強制結束程式', 'danger', async () => {
+      await dg.startup.action({ act: 'force', exe: s.exe });
+      setTimeout(loadTray, 300);
+    });
+  }
+  sep();
+  {
+    const pins = Array.isArray(cfg.menubarPins) ? cfg.menubarPins : [];
+    const pinIdx = pins.findIndex((p) => p && (p.target || '').toLowerCase() === (s.exe || '').toLowerCase());
+    if (pinIdx >= 0) {
+      addItem('從選單列移除', 'danger', () => {
+        const next = pins.filter((_, i) => i !== pinIdx);
+        dg.cfg.set('menubarPins', next);
+      });
+    } else {
+      addItem('固定到選單列', '', () => {
+        const next = pins.concat([{ name: s.name, target: s.exe, iconExe: s.iconExe || s.exe, kind: 'app' }]);
+        dg.cfg.set('menubarPins', next);
+      });
+    }
+  }
+  sep();
+  addItem('啟動應用程式設定…', '', () => { closeCC(); dg.startup.action({ act: 'settings' }); });
+  addItem('開啟工作管理員', '', () => { closeCC(); dg.startup.action({ act: 'taskmgr' }); });
+  m.style.left = '0px'; m.style.top = '0px'; m.classList.add('show');
+  const w = m.offsetWidth, h = m.offsetHeight;
+  const x = Math.min(Math.max(8, e.clientX), innerWidth - w - 8);
+  const y = Math.max(32, e.clientY);
+  m.style.left = x + 'px'; m.style.top = y + 'px';
+  dg.mbExpand(Math.max(mbWant('tray'), y + h + 24));
+}
+async function loadTray() {
+  const g = $('#tgrid'); if (!$('#tray').classList.contains('show')) return;
+  const list = await dg.startup.list();
+  g.innerHTML = list.length ? '' : '<div class="empty" style="grid-column:1/-1">沒有開機啟動的程式</div>';
+  for (const s of list) {
+    const el = document.createElement('div'); el.className = 'ti' + (s.on ? '' : ' off'); el.title = s.name + (s.on ? '' : '（已停用）') + '\n右鍵開啟選單';
+    el.innerHTML = '<img>' + (s.running ? '<i></i>' : ''); g.appendChild(el);
+    dg.icon(s.iconExe || s.exe).then((u) => { if (u) el.querySelector('img').src = u; else el.querySelector('img').style.visibility = 'hidden'; });
+    el.onclick = () => { hideTmenu(); closeCC(); dg.startup.open(s.exe); };
+    el.oncontextmenu = (e) => showTmenu(e, s);
+  }
+}
+document.addEventListener('click', (e) => { if (!e.target.closest('#tmenu')) hideTmenu(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTmenu(); });
+$('#trbtn').onclick = () => openPanel('tray', () => {
+  $('#tgrid').innerHTML = '<div class="empty" style="grid-column:1/-1">載入中…</div>';
+  loadTray();
+});
+$('#veil').onclick = closeCC;
+if (window.dg && dg.onMbOutside) dg.onMbOutside((pt) => {
+  if (!Array.isArray(pt)) return;
+  const [x, y] = pt;
+  const inEl = (el) => {
+    if (!el || !el.classList.contains('show')) return false;
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  };
+  const br = $('#bar').getBoundingClientRect();
+  if (x >= br.left && x <= br.right && y >= br.top && y <= br.bottom) return;
+  if (inEl(document.querySelector('.panel.show'))) return;
+  if (inEl($('#lmenu'))) return;
+  if (inEl($('#tmenu'))) return;
+  if (document.querySelector('.panel.show') || $('#lmenu').classList.contains('show')) closeCC();
+});
+// where the native blur backers go (window-relative px): the bar while it is shown, and the open panel once it has finished popping up
+let lastGR = '';
+function sendGR() {
+  let bar = null, panel = null;
+  if (document.body.classList.contains('t-glass') || document.body.classList.contains('t-glass-white') || document.body.classList.contains('t-gaussian')) {
+    if (!$('#bar').classList.contains('tucked')) {
+      const br = $('#bar').getBoundingClientRect();
+      if (br.width > 0 && br.height > 0) bar = { l: Math.round(br.left), t: Math.round(br.top), w: Math.round(br.width), h: Math.round(br.height), r: 0 };
+    }
+    const p = document.querySelector('.panel.show, #lmenu.show'); if (p && p.offsetWidth > 0 && p.offsetHeight > 0) panel = { l: p.offsetLeft, t: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight, r: parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0 };
+  }
+  const k = JSON.stringify([bar, panel]); if (k !== lastGR) { lastGR = k; dg.glassRects({ bar, panel }); }
+}
+new MutationObserver(sendGR).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+for (const ev of ['animationend', 'animationcancel', 'transitionend', 'resize']) addEventListener(ev, sendGR, true);
+setInterval(sendGR, 1000); sendGR();
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCC(); });
+function applyMbItems(m) {
+  m = m || {};
+  for (const k of ['logo', 'app', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'cc']) {
+    document.body.classList.toggle('mb-hide-' + k, m[k] === false);
+  }
+}
+const DEFAULT_MB_ORDER = ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
+function applyMbOrder(order) {
+  const grp = $('#rgrp'), clk = $('#clk');
+  if (!grp || !clk) return;
+  const map = {
+    bat: ['#bat'],
+    ime: ['#im2', '#im1'],
+    media: ['#mdbtn'],
+    tray: ['#trbtn'],
+    vol: ['#vlbtn'],
+    net: ['#net'],
+    perf: ['#perfbtn'],
+    snip: ['#snipbtn'],
+    cc: ['#ccbtn']
+  };
+  const list = Array.isArray(order) ? order.filter((k) => map[k]) : [];
+  for (const k of DEFAULT_MB_ORDER) if (!list.includes(k)) list.push(k);
+  for (const k of list) {
+    for (const sel of map[k]) {
+      const el = $(sel);
+      if (el) grp.insertBefore(el, clk);
+    }
+  }
+}
+let mbPos = 'top';
+function applyMbPins(pins) {
+  const grp = $('#rgrp'), tr = $('#trbtn');
+  if (!grp) return;
+  grp.querySelectorAll('.mb-pin').forEach((el) => el.remove());
+  const list = Array.isArray(pins) ? pins : [];
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i]; if (!p || !p.target) continue;
+    const el = document.createElement('div');
+    el.className = 'mi mb-pin';
+    el.title = (p.name || p.target) + '\n右鍵可移除';
+    const isUrl = /^https?:\/\//i.test(p.target);
+    const fb = document.createElement('span');
+    fb.className = 'pin-fb';
+    fb.textContent = (p.name || '?').trim().charAt(0).toUpperCase();
+    el.appendChild(fb);
+    if (!isUrl) {
+      dg.icon(p.iconExe || p.target).then((u) => {
+        if (u && el.isConnected) {
+          const im = document.createElement('img');
+          im.src = u;
+          el.replaceChildren(im);
+        }
+      });
+    } else {
+      const host = (() => { try { return new URL(p.target).hostname; } catch { return ''; } })();
+      if (host.includes('gemini')) fb.style.background = 'linear-gradient(135deg,#4285f4,#9b72cb,#d96570)';
+      else if (host.includes('claude')) fb.style.background = 'linear-gradient(135deg,#df7a57,#c85c3c)';
+      else if (host.includes('surfshark')) fb.style.background = 'linear-gradient(135deg,#178a9e,#1ee0c6)';
+    }
+    el.onclick = (ev) => {
+      ev.stopPropagation(); closeCC();
+      if (isUrl) dg.launch(p.target);
+      else dg.startup.open(p.target);
+    };
+    el.oncontextmenu = (ev) => {
+      ev.preventDefault(); ev.stopPropagation();
+      const idx = i;
+      openLmenu('pin' + idx, el, p.name || p.target, [
+        { label: '開啟 ' + (p.name || ''), ic: 'open', fn: () => isUrl ? dg.launch(p.target) : dg.startup.open(p.target) },
+        { sep: true },
+        { label: '從選單列移除', ic: 'close', danger: true, fn: () => {
+          const cur = Array.isArray(cfg.menubarPins) ? cfg.menubarPins : [];
+          dg.cfg.set('menubarPins', cur.filter((_, j) => j !== idx));
+        }},
+      ]);
+    };
+    if (tr && tr.parentElement === grp) grp.insertBefore(el, tr);
+    else grp.insertBefore(el, $('#clk'));
+  }
+}
+function applyMbPos(p) {
+  mbPos = (p === 'bottom' || p === 'left' || p === 'right') ? p : 'top';
+  document.body.classList.remove('pos-top', 'pos-bottom', 'pos-left', 'pos-right');
+  document.body.classList.add('pos-' + mbPos);
+  closeCC();
+  sendGR();
+}
+dg.cfg.onChange((k, v) => {
+  cfg[k] = v;
+  if (k === 'menubarClear') document.body.classList.toggle('clear', v !== false);
+  else if (k === 'menubarPos') applyMbPos(v);
+  else if (k === 'menubarItems') { applyMbItems(v); closeCC(); }
+  else if (k === 'menubarOrder') { applyMbOrder(v); closeCC(); }
+  else if (k === 'menubarPins') { applyMbPins(v); }
+  else if (k === 'menubarClockFmt') { clockFmt = v || 'default'; restartClock(); }
+  if ($('#cc').classList.contains('show')) drawTiles();
+});
+dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); });
+</script>

@@ -1,0 +1,460 @@
+#include "sysinfo.h"
+#include "util.h"
+#include <shellapi.h>
+#include <shlobj.h>
+#include <wlanapi.h>
+#include <wbemidl.h>
+#include <comdef.h>
+#include <objbase.h>
+#include <UIAutomation.h>
+#include <tlhelp32.h>
+#include <imm.h>
+#include <dwmapi.h>
+#include <set>
+#include <map>
+#include <regex>
+#include <algorithm>
+#include <wrl/client.h>
+#pragma comment(lib, "wlanapi.lib")
+#pragma comment(lib, "wbemuuid.lib")
+#pragma comment(lib, "imm32.lib")
+#pragma comment(lib, "shell32.lib")
+#pragma comment(lib, "dwmapi.lib")
+#pragma comment(lib, "oleaut32.lib")
+
+using Microsoft::WRL::ComPtr;
+namespace dgn::s3 {
+namespace {
+std::wstring Lower(std::wstring s) { for (auto& c : s) c = (wchar_t)towlower(c); return s; }
+std::wstring ExeOfPid(DWORD pid) {
+  HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid); if (!h) return L"";
+  wchar_t b[1040]; DWORD n = 520; std::wstring r; if (QueryFullProcessImageNameW(h, 0, b, &n)) r.assign(b, n); CloseHandle(h); return r;
+}
+std::wstring Base(const std::wstring& p) { size_t s = p.find_last_of(L"\\/"); return p.substr(s == std::wstring::npos ? 0 : s + 1); }
+std::wstring LnkTarget(const std::wstring& lnk) {
+  ComPtr<IShellLinkW> sl; if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl)))) return L"";
+  ComPtr<IPersistFile> pf; if (FAILED(sl.As(&pf)) || FAILED(pf->Load(lnk.c_str(), STGM_READ))) return L"";
+  wchar_t t[MAX_PATH]{}; sl->GetPath(t, MAX_PATH, nullptr, SLGP_RAWPATH); return t;
+}
+std::wstring ExpandEnv(const std::wstring& s) { wchar_t b[2048]; DWORD n = ExpandEnvironmentStringsW(s.c_str(), b, 2048); return n && n < 2048 ? std::wstring(b) : s; }
+bool Exists(const std::wstring& p) { return GetFileAttributesW(p.c_str()) != INVALID_FILE_ATTRIBUTES; }
+
+struct VisWin { HWND h; DWORD pid; std::wstring title; };
+std::vector<VisWin> VisibleWindows() {
+  std::vector<VisWin> v;
+  EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+    if (!IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
+    if (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) return TRUE;
+    wchar_t t[512]; int n = GetWindowTextW(h, t, 512); if (!n) return TRUE;
+    DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
+    ((std::vector<VisWin>*)lp)->push_back({h, pid, std::wstring(t, n)}); return TRUE; }, (LPARAM)&v);
+  return v;
+}
+void Activate(HWND h) {
+  if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
+  DWORD ft = GetWindowThreadProcessId(GetForegroundWindow(), nullptr), me = GetCurrentThreadId();
+  if (ft && ft != me) AttachThreadInput(me, ft, TRUE);
+  BringWindowToTop(h); SetForegroundWindow(h); SwitchToThisWindow(h, TRUE);
+  if (ft && ft != me) AttachThreadInput(me, ft, FALSE);
+}
+
+struct Sys : ISys {
+  std::map<std::wstring, std::wstring> lnkCache;
+  std::optional<FgInfo> foreground() override {
+    HWND h = GetForegroundWindow(); if (!h) return std::nullopt;
+    DWORD pid = 0; GetWindowThreadProcessId(h, &pid); if (pid == GetCurrentProcessId()) return std::nullopt;
+    std::wstring exe = ExeOfPid(pid); if (exe.empty()) return std::nullopt;
+    wchar_t t[512]; int n = GetWindowTextW(h, t, 512); return FgInfo{exe, std::wstring(t, n)};
+  }
+  std::optional<ImeState> inputMethod() override {
+    HWND h = GetForegroundWindow(); if (!h) return std::nullopt;
+    DWORD tid = GetWindowThreadProcessId(h, nullptr); ImeState s; s.lang = (int)((UINT_PTR)GetKeyboardLayout(tid) & 0xffff);
+    HWND iw = ImmGetDefaultIMEWnd(h);
+    if (iw) { DWORD_PTR r = 0; if (SendMessageTimeoutW(iw, 0x283, 1, 0, SMTO_ABORTIFHUNG, 100, &r)) s.native = (r & 1) == 1; }
+    return s;
+  }
+  void toggleImeMode() override {
+    HWND h = GetForegroundWindow(); if (!h) return;
+    DWORD tid = GetWindowThreadProcessId(h, nullptr);
+    int lang = (int)((UINT_PTR)GetKeyboardLayout(tid) & 0xffff);
+    HWND iw = ImmGetDefaultIMEWnd(h);
+    auto tapShift = [] {
+      INPUT in[2]{};
+      WORD sc = (WORD)MapVirtualKeyW(VK_LSHIFT, MAPVK_VK_TO_VSC);
+      in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = VK_LSHIFT; in[0].ki.wScan = sc;
+      in[1].type = INPUT_KEYBOARD; in[1].ki.wVk = VK_LSHIFT; in[1].ki.wScan = sc; in[1].ki.dwFlags = KEYEVENTF_KEYUP;
+      SendInput(2, in, sizeof(INPUT));
+    };
+    if (!iw) { tapShift(); return; }
+    DWORD_PTR r = 0;
+    if (!SendMessageTimeoutW(iw, 0x283, 1, 0, SMTO_ABORTIFHUNG, 100, &r)) { tapShift(); return; }
+    DWORD_PTR r2 = 0;
+    SendMessageTimeoutW(iw, 0x283, 2, (LPARAM)(r ^ 1), SMTO_ABORTIFHUNG, 100, &r2);
+    DWORD_PTR rAfter = r;
+    SendMessageTimeoutW(iw, 0x283, 1, 0, SMTO_ABORTIFHUNG, 100, &rAfter);
+    // Win11 TSF / Chromium apps often ignore WM_IME_CONTROL; fall back to native Shift tap for Chinese IMEs.
+    if (rAfter == r && (lang == 0x0404 || lang == 0x0804 || lang == 0x0c04)) tapShift();
+  }
+  void pressWinCombo(int vk) override {
+    // Only one keyboard layout installed (e.g. only 繁體中文注音): toggle 中/A instead of dead Win+Space.
+    if (vk == VK_SPACE && GetKeyboardLayoutList(0, nullptr) <= 1) { toggleImeMode(); return; }
+    INPUT in[4]{};
+    WORD scWin = (WORD)MapVirtualKeyW(VK_LWIN, MAPVK_VK_TO_VSC);
+    WORD scKey = (WORD)MapVirtualKeyW((UINT)vk, MAPVK_VK_TO_VSC);
+    in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = VK_LWIN; in[0].ki.wScan = scWin; in[0].ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    in[1].type = INPUT_KEYBOARD; in[1].ki.wVk = (WORD)vk; in[1].ki.wScan = scKey;
+    in[2].type = INPUT_KEYBOARD; in[2].ki.wVk = (WORD)vk; in[2].ki.wScan = scKey; in[2].ki.dwFlags = KEYEVENTF_KEYUP;
+    in[3].type = INPUT_KEYBOARD; in[3].ki.wVk = VK_LWIN; in[3].ki.wScan = scWin; in[3].ki.dwFlags = KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP;
+    SendInput(4, in, sizeof(INPUT));
+  }
+  void pressWinKey() override {
+    INPUT in[2]{};
+    WORD scWin = (WORD)MapVirtualKeyW(VK_LWIN, MAPVK_VK_TO_VSC);
+    in[0].type = INPUT_KEYBOARD; in[0].ki.wVk = VK_LWIN; in[0].ki.wScan = scWin; in[0].ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    in[1].type = INPUT_KEYBOARD; in[1].ki.wVk = VK_LWIN; in[1].ki.wScan = scWin; in[1].ki.dwFlags = KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP;
+    SendInput(2, in, sizeof(INPUT));
+  }
+  void openUrl(const std::wstring& u) override { ShellExecuteW(nullptr, L"open", u.c_str(), nullptr, nullptr, SW_SHOWNORMAL); }
+
+  Json netInfo() override {
+    Json o = {{"ssid", nullptr}, {"signal", nullptr}};
+    HANDLE c = nullptr; DWORD ver = 0; if (WlanOpenHandle(2, nullptr, &ver, &c) != ERROR_SUCCESS) return o;
+    PWLAN_INTERFACE_INFO_LIST l = nullptr;
+    if (WlanEnumInterfaces(c, nullptr, &l) == ERROR_SUCCESS && l) {
+      for (DWORD i = 0; i < l->dwNumberOfItems; i++) {
+        if (l->InterfaceInfo[i].isState != wlan_interface_state_connected) continue;
+        PWLAN_CONNECTION_ATTRIBUTES a = nullptr; DWORD sz = 0;
+        if (WlanQueryInterface(c, &l->InterfaceInfo[i].InterfaceGuid, wlan_intf_opcode_current_connection, nullptr, &sz, (PVOID*)&a, nullptr) == ERROR_SUCCESS && a) {
+          auto& ss = a->wlanAssociationAttributes.dot11Ssid;
+          o["ssid"] = std::string((const char*)ss.ucSSID, ss.uSSIDLength);
+          o["signal"] = (int)a->wlanAssociationAttributes.wlanSignalQuality;
+          WlanFreeMemory(a); break;
+        }
+      }
+      WlanFreeMemory(l);
+    }
+    WlanCloseHandle(c, nullptr); return o;
+  }
+
+  static bool HasIcon(const std::wstring& exe) {
+    UINT n = ExtractIconExW(exe.c_str(), -1, nullptr, nullptr, 0);
+    return n > 0;
+  }
+  static std::wstring ResolveStartupExe(const std::wstring& exe, const std::wstring& fullCmd) {
+    size_t sl = exe.find_last_of(L"\\/");
+    if (sl == std::wstring::npos) return exe;
+    std::wstring dir = exe.substr(0, sl), base = Lower(exe.substr(sl + 1));
+    // Squirrel apps (Discord, Slack, Postman, etc.): "Update.exe" --processStart App.exe
+    if (base == L"update.exe") {
+      static const std::wregex ps(L"--processStart\\s+(?:\"([^\"]+)\"|(\\S+))", std::regex::icase);
+      std::wsmatch m;
+      if (std::regex_search(fullCmd, m, ps)) {
+        std::wstring target = m[1].matched ? m[1].str() : m[2].str();
+        std::wstring best; std::wstring bestVer;
+        WIN32_FIND_DATAW fd{};
+        HANDLE h = FindFirstFileW((dir + L"\\app-*").c_str(), &fd);
+        if (h != INVALID_HANDLE_VALUE) {
+          do {
+            if (!(fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY)) continue;
+            std::wstring cand = dir + L"\\" + fd.cFileName + L"\\" + target;
+            if (Exists(cand)) {
+              std::wstring ver = fd.cFileName;
+              if (best.empty() || ver > bestVer) { best = cand; bestVer = ver; }
+            }
+          } while (FindNextFileW(h, &fd));
+          FindClose(h);
+        }
+        if (!best.empty()) return best;
+        std::wstring direct = dir + L"\\" + target;
+        if (Exists(direct)) return direct;
+      }
+    }
+    return exe;
+  }
+  static std::wstring ResolveIconExe(const std::wstring& exe) {
+    size_t sl = exe.find_last_of(L"\\/");
+    if (sl == std::wstring::npos) return exe;
+    std::wstring dir = exe.substr(0, sl), base = Lower(exe.substr(sl + 1));
+    std::wstring stem = base.size() > 4 ? base.substr(0, base.size() - 4) : base;
+    // Strip common launcher/daemon/helper suffixes to find the real branded executable right next to it
+    static const wchar_t* kSuffixes[] = { L"_launcher", L" launcher", L"launcher", L"daemon", L"_daemon", L"helper", L"_helper" };
+    for (const wchar_t* suf : kSuffixes) {
+      size_t sn = wcslen(suf);
+      if (stem.size() > sn && stem.compare(stem.size() - sn, sn, suf) == 0) {
+        std::wstring alt = dir + L"\\" + stem.substr(0, stem.size() - sn) + L".exe";
+        if (Exists(alt) && HasIcon(alt)) return alt;
+      }
+    }
+    if (HasIcon(exe)) return exe;
+    // Squirrel / folder app.ico fallback
+    std::wstring ico = dir + L"\\app.ico";
+    if (Exists(ico)) return ico;
+    // Fallback for updater/stub exes without embedded icons (e.g. updatechecker.exe -> partitionwizard.exe)
+    static const std::wregex skip(L"^(unins|uninstall|update|updater|setup|7z|dism|bootsect|oscdimg|crashpad|vc_redist)", std::regex::icase);
+    std::wstring bestExe; ULONGLONG bestSize = 0;
+    WIN32_FIND_DATAW fd{};
+    HANDLE h = FindFirstFileW((dir + L"\\*.exe").c_str(), &fd);
+    if (h != INVALID_HANDLE_VALUE) {
+      do {
+        if (fd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) continue;
+        std::wstring fn = fd.cFileName;
+        if (Lower(fn) == base || std::regex_search(fn, skip)) continue;
+        std::wstring cand = dir + L"\\" + fn;
+        ULONGLONG sz = ((ULONGLONG)fd.nFileSizeHigh << 32) | fd.nFileSizeLow;
+        if (sz > bestSize && HasIcon(cand)) { bestSize = sz; bestExe = cand; }
+      } while (FindNextFileW(h, &fd));
+      FindClose(h);
+    }
+    return bestExe.empty() ? exe : bestExe;
+  }
+  Json startupList() override {
+    struct E { std::wstring name, cmd, scope; bool on; }; std::vector<E> list;
+    for (HKEY root : {HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}) {
+      const wchar_t* run = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+      const wchar_t* appr = L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run";
+      std::wstring sc = root == HKEY_CURRENT_USER ? L"hkcu" : L"hklm";
+      HKEY k, a = nullptr; if (RegOpenKeyExW(root, run, 0, KEY_READ, &k) != ERROR_SUCCESS) continue;
+      RegOpenKeyExW(root, appr, 0, KEY_READ, &a);
+      for (DWORD i = 0;; i++) {
+        wchar_t nm[512]; DWORD nn = 512, t = 0, ds = 0; if (RegEnumValueW(k, i, nm, &nn, nullptr, &t, nullptr, &ds) != ERROR_SUCCESS) break;
+        std::vector<wchar_t> d(ds / 2 + 2, 0); DWORD ds2 = ds; nn = 512; RegEnumValueW(k, i, nm, &nn, nullptr, &t, (LPBYTE)d.data(), &ds2);
+        bool on = true;
+        if (a) { BYTE b[16]; DWORD bs = sizeof b, bt = 0; if (RegQueryValueExW(a, nm, nullptr, &bt, b, &bs) == ERROR_SUCCESS && bs > 0 && (b[0] & 1)) on = false; }
+        list.push_back({nm, std::wstring(d.data()), sc, on});
+      }
+      RegCloseKey(k); if (a) RegCloseKey(a);
+    }
+    wchar_t ap[MAX_PATH]; if (SUCCEEDED(SHGetFolderPathW(nullptr, CSIDL_STARTUP, nullptr, 0, ap))) {
+      WIN32_FIND_DATAW fd; HANDLE f = FindFirstFileW((std::wstring(ap) + L"\\*.lnk").c_str(), &fd);
+      if (f != INVALID_HANDLE_VALUE) { do { std::wstring nm = fd.cFileName; nm.resize(nm.size() - 4); list.push_back({nm, LnkTarget(std::wstring(ap) + L"\\" + fd.cFileName), L"folder", true}); } while (FindNextFileW(f, &fd)); FindClose(f); }
+    }
+    std::set<std::wstring> run; for (auto& w : VisibleWindows()) run.insert(Lower(ExeOfPid(w.pid)));
+    Json out = Json::array(); std::set<std::wstring> seen;
+    static const std::wregex q1(L"^\"([^\"]+)\""), q2(L"^(.+?\\.(?:exe|bat|cmd|lnk))", std::regex::icase);
+    for (auto& e : list) {
+      std::wstring c = e.cmd; size_t a = c.find_first_not_of(L" \t"), b = c.find_last_not_of(L" \t"); c = a == std::wstring::npos ? L"" : c.substr(a, b - a + 1);
+      std::wsmatch m; std::wstring exe;
+      if (std::regex_search(c, m, q1) || std::regex_search(c, m, q2)) exe = ExpandEnv(m[1].str());
+      if (exe.empty() || !Exists(exe) || Lower(exe).find(L"deskglass") != std::wstring::npos || Lower(exe).find(L"auradesktop") != std::wstring::npos) continue;
+      exe = ResolveStartupExe(exe, c);
+      if (seen.count(Lower(exe))) continue;
+      seen.insert(Lower(exe));
+      std::wstring iconExe = ResolveIconExe(exe);
+      Json item = {{"name", U8(e.name)}, {"exe", U8(exe)}, {"on", e.on}, {"running", run.count(Lower(exe)) > 0}, {"scope", U8(e.scope)}, {"valName", U8(e.name)}};
+      if (!iconExe.empty() && Lower(iconExe) != Lower(exe)) item["iconExe"] = U8(iconExe);
+      out.push_back(std::move(item));
+    }
+    return out;
+  }
+  void startupOpen(const std::wstring& exe) override {
+    if (exe.empty()) return;
+    for (auto& w : VisibleWindows()) if (Lower(ExeOfPid(w.pid)) == Lower(exe)) { Activate(w.h); return; }
+    ShellExecuteW(nullptr, L"open", exe.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  }
+  bool startupAction(const Json& req) override {
+    if (!req.is_object()) return false;
+    std::string act = req.value("act", std::string());
+    std::wstring exe = W(req.value("exe", std::string()));
+    if (act == "open") { startupOpen(exe); return true; }
+    if (act == "admin") {
+      if (exe.empty()) return false;
+      ShellExecuteW(nullptr, L"runas", exe.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+      return true;
+    }
+    if (act == "locate") {
+      if (exe.empty()) return false;
+      std::wstring param = L"/select,\"" + exe + L"\"";
+      ShellExecuteW(nullptr, L"open", L"explorer.exe", param.c_str(), nullptr, SW_SHOWNORMAL);
+      return true;
+    }
+    if (act == "close" || act == "force") {
+      if (exe.empty()) return false;
+      std::wstring le = Lower(exe);
+      bool any = false;
+      DWORD self = GetCurrentProcessId();
+      if (act == "force") {
+        std::set<DWORD> pids;
+        for (auto& w : VisibleWindows()) if (Lower(ExeOfPid(w.pid)) == le && w.pid && w.pid != self) pids.insert(w.pid);
+        for (DWORD pid : pids) {
+          if (HANDLE p = OpenProcess(PROCESS_TERMINATE, FALSE, pid)) { TerminateProcess(p, 1); CloseHandle(p); any = true; }
+        }
+      } else {
+        for (auto& w : VisibleWindows()) if (Lower(ExeOfPid(w.pid)) == le) {
+          if (!PostMessageW(w.h, WM_SYSCOMMAND, SC_CLOSE, 0)) PostMessageW(w.h, WM_CLOSE, 0, 0);
+          any = true;
+        }
+      }
+      return any;
+    }
+    if (act == "toggle") {
+      std::string sc = req.value("scope", std::string());
+      std::wstring vn = W(req.value("valName", std::string()));
+      bool enable = req.value("on", false);
+      if ((sc != "hkcu" && sc != "hklm") || vn.empty()) { openUrl(L"ms-settings:startupapps"); return false; }
+      HKEY root = sc == "hkcu" ? HKEY_CURRENT_USER : HKEY_LOCAL_MACHINE;
+      HKEY a = nullptr;
+      if (RegCreateKeyExW(root, L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\Run", 0, nullptr, 0, KEY_SET_VALUE, nullptr, &a, nullptr) != ERROR_SUCCESS) return false;
+      BYTE buf[12]{}; buf[0] = enable ? 0x02 : 0x03;
+      LSTATUS st = RegSetValueExW(a, vn.c_str(), 0, REG_BINARY, buf, sizeof buf);
+      RegCloseKey(a);
+      return st == ERROR_SUCCESS;
+    }
+    if (act == "settings") { openUrl(L"ms-settings:startupapps"); return true; }
+    if (act == "taskmgr") { ShellExecuteW(nullptr, L"open", L"taskmgr.exe", nullptr, nullptr, SW_SHOWNORMAL); return true; }
+    return false;
+  }
+
+  // ---- brightness (laptop panels only; WMI, root\WMI)
+  ComPtr<IWbemServices> wmi;
+  bool wmiOpen() {
+    if (wmi) return true;
+    ComPtr<IWbemLocator> loc; if (FAILED(CoCreateInstance(CLSID_WbemLocator, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&loc)))) return false;
+    if (FAILED(loc->ConnectServer(_bstr_t(L"ROOT\\WMI"), nullptr, nullptr, nullptr, 0, nullptr, nullptr, &wmi))) return false;
+    CoSetProxyBlanket(wmi.Get(), RPC_C_AUTHN_WINNT, RPC_C_AUTHZ_NONE, nullptr, RPC_C_AUTHN_LEVEL_CALL, RPC_C_IMP_LEVEL_IMPERSONATE, nullptr, EOAC_NONE);
+    return true;
+  }
+  Json brightGet() override {
+    if (!wmiOpen()) return nullptr;
+    ComPtr<IEnumWbemClassObject> en; if (FAILED(wmi->ExecQuery(_bstr_t(L"WQL"), _bstr_t(L"SELECT CurrentBrightness FROM WmiMonitorBrightness"), WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY, nullptr, &en))) return nullptr;
+    ComPtr<IWbemClassObject> o; ULONG n = 0; if (FAILED(en->Next(5000, 1, &o, &n)) || !n) return nullptr;
+    VARIANT v; VariantInit(&v); Json r = nullptr; if (SUCCEEDED(o->Get(L"CurrentBrightness", 0, &v, nullptr, nullptr)) && v.vt != VT_NULL && v.vt != VT_EMPTY) { VARIANT i; VariantInit(&i); if (SUCCEEDED(VariantChangeType(&i, &v, 0, VT_I4))) r = (int)i.lVal; }
+    VariantClear(&v); return r;
+  }
+  void brightSet(int v) override {
+    v = std::max(0, std::min(100, v)); if (!wmiOpen()) return;
+    ComPtr<IEnumWbemClassObject> en; if (FAILED(wmi->ExecQuery(_bstr_t(L"WQL"), _bstr_t(L"SELECT * FROM WmiMonitorBrightnessMethods"), WBEM_FLAG_FORWARD_ONLY | WBEM_FLAG_RETURN_IMMEDIATELY, nullptr, &en))) return;
+    ComPtr<IWbemClassObject> o; ULONG n = 0; if (FAILED(en->Next(5000, 1, &o, &n)) || !n) return;
+    VARIANT path; VariantInit(&path); if (FAILED(o->Get(L"__PATH", 0, &path, nullptr, nullptr))) return;
+    ComPtr<IWbemClassObject> cls; wmi->GetObject(_bstr_t(L"WmiMonitorBrightnessMethods"), 0, nullptr, &cls, nullptr);
+    ComPtr<IWbemClassObject> sig, in; if (!cls || FAILED(cls->GetMethod(L"WmiSetBrightness", 0, &sig, nullptr)) || !sig || FAILED(sig->SpawnInstance(0, &in))) { VariantClear(&path); return; }
+    VARIANT a; VariantInit(&a); a.vt = VT_I4; a.lVal = 1; in->Put(L"Timeout", 0, &a, 0);
+    VARIANT b; VariantInit(&b); b.vt = VT_I4; b.lVal = v; in->Put(L"Brightness", 0, &b, 0);
+    wmi->ExecMethod(path.bstrVal, _bstr_t(L"WmiSetBrightness"), 0, nullptr, in.Get(), nullptr, nullptr); VariantClear(&path);
+  }
+
+  int pushBelow(Rect d, int line) override {
+    struct Ctx { Rect d; int line, n; DWORD self; } c{d, line, 0, GetCurrentProcessId()};
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+      Ctx& c = *(Ctx*)lp;
+      if (!IsWindowVisible(h) || IsIconic(h) || IsZoomed(h) || GetWindow(h, GW_OWNER)) return TRUE;
+      if (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) return TRUE;
+      if ((GetWindowLongW(h, GWL_STYLE) & WS_CAPTION) != WS_CAPTION) return TRUE;  // only windows with a title bar
+      DWORD cl = 0; DwmGetWindowAttribute(h, DWMWA_CLOAKED, &cl, 4); if (cl) return TRUE;
+      DWORD pid = 0; GetWindowThreadProcessId(h, &pid); if (pid == c.self) return TRUE;
+      RECT r; if (!GetWindowRect(h, &r)) return TRUE;
+      int cx = (r.left + r.right) / 2; if (cx < c.d.x || cx >= c.d.x + c.d.w) return TRUE;
+      if (r.top >= c.line - 1 || r.bottom <= c.d.y + 40) return TRUE;  // already clear, or on a display above
+      if (r.bottom - r.top >= c.d.h - 2 && r.right - r.left >= c.d.w - 2) return TRUE;  // covers the whole display
+      SetWindowPos(h, nullptr, r.left, c.line, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE); c.n++;
+      return TRUE; }, (LPARAM)&c);
+    return c.n;
+  }
+  std::wstring resolveTarget(const std::wstring& p) override {
+    auto it = lnkCache.find(p); if (it != lnkCache.end()) return it->second;
+    std::wstring r = p;
+    if (p.size() > 4 && _wcsicmp(p.c_str() + p.size() - 4, L".lnk") == 0) { std::wstring t = LnkTarget(p); if (!t.empty()) r = t; }
+    r = Lower(r); lnkCache[p] = r; return r;
+  }
+  static std::wstring NormTitle(const std::wstring& s) {
+    std::wstring o; o.reserve(s.size());
+    for (wchar_t c : Lower(s)) {
+      if (c == L' ' || c == L'\t' || c == L'\r' || c == L'\n' || c == L'…' || c == L'-' || c == L'–' || c == L'|') continue;
+      o += c;
+    }
+    return o;
+  }
+  static bool TrySelectBrowserTab(HWND hwnd, const std::wstring& needleNorm) {
+    if (needleNorm.size() < 2) return false;
+    ComPtr<IUIAutomation> uia;
+    if (FAILED(CoCreateInstance(CLSID_CUIAutomation, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&uia))) || !uia) return false;
+    ComPtr<IUIAutomationElement> root;
+    if (FAILED(uia->ElementFromHandle(hwnd, &root)) || !root) return false;
+    VARIANT v; VariantInit(&v); v.vt = VT_I4; v.lVal = UIA_TabItemControlTypeId;
+    ComPtr<IUIAutomationCondition> cond;
+    if (FAILED(uia->CreatePropertyCondition(UIA_ControlTypePropertyId, v, &cond)) || !cond) return false;
+    ComPtr<IUIAutomationElementArray> tabs;
+    if (FAILED(root->FindAll(TreeScope_Descendants, cond.Get(), &tabs)) || !tabs) return false;
+    int cnt = 0; tabs->get_Length(&cnt);
+    std::wstring pref = needleNorm.size() > 10 ? needleNorm.substr(0, 10) : needleNorm;
+    for (int i = 0; i < cnt && i < 120; ++i) {
+      ComPtr<IUIAutomationElement> el;
+      if (FAILED(tabs->GetElement(i, &el)) || !el) continue;
+      BSTR name = nullptr;
+      if (FAILED(el->get_CurrentName(&name)) || !name) continue;
+      std::wstring nn = NormTitle(name);
+      SysFreeString(name);
+      if (nn.find(needleNorm) != std::wstring::npos || (pref.size() >= 4 && nn.find(pref) != std::wstring::npos)) {
+        Activate(hwnd);
+        ComPtr<IUIAutomationSelectionItemPattern> sip;
+        if (SUCCEEDED(el->GetCurrentPatternAs(UIA_SelectionItemPatternId, IID_PPV_ARGS(&sip))) && sip) sip->Select();
+        return true;
+      }
+    }
+    return false;
+  }
+  void openMedia(const std::string& title, const std::string& app) override {
+    std::wstring t = Lower(W(title)), id = Lower(W(app));
+    { size_t a = t.find_first_not_of(L" \t"), b = t.find_last_not_of(L" \t"); t = a == std::wstring::npos ? L"" : t.substr(a, b - a + 1); }
+    if (id.size() > 4 && id.substr(id.size() - 4) == L".exe") id.resize(id.size() - 4);
+    std::wstring head = id.substr(0, id.find(L'!')); head = head.substr(0, head.find(L'_'));
+    std::wstring base = head.substr(head.find_last_of(L'.') == std::wstring::npos ? 0 : head.find_last_of(L'.') + 1);
+    std::wstring tNorm = NormTitle(t);
+    std::wstring tPref = tNorm.size() > 12 ? tNorm.substr(0, 12) : tNorm;
+    auto wins = VisibleWindows();
+
+    // Score each window for exact app match (exact exe stem beats substring; avoid matching tiny names or unrelated Chrome apps)
+    auto appMatch = [&](const std::wstring& exeName) -> int {
+      std::wstring kb = Lower(Base(exeName));
+      if (kb.size() > 4 && kb.substr(kb.size() - 4) == L".exe") kb.resize(kb.size() - 4);
+      if (kb.empty() || id.empty()) return 0;
+      if (kb == id || (!base.empty() && kb == base)) return 3;
+      if (kb.size() >= 4 && id.find(kb) != std::wstring::npos) return 2;
+      if (base.size() >= 4 && kb.find(base) != std::wstring::npos) return 1;
+      return 0;
+    };
+
+    // Collect matching app windows sorted by match quality (keeping z-order within same score)
+    std::vector<std::pair<int, VisWin>> sameApp;
+    for (auto& w : wins) { int sc = appMatch(ExeOfPid(w.pid)); if (sc > 0) sameApp.push_back({sc, w}); }
+    std::stable_sort(sameApp.begin(), sameApp.end(), [](const auto& a, const auto& b) { return a.first > b.first; });
+
+    // 1. Exact/normalized title match within the media's OWN app windows first!
+    if (!tNorm.empty()) {
+      for (auto& [sc, w] : sameApp) {
+        std::wstring wn = NormTitle(w.title);
+        if (wn.find(tNorm) != std::wstring::npos || (tPref.size() >= 6 && wn.find(tPref) != std::wstring::npos)) { Activate(w.h); return; }
+      }
+      // 2. If browser (e.g. Chrome/Edge/Brave/Firefox) has YouTube in a background tab, locate & select that EXACT tab!
+      if (!sameApp.empty()) {
+        for (auto& [sc, w] : sameApp) {
+          std::wstring kb = Lower(Base(ExeOfPid(w.pid)));
+          if (kb == L"chrome.exe" || kb == L"msedge.exe" || kb == L"brave.exe" || kb == L"firefox.exe" || kb == L"opera.exe" || kb == L"vivaldi.exe") {
+            if (TrySelectBrowserTab(w.h, tNorm)) return;
+          }
+        }
+      }
+      // 3. Fallback: title match across all windows (only when title is reasonably specific)
+      if (tNorm.size() >= 4) {
+        for (auto& w : wins) {
+          std::wstring wn = NormTitle(w.title);
+          if (wn.find(tNorm) != std::wstring::npos) { Activate(w.h); return; }
+        }
+      }
+    }
+    // 4. Within matching app windows, prefer obvious media tabs (YouTube / Music / Bilibili / Twitch / Netflix / Spotify)
+    if (!sameApp.empty()) {
+      static const wchar_t* kMediaHints[] = { L"youtube", L"spotify", L"music", L"bilibili", L"twitch", L"netflix", L"soundcloud" };
+      for (auto& [sc, w] : sameApp) {
+        std::wstring wl = Lower(w.title);
+        for (const wchar_t* h : kMediaHints) if (wl.find(h) != std::wstring::npos) { Activate(w.h); return; }
+      }
+      Activate(sameApp[0].second.h);
+      return;
+    }
+    if (id.find(L'!') != std::wstring::npos) launchPackaged(W(app));
+  }
+  void launchPackaged(const std::wstring& aumid) override { ShellExecuteW(nullptr, L"open", L"explorer.exe", (L"shell:AppsFolder\\" + aumid).c_str(), nullptr, SW_SHOWNORMAL); }
+};
+}
+ISys& RealSys() { static Sys s; return s; }
+}

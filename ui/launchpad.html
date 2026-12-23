@@ -1,0 +1,120 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="shared.css"><script src="shared.js"></script>
+<script src="i18n.js"></script>
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  /* The window itself is acrylic (blurred desktop); this layer tints it and animates in/out. */
+  body { background: var(--lp); }
+  #root { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); transition: none; }
+  #root.in { animation: lpin .46s cubic-bezier(.18,1.15,.3,1) forwards; }
+  #root.done { opacity: 1; transform: none; }
+  #root.out { animation: lpout .22s cubic-bezier(.4,0,.8,.4) forwards; }
+  @keyframes lpin { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+  @keyframes lpout { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(.96); } }
+  #sb { backdrop-filter: var(--surf-filter); position: absolute; top: 7vh; left: 50%; transform: translateX(-50%); width: min(520px, 70vw); height: 38px; border-radius: 19px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.16); box-shadow: inset 0 1px 0 rgba(255,255,255,.18); display: flex; align-items: center; gap: 8px; padding: 0 14px; }
+  #sb svg { width: 16px; height: 16px; fill: none; stroke: rgba(255,255,255,.65); stroke-width: 2; stroke-linecap: round; flex: none; }
+  #q { flex: 1; border: 0; outline: 0; background: transparent; color: #fff; font: inherit; font-size: 15px; user-select: text; }
+  #q::placeholder { color: rgba(255,255,255,.5); }
+  #view { position: absolute; left: 0; right: 0; top: 16vh; bottom: 12vh; overflow: hidden; }
+  #track { display: flex; height: 100%; transition: transform .5s cubic-bezier(.2,1,.3,1); }
+  .pg { flex: none; width: 100%; height: 100%; display: grid; justify-content: center; align-content: center; }
+  .a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; border-radius: 18px; cursor: pointer; transition: transform .16s cubic-bezier(.3,1.4,.5,1), background .15s; }
+  .a:hover { background: rgba(255,255,255,.1); transform: scale(1.06); } .a:active { transform: scale(.94); }
+  .a img, .a .fb { width: calc(72px * var(--lp-icon-scale, 1)); height: calc(72px * var(--lp-icon-scale, 1)); object-fit: contain; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); }
+  .a .fb { border-radius: 20px; background: rgba(255,255,255,.1); }
+  .a span { font-size: calc(12.5px * var(--lp-scale, 1)); text-align: center; max-width: calc(122px * var(--lp-scale, 1)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.5); }
+  #dots { position: absolute; bottom: 6vh; left: 0; right: 0; display: flex; justify-content: center; align-items: center; gap: 14px; }
+  #dots .d { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.3); cursor: pointer; transition: background .2s, transform .2s; } #dots .d.on { background: #fff; transform: scale(1.25); }
+  .nav { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.12); } .nav:hover { background: rgba(255,255,255,.22); }
+  .nav svg { width: 14px; height: 14px; fill: none; stroke: #fff; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; } .nav.dis { opacity: .25; pointer-events: none; }
+  #none { position: absolute; top: 40%; width: 100%; text-align: center; opacity: .6; display: none; }
+</style>
+<div id="root">
+  <div id="sb"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" placeholder="搜尋應用程式" autocomplete="off" spellcheck="false"></div>
+  <div id="view"><div id="track"></div><div id="none">找不到符合的應用程式</div></div>
+  <div id="dots"></div>
+</div>
+<script>
+let apps = [], shown = [], page = 0, pages = 1, per = 1, wheelLock = 0, lpScale = 1, lpIconScale = 1;
+const $ = (s) => document.querySelector(s);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function applyLpCfg(k, v) {
+  if (k === 'launchpadScale') { lpScale = Math.max(0.7, Math.min(1.3, (Number(v ?? 100) || 100) / 100)); document.documentElement.style.setProperty('--lp-scale', lpScale); if (apps.length) build(); }
+  else if (k === 'launchpadIconScale') { lpIconScale = Math.max(0.7, Math.min(1.4, (Number(v ?? 100) || 100) / 100)); document.documentElement.style.setProperty('--lp-icon-scale', lpIconScale); }
+}
+dg.cfg.get('launchpadScale').then((v) => applyLpCfg('launchpadScale', v));
+dg.cfg.get('launchpadIconScale').then((v) => applyLpCfg('launchpadIconScale', v));
+dg.cfg.onChange(applyLpCfg);
+function metrics() {
+  const cw = Math.round(150 * lpScale), ch = Math.round(128 * lpScale);
+  const w = innerWidth * .86, h = innerHeight * .72;
+  const cols = Math.max(4, Math.min(8, Math.floor(w / cw))), rows = Math.max(2, Math.min(5, Math.floor(h / ch)));
+  return { cols, rows, cw, ch };
+}
+function build() {
+  const k = $('#q').value.trim().toLowerCase();
+  shown = apps.filter((a) => !k || a.name.toLowerCase().includes(k));
+  const { cols, rows, cw, ch } = metrics(); per = cols * rows; pages = Math.max(1, Math.ceil(shown.length / per));
+  page = Math.min(page, pages - 1);
+  const t = $('#track'); t.style.transition = 'none'; t.innerHTML = '';
+  for (let p = 0; p < pages; p++) {
+    const pg = document.createElement('div'); pg.className = 'pg';
+    pg.style.gridTemplateColumns = `repeat(${cols}, ${cw}px)`; pg.style.gridTemplateRows = `repeat(${rows}, ${ch}px)`;
+    pg.innerHTML = shown.slice(p * per, (p + 1) * per).map((a) => `<div class="a" data-i="${apps.indexOf(a)}">${a.icon ? `<img src="${a.icon}">` : '<div class="fb"></div>'}<span>${esc(a.name)}</span></div>`).join('');
+    t.appendChild(pg);
+  }
+  $('#none').style.display = shown.length ? 'none' : 'block';
+  go(page, true); fill();
+}
+function go(p, instant) {
+  page = Math.max(0, Math.min(pages - 1, p));
+  const t = $('#track'); if (!instant) t.style.transition = ''; t.style.transform = `translateX(${-page * 100}%)`;
+  if (instant) requestAnimationFrame(() => { t.style.transition = ''; });
+  const d = $('#dots'); d.innerHTML = '';
+  if (pages > 1) {
+    const mk = (cls, svg, fn) => { const n = document.createElement('div'); n.className = 'nav ' + cls; n.innerHTML = `<svg viewBox="0 0 24 24"><path d="${svg}"/></svg>`; n.onclick = fn; return n; };
+    d.appendChild(mk(page === 0 ? 'dis' : '', 'm15 6-6 6 6 6', () => go(page - 1)));
+    for (let i = 0; i < pages; i++) { const x = document.createElement('div'); x.className = 'd' + (i === page ? ' on' : ''); x.onclick = () => go(i); d.appendChild(x); }
+    d.appendChild(mk(page === pages - 1 ? 'dis' : '', 'm9 6 6 6-6 6', () => go(page + 1)));
+  }
+}
+// Icons arrive lazily, current page first.
+let fillRun = 0;
+async function fill() {
+  const run = ++fillRun, order = [...shown.slice(page * per, (page + 1) * per), ...shown];
+  for (const a of order) {
+    if (run !== fillRun) return;
+    if (!a.icon) a.icon = await dg.icon(a.target);
+    if (!a.icon) continue;
+    for (const el of document.querySelectorAll(`.a[data-i="${apps.indexOf(a)}"] .fb`)) el.outerHTML = `<img src="${a.icon}">`;
+  }
+}
+$('#track').onclick = (e) => { const a = e.target.closest('.a'); if (!a) return close(); dg.launch(apps[+a.dataset.i].target); close(); };
+$('#track').oncontextmenu = (e) => { const a = e.target.closest('.a'); if (!a) return; e.preventDefault(); const x = apps[+a.dataset.i]; dg.pin({ name: x.name, target: x.target }); a.style.opacity = .45; };
+$('#view').onclick = (e) => { if (e.target.id === 'view' || e.target.classList.contains('pg')) close(); };
+$('#q').oninput = () => { page = 0; build(); };
+document.addEventListener('wheel', (e) => { if (Date.now() < wheelLock || pages < 2) return; const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (Math.abs(d) < 8) return; wheelLock = Date.now() + 450; go(page + (d > 0 ? 1 : -1)); }, { passive: true });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') return close();
+  if (e.key === 'ArrowRight' && document.activeElement !== $('#q')) go(page + 1);
+  if (e.key === 'ArrowLeft' && document.activeElement !== $('#q')) go(page - 1);
+  if (e.key === 'ArrowRight' && pages > 1 && !$('#q').value) go(page + 1);
+  if (e.key === 'ArrowLeft' && pages > 1 && !$('#q').value) go(page - 1);
+  if (e.key === 'Enter' && shown[0] && $('#q').value) { dg.launch(shown[0].target); close(); }
+});
+addEventListener('resize', () => apps.length && build());
+let closing = false;
+function close() { if (closing) return; closing = true; const r = $('#root'); r.classList.remove('in', 'done'); r.classList.add('out'); setTimeout(() => dg.launchpadDone(), 220); }
+dg.onLaunchpadHide(close);
+async function open() {
+  closing = false; const r = $('#root'); r.classList.remove('out', 'in', 'done'); void r.offsetWidth;
+  $('#q').value = ''; page = 0;
+  build(); r.classList.add('in'); $('#q').focus(); // never wait for the app list before showing: an empty frosted screen looked broken
+  if (!apps.length) { apps = await dg.appList(); if (!closing) build(); }
+  // if the compositor stalls the entrance animation (window just shown), still land on the final state
+  clearTimeout(open.t); open.t = setTimeout(() => { if (!closing) { r.classList.remove('in'); r.classList.add('done'); } }, 800);
+  dg.appList().then((l) => { const have = new Map(apps.map((a) => [a.target, a])); apps = l.map((a) => have.get(a.target) || a); build(); });
+}
+dg.onLaunchpadShow(open);
+dg.appList().then((l) => { if (!apps.length) apps = l; }).catch(() => {}); // ready before the first open
+</script>

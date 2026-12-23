@@ -1,0 +1,77 @@
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { background: transparent; overflow: hidden; font-family: "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; color: #fff; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+/* Two looks for every Auradesktop surface: body.t-dark (soft black) and body.t-glass (liquid glass).
+   No backdrop-filter anywhere: it cannot see the desktop from a transparent window and it is expensive. */
+:root { --wall: none; --wpos: 0 0; --wsize: auto; }
+:root, body.t-dark {
+  --surf: rgba(34,36,44,.84); --surf-filter: none; --surf-border: rgba(255,255,255,.12);
+  --surf-shadow: 0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.07);
+  --widget-surf: rgba(40,42,50,.52); /* widget cards in the dark look: translucent soft grey (no blur backer here, so keep >= .5 for white text on bright wallpapers) */
+  --tile: rgba(255,255,255,.09); --tile-hover: rgba(255,255,255,.15); --tile-line: transparent; --bar: rgba(26,28,34,.88); --lp: rgba(6,7,10,.84);
+}
+/* Gaussian Blur (previous Liquid Glass look, parameterized by all 16 sliders) */
+body.t-gaussian {
+  --glass-top: linear-gradient(rgba(255,255,255,.04), rgba(255,255,255,.04)); --glass-base: rgba(18,19,24,.30);
+  --glass-ink: linear-gradient(rgba(20,20,28,.22), rgba(20,20,28,.22));
+  --widget-ink: linear-gradient(rgba(20,20,28,.22), rgba(20,20,28,.22));
+  --surf-filter: none; --surf-border: transparent;
+  --surf-shadow: inset 0 .5px 0 rgba(255,255,255,.34), inset 0 -.5px 0 rgba(255,255,255,.16), 0 6px 16px rgba(0,0,0,.3);
+  --tile: rgba(255,255,255,.10); --tile-hover: rgba(255,255,255,.18); --tile-line: transparent; --lp: rgba(255,255,255,.06);
+}
+/* Liquid Glass - Dark (液態玻璃-黑): uses the dark-theme widget tint rgba(40,42,50,.52) with crisp hairline rims */
+body.t-glass {
+  --glass-top: linear-gradient(rgba(255,255,255,.04), rgba(255,255,255,.01));
+  --glass-base: rgba(40,42,50,.52);
+  --glass-ink: linear-gradient(rgba(40,42,50,.52), rgba(40,42,50,.52));
+  --widget-ink: linear-gradient(rgba(40,42,50,.52), rgba(40,42,50,.52));
+  --surf-filter: saturate(1.25);
+  --surf-border: rgba(255,255,255,.22);
+  --surf-shadow:
+    inset 0 1px 0 rgba(255,255,255,.32),
+    inset 0 -1px 0 rgba(255,255,255,.12),
+    0 10px 28px rgba(0,0,0,.32);
+  --tile: rgba(255,255,255,.10); --tile-hover: rgba(255,255,255,.18); --tile-line: rgba(255,255,255,.14); --lp: rgba(255,255,255,.05);
+}
+/* Liquid Glass - White (液態玻璃-白): clear translucent macOS 26 Tahoe glass with bright Fresnel rims */
+body.t-glass-white {
+  --glass-top: linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.01));
+  --glass-base: rgba(24,26,30,.20);
+  --glass-ink: linear-gradient(rgba(20,22,28,.16), rgba(20,22,28,.16));
+  --widget-ink: linear-gradient(rgba(20,22,28,.14), rgba(20,22,28,.14));
+  --surf-filter: saturate(1.25);
+  --surf-border: rgba(255,255,255,.20);
+  --surf-shadow:
+    inset 0 1px 0 rgba(255,255,255,.34),
+    inset 0 -1px 0 rgba(255,255,255,.14),
+    inset 1px 0 0 rgba(255,255,255,.10),
+    inset -1px 0 0 rgba(255,255,255,.10),
+    0 10px 28px rgba(0,0,0,.28);
+  --tile: rgba(255,255,255,.10); --tile-hover: rgba(255,255,255,.18); --tile-line: rgba(255,255,255,.14); --lp: rgba(255,255,255,.04);
+}
+/* var() inside a custom property resolves where it is defined, so the wallpaper layer is composed on the element itself */
+body.t-gaussian .glass, body.t-glass .glass, body.t-glass-white .glass { background: var(--glass-top), var(--glass-ink), var(--wall) var(--wpos) / var(--wsize) no-repeat, var(--glass-base); }
+body.t-gaussian .card.glass, body.t-glass .card.glass, body.t-glass-white .card.glass { background: var(--glass-top), var(--widget-ink), var(--wall) var(--wpos) / var(--wsize) no-repeat, var(--glass-base); }
+/* every white text on glass gets a soft shadow so it never melts into a pale background */
+body.t-gaussian, body.t-glass, body.t-glass-white { text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+/* the widget cards are clearer than the other glass surfaces, so their text gets a slightly stronger shadow instead of a darker tint */
+body.t-gaussian .card, body.t-glass .card, body.t-glass-white .card { text-shadow: 0 1px 3px rgba(0,0,0,.58), 0 0 10px rgba(0,0,0,.32); }
+body.t-gaussian input::placeholder, body.t-glass input::placeholder, body.t-glass-white input::placeholder { text-shadow: none; }
+/* menu bar and its panels: no wallpaper layer, Windows blurs what is really behind them (native backer window) and this is only the tint */
+body.t-gaussian .panel, body.t-gaussian #bar, body.t-glass .panel, body.t-glass #bar, body.t-glass-white .panel, body.t-glass-white #bar { background: var(--glass-top), var(--glass-base); }
+/* a page that is out of sight stops every animation */
+body.paused *, body.paused *::before, body.paused *::after { animation-play-state: paused !important; transition: none !important; }
+/* widgets over a live (video / scene / web) wallpaper: Windows blurs what is really behind each card (native backer), so no wallpaper layer here, only the tint, the ink and the rim (like the Dock pill) */
+body.t-gaussian.live-glass .glass, body.t-gaussian.live-glass .card.glass { background: var(--glass-top), var(--glass-ink), var(--glass-base); border-color: rgba(255,255,255,.22); box-shadow: inset 0 .5px 0 rgba(255,255,255,.34), inset 0 -.5px 0 rgba(255,255,255,.16); }
+body.t-glass.live-glass .glass, body.t-glass-white.live-glass .glass { background: var(--glass-top), var(--glass-ink), var(--glass-base); border-color: rgba(255,255,255,.34); box-shadow: var(--surf-shadow); }
+body.t-gaussian .glass, body.t-gaussian .panel, body.t-glass .glass, body.t-glass .panel, body.t-glass-white .glass, body.t-glass-white .panel { position: relative; }
+body.t-gaussian .panel, body.t-gaussian #pv, body.t-glass .panel, body.t-glass #pv, body.t-glass-white .panel, body.t-glass-white #pv { position: fixed; }
+.glass { background: var(--surf); border: 1px solid var(--surf-border); box-shadow: var(--surf-shadow); }
+.card.glass { background: var(--widget-surf); }
+/* declared last so it outranks the shared live-glass rule: only the tint and the lightened ink, the rim stays */
+body.t-gaussian.live-glass .card.glass, body.t-glass.live-glass .card.glass, body.t-glass-white.live-glass .card.glass { background: var(--glass-top), var(--widget-ink); }
+
+/* slim overlay scrollbars instead of the white Windows ones */
+::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.26); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; } ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,.48); background-clip: padding-box; border: 3px solid transparent; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }

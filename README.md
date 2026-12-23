@@ -48,3 +48,7 @@ Please report bugs or suggestions in [Issues](https://github.com/ziroumobile/Aur
 - `Auradesktop-Setup-*.exe`: Installer package. Download the latest version.
 - `Auradesktop.exe`: Main executable (used by the built-in updater).
 - `latest.json`: Version manifest used by the app to check for updates.
+
+## License
+
+Released under the [MIT License](LICENSE).
