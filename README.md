@@ -6,6 +6,11 @@ Auradesktop 是一個 Windows 桌面增強工具：上方選單列、靈動島�
 
 ![靈動島音樂播放](docs/images/media-island.png)
 
+## 系統需求
+
+- **作業系統**：Windows
+- **軟體**：Microsoft Edge WebView2 Runtime（Evergreen）。安裝程式會自動檢查並安裝，需要網路；Windows 11 通常已內建。
+
 ## 安裝
 
 1. 到 [latest release](https://github.com/ziroumobile/Auradesktop/releases/tag/latest) 下載 `Auradesktop-Setup-<版本>.exe`，執行安裝。
