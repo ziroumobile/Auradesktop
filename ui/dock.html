@@ -190,7 +190,7 @@
 enableHitTest();
 const dock = document.getElementById('dock');
 const dockBg = document.getElementById('dockBg');
-let pvEnabled = true, notifAlertOn = true, dockDragBlockClick = false;
+let pvEnabled = true, notifAlertOn = true, dockDragBlockClick = false, dockDragging = false;
 const ICONS = {
   start: '<svg viewBox="0 0 64 64"><defs><linearGradient id="stg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#60cdff"/><stop offset="1" stop-color="#0078d4"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="rgba(255,255,255,.08)" stroke="rgba(255,255,255,.18)" stroke-width="1.5"/><rect x="16" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="16" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="16" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/><rect x="34" y="34" width="14" height="14" rx="2.5" fill="url(#stg)"/></svg>',
   dl: '<svg viewBox="0 0 64 64"><defs><linearGradient id="dlg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5ac8fa"/><stop offset="1" stop-color="#0a84ff"/></linearGradient></defs><rect x="3" y="3" width="58" height="58" rx="15" fill="url(#dlg)"/><path d="M32 14v26m0 0-11-11m11 11 11-11M18 48h28" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -246,6 +246,7 @@ function restCenters() {
   return out;
 }
 function loop(t) {
+  if (dockDragging) { raf = 0; lastT = 0; return; }
   const dt = Math.min(32, lastT ? t - lastT : 16); lastT = t;
   const k = 1 - Math.exp(-dt / TAU);
   if (restDirty) fitBase();
@@ -593,17 +594,26 @@ dock.addEventListener('pointerdown', (e) => {
     if (!dragging) {
       if (Math.hypot(dx, dy) < 7) return;
       dragging = true;
+      dockDragging = true;
       dockDragBlockClick = true;
       pvClose();
+      // Reset all icons & Dock background to resting scale so magnification never fights drag reorder
+      for (const el of kids()) {
+        el._sc = 1; el._tr = 0; el._lastSc = 1;
+        el.style.transform = '';
+        el.style.setProperty('--mo', '0px');
+        el.style.setProperty('--mox', '0px');
+        const iv = iconVis(el); if (iv) iv.style.transform = '';
+      }
+      dockBg._bs = 1; dockBg.style.transform = '';
       pinEls = [...dock.querySelectorAll('.it[data-target]')];
       from = pinEls.indexOf(it);
       if (from < 0 || pinEls.length < 2) { cleanup(false); return; }
       curTarget = from;
-      rects = pinEls.map((el) => el.getBoundingClientRect());
-      centers = rects.map((r) => horiz ? (r.left + r.width / 2) : (r.top + r.height / 2));
-      step = horiz
-        ? (rects.length > 1 ? Math.max(rects[from].width, rects[1].left - rects[0].left) : rects[from].width)
-        : (rects.length > 1 ? Math.max(rects[from].height, rects[1].top - rects[0].top) : rects[from].height);
+      centers = pinEls.map((el) => horiz ? (el.offsetLeft + el.offsetWidth / 2) : (el.offsetTop + el.offsetHeight / 2));
+      step = pinEls.length > 1
+        ? Math.max(1, horiz ? (centers[1] - centers[0]) : (centers[1] - centers[0]))
+        : (horiz ? pinEls[from].offsetWidth : pinEls[from].offsetHeight);
       pinEls.forEach((el) => {
         if (el !== it) el.style.transition = 'transform .15s cubic-bezier(.2,.9,.3,1)';
       });
@@ -632,11 +642,14 @@ dock.addEventListener('pointerdown', (e) => {
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
     if (dragging) {
+      dockDragging = false;
       pinEls.forEach((el) => {
         el.style.transition = '';
         el.style.transform = '';
         el.style.zIndex = '';
+        el._tr = 0; el._sc = 1; el._lastSc = 1;
       });
+      restDirty = true; kick();
       if (commit && from >= 0 && curTarget >= 0 && curTarget !== from) {
         const pinned = (await dg.cfg.get('pinned')) || [];
         const movedTarget = pinEls[from].dataset.target;
