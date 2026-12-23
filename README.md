@@ -2,7 +2,9 @@
 
 Auradesktop 是一個 Windows 桌面增強工具：上方選單列、靈動島、Dock、桌面小工具和控制介面。
 
-![桌面與小工具](docs/images/desktop.png)
+![選單列工具選單](docs/images/menu.png)
+
+![控制介面](docs/images/control-panel.webp)
 
 ![靈動島音樂播放](docs/images/media-island.png)
 
