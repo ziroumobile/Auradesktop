@@ -4,7 +4,7 @@ Auradesktop is a desktop enhancement tool for Windows featuring a top Menu Bar, 
 
 ![Menu Bar Tool Menu](docs/images/menu.png)
 
-![Settings Panel](docs/images/control-panel.webp)
+![Settings Panel](docs/images/control-panel.jpg)
 
 ![Dynamic Island Media Playback](docs/images/media-island.png)
 
