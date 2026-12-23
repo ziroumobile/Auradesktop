@@ -377,7 +377,7 @@
       <div class="card wide"><div class="txt"><div class="t">開始功能表</div><div class="d">在 Dock 最左側顯示 Windows 開始功能表按鈕</div></div><div class="ctl"><input type="checkbox" data-key="dockStartBtn"></div></div>
     </div>
     <h3>已釘選</h3><div id="pins"></div>
-    <p class="hint">把程式拖到 Dock 上，或在 Dock 的程式上按右鍵選「保留在 Dock」，就能釘選。開啟「同步工作列釘選」時，這份清單會跟著工作列。</p>
+    <p class="hint">右鍵點選 Dock 圖示選擇「釘選至工作列」，即可同步固定到 Dock。</p>
   </section>
   <section id="widgets"><div class="sec-hd"><div><h2>桌面小工具</h2><p class="sub">選擇要顯示哪些卡片與放在哪一側</p></div><button type="button" class="btn-reset" data-reset="widgets">恢復預設</button></div>
     <div class="grid">
@@ -399,7 +399,7 @@
     </div>
     <div class="h3-row"><h3>內容</h3><button type="button" class="btn-reset" data-reset="islContent">恢復預設</button></div>
     <div class="grid">
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">顯示時鐘</div></div><div class="d">沒有音樂播放時，免展開直接顯示目前時間。</div><div class="ctl"><input type="checkbox" data-key="islandClock"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">顯示時鐘</div></div><div class="d">沒有音樂播放時，僅於收合狀態顯示目前時間（展開後不顯示）。</div><div class="ctl"><input type="checkbox" data-key="islandClock"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#30d158" stroke="none"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">顯示狀態指示燈</div></div><div class="d">同步在靈動島顯示單一指示燈，優先級：紫（分享螢幕）＞紅（螢幕錄製）＞綠（相機）＞橘（麥克風）。</div><div class="ctl"><input type="checkbox" data-key="islandPrivacy"></div></label>
     </div>
     <p class="hint">播放音樂時，島上會有隨聲音跳動的音訊條；展開後可控制上一首、播放暫停與下一首。</p>
@@ -661,11 +661,18 @@ function drawMbOrder() {
       if (e.button !== 0) return;
       e.preventDefault();
       mbDragFrom = i;
+      const startX = e.clientX, startY = e.clientY;
       ch.classList.add('drag');
       ch.style.cursor = 'grabbing';
+      ch.style.transition = 'none';
+      ch.style.zIndex = '20';
+      ch.style.position = 'relative';
+      ch.style.pointerEvents = 'none';
       try { ch.setPointerCapture(e.pointerId); } catch {}
       const move = (ev) => {
         if (mbDragFrom < 0) return;
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        ch.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
         $$('.mb-chip.over', box).forEach((x) => x.classList.remove('over'));
         const chips = [...box.querySelectorAll('.mb-chip')];
         for (const c of chips) {
@@ -683,6 +690,11 @@ function drawMbOrder() {
         ch.removeEventListener('pointercancel', up);
         ch.classList.remove('drag');
         ch.style.cursor = 'grab';
+        ch.style.transform = '';
+        ch.style.transition = '';
+        ch.style.zIndex = '';
+        ch.style.position = '';
+        ch.style.pointerEvents = '';
         let targetIdx = -1;
         const chips = [...box.querySelectorAll('.mb-chip')];
         for (const c of chips) {
@@ -861,7 +873,7 @@ addEventListener('focus', () => drawDisplays());
     const label = () => { const o = sel.options[sel.selectedIndex]; btn.querySelector('.dd-l').textContent = o ? o.textContent : ''; };
     const build = () => {
       pop.innerHTML = ''; [...sel.options].forEach((o, i) => { const d = document.createElement('div'); d.className = 'dd-it' + (i === sel.selectedIndex ? ' sel' : ''); d.innerHTML = '<span></span>' + CHECK; d.firstChild.textContent = o.textContent;
-        d.onmousemove = () => setHi(i); d.onclick = (e) => { e.stopPropagation(); choose(i); }; pop.appendChild(d); });
+        d.onmousemove = () => setHi(i); d.onmousedown = (e) => { e.preventDefault(); e.stopPropagation(); choose(i); }; pop.appendChild(d); });
       label();
     };
     const setHi = (i) => { hi = i; [...pop.children].forEach((c, j) => c.classList.toggle('hi', j === i)); const c = pop.children[i]; if (c) { if (c.offsetTop < pop.scrollTop) pop.scrollTop = c.offsetTop - 6; else if (c.offsetTop + c.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = c.offsetTop + c.offsetHeight - pop.clientHeight + 6; } };
@@ -876,7 +888,7 @@ addEventListener('focus', () => drawDisplays());
     };
     const open = () => { if (isOpen) return; closeAll(); build(); isOpen = true; openDd = api; btn.classList.add('open'); place(); setHi(sel.selectedIndex); requestAnimationFrame(() => pop.classList.add('show')); };
     const close = () => { if (!isOpen) return; isOpen = false; if (openDd === api) openDd = null; btn.classList.remove('open'); pop.classList.remove('show'); };
-    const api = { close, contains: (n) => pop.contains(n) || btn.contains(n) };
+    const api = { close, refreshLabel: label, contains: (n) => pop.contains(n) || btn.contains(n) };
     btn.onclick = (e) => { e.stopPropagation(); isOpen ? close() : open(); };
     btn.onkeydown = (e) => {
       const n = sel.options.length;
@@ -993,11 +1005,12 @@ function wireMbPins() {
   const c = $('#btnContact'), s = $('#btnSponsor');
   if (c) c.onclick = () => dg.launch('https://github.com/ziroumobile/Auradesktop/issues');
   if (s) s.onclick = () => dg.launch('https://ko-fi.com/ziroumobile');
-  const ab = $('#btnAbout'), md = $('#aboutModal'), ax = $('#aboutClose'), ai = $('#aboutIssue'), as = $('#aboutSponsor'), av = $('#aboutVer');
-  if (ab && md) {
+  const wireAbout = () => {
+    const ab = $('#btnAbout'), md = $('#aboutModal'), ax = $('#aboutClose'), ai = $('#aboutIssue'), as = $('#aboutSponsor'), av = $('#aboutVer');
+    if (!ab || !md) return;
     ab.onclick = () => {
       const vt = $('#updVer') && $('#updVer').textContent ? $('#updVer').textContent.trim() : '';
-      if (av && vt) av.textContent = vt;
+      if (av) av.textContent = vt;
       md.classList.add('show');
     };
     const closeAb = () => md.classList.remove('show');
@@ -1006,7 +1019,9 @@ function wireMbPins() {
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && md.classList.contains('show')) closeAb(); });
     if (ai) ai.onclick = () => dg.launch('https://github.com/ziroumobile/Auradesktop/issues');
     if (as) as.onclick = () => dg.launch('https://ko-fi.com/ziroumobile');
-  }
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAbout);
+  else setTimeout(wireAbout, 0);
 })();
 </script>
 

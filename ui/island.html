@@ -308,7 +308,7 @@ function render() {
     tick();
   } else {
     $('#mt').textContent = idleClock ? clock() : '';
-    const n = new Date(); $('#idle').innerHTML = `<div class="big">${clock()}</div><div class="sm">${n.getMonth() + 1}月${n.getDate()}日 星期${WD[n.getDay()]}</div>`;
+    $('#idle').innerHTML = '';
   }
 }
 $('.tx').onclick = $('#art1').onclick = () => { dg.media.open({ title: m.title, app: m.app }); setOpen(false); };

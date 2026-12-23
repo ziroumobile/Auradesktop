@@ -158,7 +158,11 @@
   .run.open .dot { width: 16px; height: 3.5px; opacity: .95; }
   body[data-pos="left"] .run.open .dot, body[data-pos="right"] .run.open .dot { width: 3.5px; height: 16px; }
   .it svg { pointer-events: none; filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)); }
-  .badge { position: absolute; top: -4px; right: -5px; min-width: 17px; height: 17px; padding: 0 4.5px; border-radius: 999px; background: #ff3b30; color: #fff; font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,.45), 0 0 0 1.5px rgba(255,255,255,.22); pointer-events: none; z-index: 4; display: none; transform: translate3d(var(--mox, 0px), calc(-1 * var(--mo, 0px)), 0); }
+  .badge { position: absolute; top: -4px; right: -5px; min-width: 17px; height: 17px; padding: 0 4.5px; border-radius: 999px; background: rgba(44,46,54,.92); color: #fff; border: 1px solid rgba(255,255,255,.22); font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center; font-variant-numeric: tabular-nums; box-shadow: 0 2px 6px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.16); pointer-events: none; z-index: 4; display: none; transform: translate3d(var(--mox, 0px), calc(-1 * var(--mo, 0px)), 0); }
+  body.t-dark .badge { background: rgba(44,46,54,.94); color: #fff; border-color: rgba(255,255,255,.22); }
+  body.t-gaussian .badge { background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.04)), rgba(32,34,44,.62); color: #fff; border-color: rgba(255,255,255,.28); backdrop-filter: blur(8px) saturate(1.3); box-shadow: 0 2px 8px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.32); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  body.t-glass .badge { background: rgba(40,42,50,.72); color: #fff; border-color: rgba(255,255,255,.30); backdrop-filter: saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.36), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.45); }
+  body.t-glass-white .badge { background: rgba(255,255,255,.86); color: #111827; border-color: rgba(255,255,255,.78); backdrop-filter: saturate(1.25); box-shadow: 0 2px 8px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.95); text-shadow: none; }
   body[data-pos="top"] .badge { transform: translate3d(var(--mox, 0px), 0, 0); }
   body[data-pos="left"] .badge { transform: translate3d(var(--mo, 0px), calc(-1 * var(--mox, 0px)), 0); }
   body[data-pos="right"] .badge { transform: translate3d(0, calc(-1 * var(--mox, 0px)), 0); }
@@ -553,6 +557,7 @@ dock.addEventListener('click', (e) => {
 });
 dock.addEventListener('contextmenu', (e) => {
   e.preventDefault();
+  if (cm.classList.contains('show')) { cmClose(); return; }
   const it = nearestIcon(e); if (!it) return;
   pvClose();
   const pos = { x: e.clientX, y: e.clientY };
@@ -590,6 +595,7 @@ dg.onDockMenu((items, pos) => {
 });
 addEventListener('blur', cmClose); addEventListener('keydown', (e) => { if (e.key === 'Escape') cmClose(); });
 addEventListener('mousedown', (e) => { if (!cm.contains(e.target)) cmClose(); });
+cm.addEventListener('contextmenu', (e) => { e.preventDefault(); cmClose(); });
 // drop an app / shortcut onto the dock to pin it
 addEventListener('dragover', (e) => e.preventDefault());
 addEventListener('drop', async (e) => {

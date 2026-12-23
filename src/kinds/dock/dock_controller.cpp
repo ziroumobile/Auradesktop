@@ -483,12 +483,7 @@ void DockController::dockMenu(DockWin* from, const Json& info, const Json& pos) 
       t.push_back({tx.forceQuit, false, true, false, [this, hw] { os_.forceClose(hw()); after(300, [this] { pollRunning(true); }); }});
     }
     t.push_back({"", true, true, false, nullptr});
-    if (pinned) t.push_back({tx.unpinDock, false, true, true, [this, target] { Json out = Json::array(); for (auto& p : app_.cfg.get("pinned")) if (Str(Get(p, "target")) != target) out.push_back(p); app_.cfg.set("pinned", out); }});
-    else t.push_back({tx.pinDock, false, true, false, [this, exe, name] {
-      Json cur = app_.cfg.get("pinned"); if (!cur.is_array()) cur = Json::array();
-      for (auto& p : cur) if (Str(Get(p, "target")) == exe) return;
-      cur.push_back({{"name", name}, {"target", exe}}); app_.cfg.set("pinned", cur); }});
-    // Taskbar Pin / Unpin
+    // Taskbar Pin / Unpin (only taskbar pinning is supported; Dock stays synced with taskbar)
     if (!launchT.empty()) {
       bool tbPinned = os_.isPinnedToTaskbar(launchT);
       if (tbPinned) {
