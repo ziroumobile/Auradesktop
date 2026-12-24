@@ -35,6 +35,13 @@ Auradesktop is a desktop enhancement tool for Windows featuring a top Menu Bar, 
 - **Desktop Widgets**: Clock, weather, performance rings, music, calendar, to-do list, and countdowns. Drag to reposition and right-click to change size. Disabled by default—enable them in Settings.
 - **Settings**: Open from the system tray or the Menu Bar to configure the Menu Bar, Dynamic Island, Dock, Widgets, Taskbar, and General options (language, launch at startup, check for updates).
 
+## Adding Apps to the Dock
+
+- **From the Windows taskbar**: find the app in the Start menu, right-click it and choose **Pin to taskbar**. It appears in the Dock a few seconds later (with taskbar sync on; reordering the Dock by hand turns sync off in version 0.2.5).
+- **Keep in Dock** (next release): while the app is running, right-click its Dock icon and choose **Keep in Dock**.
+- **Drag and drop** (next release): drag an app or shortcut onto the Dock. This does not work when Auradesktop runs as administrator, because Windows blocks it.
+- The Dock cannot pin apps to the Windows taskbar: Windows provides no supported way to do that.
+
 ## Notifications (Known Limitations)
 
 - The Notification Center **may not display every notification**; some notifications might not appear in Auradesktop.
