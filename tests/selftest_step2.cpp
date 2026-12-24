@@ -73,7 +73,9 @@ struct FakeOs : DockOs {
   std::vector<std::function<void()>> queue;
   std::function<void(const std::vector<int64_t>&, std::function<void(ThumbResult)>)> thumbHook;
   std::vector<int64_t> lastActivated, lastClosed;
-  std::vector<std::string> launched;
+  std::vector<std::string> launched, unpinned;
+  std::map<int64_t, std::string> aumids;
+  std::function<void(std::vector<DropItem>)> drop;
   int iconCalls = 0, peekCalls = 0, peekOn = 0, peekOff = 0, dlCalls = 0, trashCalls = 0, thumbCalls = 0;
   int64_t peekTarget = 0;
   bool peekResult = true;
@@ -109,6 +111,14 @@ struct FakeOs : DockOs {
   }
   void launch(const std::string& t) override { launched.push_back(t); }
   void openRecycleBin() override { trashCalls++; }
+  void emptyRecycleBin() override {}
+  void forceClose(const std::vector<int64_t>&) override {}
+  bool unpinFromTaskbar(const std::string& t) override {
+    unpinned.push_back(t); if (!pinFiles) return false;
+    auto n = pinFiles->size(); pinFiles->erase(std::remove(pinFiles->begin(), pinFiles->end(), t), pinFiles->end()); return pinFiles->size() != n;
+  }
+  std::string aumidOfWindow(int64_t h) override { return aumids.count(h) ? aumids[h] : std::string(); }
+  void acceptDrops(HWND, std::function<void(std::vector<DropItem>)> cb) override { drop = std::move(cb); }
   void openDownloads() override { dlCalls++; }
   bool peekLive(bool on, int64_t target, int64_t) override {
     peekCalls++;
@@ -276,6 +286,116 @@ static int RunAll() {
      pinDone && pinned.is_array() && pinned.size() == 2 &&
      pinned[0]["name"] == "Calculator" && pinned[1]["name"] == "Chrome",
      pinned.dump());
+
+  // 4b. pins made in the Dock survive the taskbar sync; removal works (also for Store pins Windows keeps listing)
+  {
+    auto sync = [&] { ctl.syncTaskbarPins(); ctl.tick(); };
+    auto has = [&](const std::string& t) { Json p = core.cfg.get("pinned"); for (auto& e : p) if (e["target"] == t) return true; return false; };
+    auto menuClick = [&](const Json& info, const std::string& label) {   // index of the labelled entry: run it through the real bridge
+      std::string got; int n = 0; bool found = false;
+      for (n = 0; n < 10 && !found; n++) {
+        BridgeReceive(*dw1->w, "dock:menu\n0\n" + Json::array({info, {{"x", 10}, {"y", 10}}}).dump());
+        Json before = core.cfg.get("pinned"); size_t un = os.unpinned.size();
+        BridgeReceive(*dw1->w, "dock:menu:do\n0\n[" + std::to_string(n) + "]");
+        found = label == "pin" ? core.cfg.get("pinned").size() > before.size() : os.unpinned.size() > un || core.cfg.get("pinned").size() < before.size();
+      }
+      return found;
+    };
+    core.cfg.set("language", "zh-TW");
+    ctl.pinItem("Tool", "C:\\Apps\\tool.exe"); sync(); sync();
+    Ck("pin: a Dock pin stays after the taskbar sync", has("C:\\Apps\\tool.exe") && has("C:\\Pins\\Chrome.lnk") && core.cfg.get("pinned").size() == 3, core.cfg.get("pinned").dump());
+    ctl.pinItem("Tool", "c:\\apps\\TOOL.exe");
+    Ck("pin: the same program is not pinned twice", core.cfg.get("pinned").size() == 3);
+
+    ctl.pollRunning(true);
+    std::string key; for (auto& g : ctl.groups) if (g.exe == "C:\\Apps\\note.exe") key = g.key;
+    os.aumids[201] = "Claude_pzs8sxrjxfjjc!Claude";
+    bool clicked = menuClick({{"kind", "item"}, {"key", key}, {"exe", "C:\\Apps\\note.exe"}, {"name", "Claude"}}, "pin");
+    std::string store = "shell:AppsFolder\\Claude_pzs8sxrjxfjjc!Claude"; sync();
+    Ck("pin: context menu pins a running Store app by its app id", clicked && has(store), core.cfg.get("pinned").dump());
+
+    clicked = menuClick({{"kind", "item"}, {"target", "C:\\Pins\\Chrome.lnk"}, {"name", "Chrome"}}, "unpin"); sync();
+    Ck("unpin: a taskbar pin is removed and stays removed", clicked && !has("C:\\Pins\\Chrome.lnk"), core.cfg.get("pinned").dump());
+    std::string calc = "shell:AppsFolder\\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App";
+    ctl.unpinItem(calc); sync();
+    Ck("unpin: a Store taskbar pin stays hidden although Windows still lists it", !has(calc), core.cfg.get("pinned").dump());
+    ctl.pinItem("Calculator", calc); sync();
+    Ck("pin: pinning it again brings it back", has(calc));
+
+    os.drop({{"Dropped", "C:\\Apps\\dropped.exe"}}); sync();
+    Ck("drop: a dropped program is pinned and survives the sync", has("C:\\Apps\\dropped.exe"), core.cfg.get("pinned").dump());
+    os.shortcuts["C:\\Desk\\Store.lnk"] = ShortcutInfo{true, "", "", 0, "Vendor.App_abcdefghjkmnp!App"};
+    os.drop({{"Store", "C:\\Desk\\Store.lnk"}});
+    Ck("drop: a Store app shortcut is pinned by its app id", has("shell:AppsFolder\\Vendor.App_abcdefghjkmnp!App"));
+
+    Config reread; ConfigInit(reread, U8(profile + L"\\config.json"), "C:\\Windows"); ConfigLoad(reread);
+    Ck("pin: the pins are on disk (restart)", reread.get("pinned") == core.cfg.get("pinned") && reread.get("dockAdded") == core.cfg.get("dockAdded") && reread.get("dockRemoved") == core.cfg.get("dockRemoved"), reread.get("dockAdded").dump());
+
+    ctl.unpinItem("C:\\Apps\\tool.exe"); sync();
+    Ck("unpin: a Dock pin is removed", !has("C:\\Apps\\tool.exe"));
+    core.cfg.set("dockFromTaskbar", false);
+    ctl.pinItem("Manual", "C:\\Apps\\manual.exe"); size_t un = os.unpinned.size();
+    ctl.unpinItem(store);
+    Ck("sync off: pin and unpin edit the list, taskbar files untouched", has("C:\\Apps\\manual.exe") && !has(store) && os.unpinned.size() == un);
+    Json list = core.cfg.get("pinned"), less = Json::array(); for (auto& e : list) if (e["target"] != "C:\\Apps\\manual.exe") less.push_back(e);
+    core.cfg.set("pinned", less); core.cfg.set("dockFromTaskbar", true); sync();
+    Ck("sync off: a pin removed in Settings does not come back when sync is re-enabled", !has("C:\\Apps\\manual.exe") && has("C:\\Apps\\dropped.exe"), core.cfg.get("pinned").dump());
+  }
+
+  // 4b2. Windows pins always show up, the user's order stays, one program is pinned once
+  {
+    auto sync = [&] { ctl.syncTaskbarPins(); ctl.tick(); };
+    auto names = [&] { std::string s; for (auto& e : core.cfg.get("pinned")) s += e["name"].get<std::string>() + ";"; return s; };
+    Json keepPinned = core.cfg.get("pinned"); auto keepFiles = os.pinFiles; auto keepBlob = os.blob;
+    os.blob.clear(); os.storeApps.clear(); core.cfg.set("dockRemoved", Json::array()); core.cfg.set("dockAdded", Json::array()); core.cfg.set("dockOrdered", false);
+    os.shortcuts["C:\\P\\A.lnk"] = ShortcutInfo{true, "C:\\A\\a.exe"}; os.shortcuts["C:\\P\\B.lnk"] = ShortcutInfo{true, "C:\\B\\b.exe"};
+    os.shortcuts["C:\\P\\Game.lnk"] = ShortcutInfo{true, "E:\\Game\\1.2\\game.exe"}; os.shortcuts["C:\\P\\Game (2).lnk"] = ShortcutInfo{true, "E:\\Game\\Launcher.exe", "", 0, "", "--from-startmenu"};
+    os.shortcuts["C:\\P\\Web1.lnk"] = ShortcutInfo{true, "C:\\C\\chrome_proxy.exe", "", 0, "", "--app-id=one"}; os.shortcuts["C:\\P\\Web2.lnk"] = ShortcutInfo{true, "C:\\C\\chrome_proxy.exe", "", 0, "", "--app-id=two"};
+    os.pinFiles = std::vector<std::string>{"C:\\P\\A.lnk", "C:\\P\\B.lnk"}; sync();
+    Json p = core.cfg.get("pinned"), swapped = Json::array({p[1], p[0]}); core.cfg.set("pinned", swapped); sync();
+    Ck("order: a reorder is kept and the sync stays on", names() == "B;A;" && core.cfg.get("dockFromTaskbar") == Json(true), names());
+    os.pinFiles->push_back("C:\\P\\Game.lnk"); sync();
+    Ck("order: a program pinned in Windows afterwards is appended", names() == "B;A;Game;", names());
+    os.pinFiles->push_back("C:\\P\\Game (2).lnk"); os.pinFiles->push_back("C:\\P\\Web1.lnk"); os.pinFiles->push_back("C:\\P\\Web2.lnk"); sync();
+    Ck("dedupe: two shortcuts of one game are one icon; two web apps of one browser stay two", core.cfg.get("pinned").size() == 5 && names().rfind("B;A;Game", 0) == 0, names());
+    ctl.pinItem("game", "E:\\Game\\1.2\\game.exe"); sync();
+    Ck("dedupe: keeping the same program in the Dock adds nothing", core.cfg.get("pinned").size() == 5, names());
+    Json less = core.cfg.get("pinned"); less.erase(less.begin()); core.cfg.set("pinned", less); sync();
+    Ck("remove in Settings: stays removed with the sync on", names().rfind("A;", 0) == 0 && core.cfg.get("pinned").size() == 4, names());
+    size_t un = os.unpinned.size(); ctl.unpinItem(core.cfg.get("pinned")[1]["target"].get<std::string>()); sync();
+    Ck("remove from Dock: both copies stay away, no shortcut deleted", names().find("Game") == std::string::npos && os.unpinned.size() == un && os.pinFiles->size() == 6, names());
+    core.cfg.set("dockRemoved", Json::array()); core.cfg.set("dockAdded", Json::array()); core.cfg.set("dockOrdered", false);
+    os.pinFiles = keepFiles; os.blob = keepBlob; core.cfg.set("pinned", keepPinned);
+  }
+
+  // 4c. the real page: right-click an unpinned running program, click the menu entry with (posted) mouse messages
+  {
+    auto js = [&](const std::wstring& code) {
+      std::wstring out; bool done = false;
+      dw1->w->p->web->ExecuteScript(code.c_str(), Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>([&](HRESULT, LPCWSTR r) -> HRESULT { out = r ? r : L""; done = true; return S_OK; }).Get());
+      PumpUntil([&] { return done; }, 5000); return out;
+    };
+    auto point = [&](const std::wstring& expr, POINT& pt) {   // client px of an element's centre
+      std::wstring r = js(L"(()=>{const e=" + expr + L";if(!e)return '';const b=e.getBoundingClientRect();return Math.round(b.left+b.width/2)+','+Math.round(b.top+b.height/2)})()");
+      int x = 0, y = 0; if (swscanf_s(r.c_str(), L"\"%d,%d\"", &x, &y) != 2) return false;
+      pt = {(LONG)std::lround(x * dw1->w->scale()), (LONG)std::lround(y * dw1->w->scale())}; return true;
+    };
+    auto post = [&](UINT m, WPARAM w, POINT pt) { PostMessageW(dw1->w->hwnd(), m, w, MAKELPARAM(pt.x, pt.y)); PumpFor(120); ctl.tick(); };
+    core.cfg.set("dockFromTaskbar", true); os.aumids.clear(); auto winsWere = os.wins;
+    os.wins = {{301, "C:\\Apps\\menu.exe", false, "m"}}; ctl.pollRunning(true); PumpFor(900); ctl.tick();
+    POINT icon{}, item{};
+    bool found = point(L"document.querySelector('.it[data-exe$=\"menu.exe\"]')", icon);
+    if (found) { post(WM_MOUSEMOVE, 0, icon); post(WM_RBUTTONDOWN, MK_RBUTTON, icon); post(WM_RBUTTONUP, 0, icon); PumpFor(500); ctl.tick(); }
+    bool item_ok = point(L"[...document.querySelectorAll('#cm.show .m')].find(e=>e.textContent==='\u4fdd\u7559\u5728 Dock')", item);
+    bool hit = false; if (item_ok) for (auto& r : dw1->hit) { double x = item.x / dw1->w->scale(), y = item.y / dw1->w->scale(); if (x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3]) hit = true; }
+    if (item_ok) { post(WM_MOUSEMOVE, 0, item); post(WM_LBUTTONDOWN, MK_LBUTTON, item); post(WM_LBUTTONUP, 0, item); PumpFor(900); ctl.tick(); PumpFor(400); }
+    ctl.syncTaskbarPins(); ctl.tick(); PumpFor(600);
+    std::wstring shown = js(L"(()=>{const e=[...document.querySelectorAll('.it:not(.leaving)')].find(e=>(e.dataset.target||'').endsWith('menu.exe'));return e?e.dataset.target:''})()");
+    Ck("page: right-click menu entry is inside the hit area and clicking it puts a pinned icon in the Dock",
+       found && item_ok && hit && shown.find(L"menu.exe") != std::wstring::npos,
+       "icon=" + std::to_string(found) + " menu=" + std::to_string(item_ok) + " hit=" + std::to_string(hit) + " shown=" + U8(shown));
+    os.wins = winsWere; ctl.pollRunning(true); PumpFor(300);
+  }
 
   // 5. Preview card + flags.pv + Aero peek dwell (250 ms) & 3-miss end
   BridgeReceive(*dw1->w, "pv:state\n0\n[true]");

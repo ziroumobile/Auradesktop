@@ -2,6 +2,7 @@
 // desktop backend (cursor, window list, foreground, taskbar) and a fake two-display layout. The real cursor is never moved,
 // the real taskbar / appbar never touched. Output: a table on stdout and D:\deskglass-native\.verify\step1\results.json.
 //   selftest_step1.exe                       run everything
+//   The pages come from <exe folder>\ui; an exe built somewhere else needs DGN_UI_DIR=<repo>\ui.
 //   selftest_step1.exe --single-probe <mutex> [signal]     child mode for the single-instance check
 //   selftest_step1.exe --tb-watchdog ...     child mode for the watchdog check (same as Auradesktop.exe)
 #include "app.h"
@@ -191,6 +192,14 @@ static void StageLogic() {
   auto fs1 = DecideFullscreen(in); Ck("logic: borderless fullscreen window covers display 1", fs1 && *fs1 == 1001);
   in.fgRect = Rect{1920, 0, 1600, 900}; in.busy = true; auto fs2 = DecideFullscreen(in); Ck("logic: fullscreen on display 2 (nearest display)", fs2 && *fs2 == 1002);
   in.fgMaximized = true; in.fgRect = Rect{0, 0, 1920, 1040}; in.haveFg = false; Ck("logic: a merely maximised window is not fullscreen", !DecideFullscreen(in));
+  {
+    FullscreenInput m = in; m.haveFg = true; m.fgExe = L"C:\\g\\game.exe"; m.fgMaximized = true; m.fgRect = Rect{0, 0, 1920, 1080};
+    m.busy = false; Ck("logic: framed maximised window covering the display (taskbar hidden) is not fullscreen", !DecideFullscreen(m));
+    m.busy = true; Ck("logic: same while the shell reports busy", !DecideFullscreen(m));
+    m.fgFrameless = true; auto f1 = DecideFullscreen(m); Ck("logic: frameless maximised window covering the display is fullscreen (busy)", f1 && *f1 == 1001);
+    m.busy = false; auto f2 = DecideFullscreen(m); Ck("logic: frameless maximised window covering the display is fullscreen", f2 && *f2 == 1001);
+    m.fgRect = Rect{0, 0, 1920, 1040}; Ck("logic: frameless maximised window leaving the taskbar area is not fullscreen", !DecideFullscreen(m));
+  }
   in.fgMaximized = false; in.haveFg = true; in.fgExe = L"C:\\Windows\\explorer.exe"; in.busy = false; in.fgRect = Rect{0, 0, 1920, 1080}; Ck("logic: explorer.exe full-size window ignored", !DecideFullscreen(in));
   CrashPolicy cp; auto a1 = cp.onFailure(1000); cp.rebuilding = false; auto a2 = cp.onFailure(20000); CrashPolicy cp2; cp2.onFailure(0); cp2.rebuilding = false; auto a3 = cp2.onFailure(61000);
   Ck("logic: crash policy (rebuild once, give up on a 2nd crash within 60 s, rebuild again after)", a1 == CrashPolicy::Rebuild && a2 == CrashPolicy::GiveUp && a3 == CrashPolicy::Rebuild);
@@ -200,8 +209,16 @@ static void StageLogic() {
      dr.w == 1920 && dr.h == 425 && dr.y == 1040 - 425 && br.w == 1920 && br.h == 50 && ir.w == 575 && ir.h == 240 && Near(ir.x, (1920 - 575) / 2, 1) && ir.y == 40, "dock " + RectS(dr) + " bar " + RectS(br) + " island " + RectS(ir));
 }
 
+// another process (the user's running app) owning a message window: it must never be signalled by the test
+static bool ForeignMsgWindow() {
+  for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"DGNativeMsg", nullptr)) != nullptr;) { DWORD pid; GetWindowThreadProcessId(h, &pid); if (pid != GetCurrentProcessId()) return true; }
+  return false;
+}
+
 // ------------------------------------------------------------------ main run
 static int RunAll() {
+  // without the pages every bridge / click-through / capture check fails one by one: stop with the reason instead
+  if (!fs::exists(fs::path(ResolveUiDir()) / L"selftest.html")) { printf("selftest.html not found in %s (set DGN_UI_DIR=<repo>\\ui)\n", U8(ResolveUiDir()).c_str()); return 2; }
   std::wstring base = L"D:\\deskglass-native"; g_profile = base + L"\\.test-profile\\step1"; g_verify = base + L"\\.verify\\step1";
   { wchar_t e[MAX_PATH]; DWORD n = GetEnvironmentVariableW(L"DGN_DATA_DIR", e, MAX_PATH); if (n && n < MAX_PATH) g_profile = std::wstring(e, n); else SetEnvironmentVariableW(L"DGN_DATA_DIR", g_profile.c_str()); }
   std::error_code ec; fs::create_directories(g_verify, ec); fs::create_directories(g_profile, ec);
@@ -261,7 +278,7 @@ static int RunAll() {
   WindowOpts to; Window* tw = wm.create("selftest", 1001, Rect{500, 300, 400, 300}, "selftest.html", to);
   Ck("wm: create returns a window; alive, not yet visible, registered", tw && tw->alive() && !IsWindowVisible(tw->hwnd()) && wm.get("selftest") == tw && wm.all("selftest").size() == 1 && tw->kind() == "selftest" && tw->displayId() == 1001);
   bool rep = tw && WaitRep("ready", 20000);
-  Ck("wm: page loads over https://dg.local (virtual host) and runs the dg shim", rep && tw->ready());
+  Ck("wm: page loads over https://dg.local (virtual host) and runs the dg shim", rep && tw->ready() && tw->p->navOk);
   if (tw) {
     Ck("composition: window is a layered, no-redirection-bitmap host with a composition controller", tw->p->cc && tw->p->target && (Ex(tw->hwnd()) & WS_EX_LAYERED) && (Ex(tw->hwnd()) & WS_EX_NOREDIRECTIONBITMAP));
     tw->show(true); bool s1 = IsWindowVisible(tw->hwnd()) && tw->visible(); tw->hide(); bool h = !IsWindowVisible(tw->hwnd()) && !tw->visible(); tw->show(true);
@@ -347,7 +364,6 @@ static int RunAll() {
     Ck("shell: hideFromCapture excludes every visible window from screen capture", visCount >= 6 && ex == visCount, std::to_string(ex) + "/" + std::to_string(visCount));
     cfg.set("hideFromCapture", false); int ex2 = 0; for (Window* w : wm.allWindows()) if (g_fake->captureAffinity(w->hwnd()) == 0x11) ex2++;
     Ck("shell: hideFromCapture off clears the exclusion", ex2 == 0);
-    cfg.set("taskbar", "blur"); Ck("shell: taskbar mode change reaches the hook point (note)", sh.note.count("taskbarMode") && sh.note["taskbarMode"] == "blur"); cfg.set("taskbar", "off");
   }
 
   // ---- fullscreen / maximised decisions through the whole shell
@@ -389,14 +405,13 @@ static int RunAll() {
     TrayAdd(sh); NOTIFYICONIDENTIFIER id{sizeof id}; id.hWnd = MsgHwnd(); id.uID = 1; RECT rc{}; HRESULT hr = Shell_NotifyIconGetRect(&id, &rc);
     Ck("tray: icon added to the notification area", SUCCEEDED(hr), "hr=" + Hex((unsigned)hr));
     auto model = sh.trayModel(); HMENU m = BuildTrayMenu(model);
-    Ck("tray: menu model (settings, 3 toggles, taskbar sub-menu, autostart, hide taskbar, quit) -> native menu", model.size() == 11 && (int)GetMenuItemCount(m) == 11 && model.front().id == "settings" && model.back().id == "quit" && model[6].sub.size() == 5, "items=" + std::to_string(model.size()));
+    Ck("tray: menu model (settings, 3 toggles, autostart, hide taskbar, quit) -> native menu", model.size() == 10 && (int)GetMenuItemCount(m) == 10 && model.front().id == "settings" && model.back().id == "quit" && std::all_of(model.begin(), model.end(), [](const TrayItem& t) { return t.sub.empty(); }), "items=" + std::to_string(model.size()));
     UINT first = GetMenuItemID(m, 0); Ck("tray: menu id -> command mapping", TrayCommandFor(first) == "settings"); DestroyMenu(m);
     sh.note.erase("settings"); SendMessageW(MsgHwnd(), WM_APP + 1, 1, WM_LBUTTONUP);
     Ck("tray: left click requests the settings window (hook point)", sh.note.count("settings") > 0);
     cfg.set("showWidgets", true);                                  // the toggle starts from "on" (the default is off)
     sh.onTrayCommand("toggle:showWidgets"); bool a = !cfg.getBool("showWidgets") && !Visible(sh.widgets()); sh.onTrayCommand("toggle:showWidgets"); bool b = cfg.getBool("showWidgets") && Visible(sh.widgets());
     Ck("tray: toggle command flips the config and the window", a && b);
-    sh.onTrayCommand("taskbar:acrylic"); Ck("tray: taskbar radio command", cfg.getStr("taskbar") == "acrylic"); sh.onTrayCommand("taskbar:off");
     TrayRemove(); HRESULT hr2 = Shell_NotifyIconGetRect(&id, &rc); Ck("tray: icon removed", FAILED(hr2));
   }
 
@@ -406,8 +421,12 @@ static int RunAll() {
     bool first = AcquireSingleInstance(name, &h1), second = AcquireSingleInstance(name, &h2);
     Ck("single-instance: first start owns the mutex, a second one is refused", first && !second);
     int code = RunChild(L"--single-probe " + name, 10000); Ck("single-instance: a second process is refused (exit 3)", code == 3, "exit=" + std::to_string(code));
-    sh.note.erase("settings"); int code2 = RunChild(L"--single-probe " + name + L" signal", 10000); bool sig = PumpUntil([&] { return sh.note.count("settings") > 0; }, 3000);
-    Ck("single-instance: the refused process asks the running one to open settings (WM_APP+2)", code2 == 3 && sig, "exit=" + std::to_string(code2));
+    // SignalFirstInstance posts to every DGNativeMsg window: with the real app running that would open its settings window
+    if (ForeignMsgWindow()) Ck("single-instance: the refused process asks the running one to open settings (WM_APP+2)", true, "another instance is running: skipped");
+    else {
+      sh.note.erase("settings"); int code2 = RunChild(L"--single-probe " + name + L" signal", 10000); bool sig = PumpUntil([&] { return sh.note.count("settings") > 0; }, 3000);
+      Ck("single-instance: the refused process asks the running one to open settings (WM_APP+2)", code2 == 3 && sig, "exit=" + std::to_string(code2));
+    }
     CloseHandle(h1); int code3 = RunChild(L"--single-probe " + name, 10000); Ck("single-instance: mutex free again once the owner is gone (exit 0)", code3 == 0, "exit=" + std::to_string(code3));
   }
 

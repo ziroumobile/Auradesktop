@@ -1,9 +1,11 @@
 #include <cstring>
 #include "dock_controller.h"
+#include "../menubar/mbctl.h"
 #include "../../core/registry.h"
 #include "../../core/internal.h"
 #include <algorithm>
 #include <cmath>
+#include <regex>
 #include <mutex>
 namespace dgn::dock {
 using std::string; using std::shared_ptr;
@@ -15,6 +17,10 @@ static Json Get(const Json& o, const char* k) { return o.is_object() && o.contai
 static bool EndsWithI(const string& s, const char* suf) { size_t n = strlen(suf); return s.size() >= n && LowerAscii(s.substr(s.size() - n)) == suf; }
 static string Trim(string s) { size_t a = s.find_first_not_of(" \t\r\n"); if (a == string::npos) return ""; size_t b = s.find_last_not_of(" \t\r\n"); return s.substr(a, b - a + 1); }
 static int Lround(double v) { return (int)std::lround(v); }
+static Json WithoutTarget(const Json& list, const string& lower);
+static std::vector<string> Targets(const Json& list);
+static string IdentityDir(const string& id);
+static string TwinName(const string& t);
 
 DockController::DockController(App& app, DockOs& os, std::function<int64_t()> nowMs) : app_(app), os_(os), nowMs_(std::move(nowMs)) {}
 DockController::~DockController() {}
@@ -66,6 +72,7 @@ void DockController::makeDock(const Display& d) {
   Window* w = app_.wm.create("dock", d.id, dockRect(d), "dock.html");
   if (!w) return;
   auto dw = std::make_shared<DockWin>(); dw->w = w; dw->display = d.id; docks.push_back(dw);
+  os_.acceptDrops(w->hwnd(), [this](std::vector<DropItem> items) { for (auto& i : items) pinItem(i.name, i.target); });
   w->setIgnoreMouse(true);
   if (!cfgFalse("showDock") && !fsDisplays.count(d.id)) { w->show(true); dw->visible = true; }
   Display dd = d; std::weak_ptr<DockWin> wk = dw;
@@ -77,7 +84,7 @@ void DockController::dropDock(const shared_ptr<DockWin>& dw) {
   dw->bk.clear();
   if (pvCards && pvCards->dw == dw) pvCards.reset();
   if (peekSender_ == dw) peekSender_.reset();
-  if (dw->w && dw->w->alive()) app_.wm.destroy(dw->w);
+  if (dw->w && dw->w->alive()) { os_.stopDrops(dw->w->hwnd()); app_.wm.destroy(dw->w); }
   docks.erase(std::remove(docks.begin(), docks.end(), dw), docks.end());
 }
 void DockController::layout() {
@@ -104,7 +111,7 @@ void DockController::setOneDock(DockWin& dw, bool on) {
   dw.shownState = on; cancel(dw.hideTimer);
   if (on) { dw.w->show(true); dw.visible = true; dw.w->send("overlay", "in"); }
   else {
-    Log::d("dock hidden: fullscreen on display %lld", fsDisplays.empty() ? 0LL : (long long)*fsDisplays.begin());
+    Log::d("dock hidden: fullscreen / maximised on display %lld", fsDisplays.empty() ? 0LL : (long long)*fsDisplays.begin());
     dw.w->send("overlay", "out");
     std::weak_ptr<DockWin> wk; for (auto& d : docks) if (d.get() == &dw) wk = d;
     dw.hideTimer = after(450, [wk] { auto s = wk.lock(); if (s && !s->dead && !(s->shownState && *s->shownState)) { s->w->hide(); s->visible = false; } });
@@ -138,8 +145,17 @@ void DockController::checkFullscreen() {
   if (ShotToolActive(app_)) return;                              // screenshot overlay active: never fight its z-order or show/hide Dock
   for (auto& d : docks) if (d->pv) return;                       // the preview card is open: everything stays until it is used or left
   POINT p = os_.cursor();
-  std::set<int64_t> now_;
-  for (auto& d : docks) if (!d->dead && app_.plat.fullscreenOn(d->display)) now_.insert(d->display);
+  std::set<int64_t> now_;                                        // displays whose Dock steps aside: fullscreen, or (dockShowMax off) a maximised window
+  Json sf = app_.cfg.get("dockShowFs");
+  bool showFs = sf.is_boolean() && sf.get<bool>(), hideMax = cfgFalse("dockShowMax");
+  std::vector<Platform::ZWin> zl; if (hideMax) zl = app_.plat.zWindows();
+  for (auto& d : docks) {
+    if (d->dead) continue;
+    bool away = !showFs && app_.plat.fullscreenOn(d->display);
+    Display disp;
+    if (!away && hideMax && displayOf(d->display, disp) && disp.mon) away = s3::RawMaxOnMonitor(zl, disp.mon, s3::SettingsWin{});
+    if (away) now_.insert(d->display);
+  }
   for (auto& d : docks) {
     if (d->dead) continue;
     bool isFs = now_.count(d->display) > 0;
@@ -167,7 +183,89 @@ void DockController::onCfg(const string& k, const Json& v) {
     bool ah = !(v.is_boolean() && !v.get<bool>());
     for (auto& d : docks) { d->peek.reset(); if (!ah && !d->dead) peekSet(*d, true); }
   }
+  else if (k == "dockShowFs" || k == "dockShowMax") checkFullscreen();
   else if (k == "dockFromTaskbar") syncTaskbarPins();
+  else if (k == "pinned") onPinnedChanged(v);
+}
+static std::vector<string> Targets(const Json& list) {
+  std::vector<string> out; if (list.is_array()) for (auto& p : list) out.push_back(Str(Get(p, "target")));
+  return out;
+}
+void DockController::onPinnedChanged(const Json& v) {
+  std::vector<string> was = std::move(lastPinned_), is = Targets(v);
+  lastPinned_ = is;
+  if (syncing_ || was.empty()) return;
+  std::vector<string> gone;
+  for (auto& t : was) if (std::find(is.begin(), is.end(), t) == is.end()) gone.push_back(t);
+  if (gone.empty()) {   // same programs in a new order: from now on the Dock's own order wins over the taskbar's
+    if (is.size() == was.size() && is != was) app_.cfg.set("dockOrdered", true);
+    return;
+  }
+  if (gone.size() != 1 || is.size() + 1 != was.size()) return;   // a whole list being replaced is not "the user removed this"
+  Json added = app_.cfg.get("dockAdded");
+  if (added.is_array()) { Json a = WithoutProgram(added, gone[0]); if (a != added) app_.cfg.set("dockAdded", a); }
+  rememberRemoved(gone[0]);
+}
+Json DockController::WithoutProgram(const Json& list, const string& target) {
+  Json out = Json::array(); if (!list.is_array()) return out;
+  for (auto& p : list) if (!sameProgram(p.is_string() ? p.get<string>() : Str(Get(p, "target")), target)) out.push_back(p);
+  return out;
+}
+// Windows still lists it (we never delete taskbar files): record the removal so the sync does not bring it back
+void DockController::rememberRemoved(const string& target) {
+  std::vector<string> listed;
+  for (auto& s : storeAumids_) if (sameProgram(s.target, target)) listed.push_back(s.target);
+  if (auto base = readTaskbarPins()) for (auto& e : *base) if (sameProgram(e.second, target)) listed.push_back(e.second);
+  if (listed.empty()) return;
+  Json r = app_.cfg.get("dockRemoved"); if (!r.is_array()) r = Json::array();
+  Json before = r;
+  for (auto& t : listed) { r = WithoutTarget(r, LowerAscii(t)); r.push_back(LowerAscii(t)); }
+  if (r != before) app_.cfg.set("dockRemoved", r);
+}
+
+// ---------------------------------------------------------------- which program a pin is
+// Arguments that only say where the start came from do not make a different program; --app-id and friends do.
+static string IdentityArgs(const string& a) {
+  static const std::regex origin("--source-shortcut-location=\\S*|--from-startmenu|--processstart\\s+(\"[^\"]*\"|\\S+)");
+  return Trim(std::regex_replace(LowerAscii(a), origin, ""));
+}
+std::string DockController::identity(const string& t) {
+  auto it = idCache_.find(t); if (it != idCache_.end()) return it->second;
+  string lt = LowerAscii(t), id;
+  if (lt.rfind("shell:appsfolder\\", 0) == 0) id = "app:" + lt.substr(17);
+  else if (EndsWithI(t, ".lnk")) {
+    ShortcutInfo l = os_.readShortcut(t);
+    if (!l.ok) return "file:" + lt;   // not cached: it may be readable next time
+    string aumid = LowerAscii(l.aumid);
+    if (!l.target.empty()) id = "exe:" + LowerAscii(l.target) + "|" + IdentityArgs(l.args);
+    else if (aumid.find('!') != string::npos) id = "app:" + aumid;
+    else if (aumid.find("windows.explorer") != string::npos) id = "exe:" + LowerAscii(os_.sysRoot()) + "\\explorer.exe|";
+    else id = "file:" + lt;
+  } else id = "exe:" + lt + "|";
+  return idCache_.emplace(t, id).first->second;
+}
+// the folder of an "exe:" identity, with its trailing backslash
+static string IdentityDir(const string& id) {
+  if (id.rfind("exe:", 0) != 0) return {};
+  string p = id.substr(4, id.find('|') - 4); size_t s = p.find_last_of('\\');
+  return s == string::npos ? string() : p.substr(0, s + 1);
+}
+static string TwinName(const string& t) {   // "name (2).lnk" -> "name"
+  static const std::regex copy(" \\(\\d+\\)$");
+  if (!EndsWithI(t, ".lnk")) return {};
+  string b = LowerAscii(BaseName(t)); b.resize(b.size() - 4);
+  return std::regex_replace(b, copy, "");
+}
+bool DockController::sameProgram(const string& a, const string& b) {
+  if (LowerAscii(a) == LowerAscii(b)) return true;
+  if (a.empty() || b.empty()) return false;
+  string x = identity(a), y = identity(b);
+  auto canon = [this](const string& id) { auto i = alias_.find(id); return i == alias_.end() ? id : i->second; };
+  if (canon(x) == canon(y)) return true;
+  // a launcher that updates itself leaves "Game.lnk" -> Game\1.2\game.exe next to "Game (2).lnk" -> Game\Launcher.exe
+  string n = TwinName(a), dx = IdentityDir(x), dy = IdentityDir(y);
+  if (n.empty() || n != TwinName(b) || std::count(dx.begin(), dx.end(), '\\') < 2 || std::count(dy.begin(), dy.end(), '\\') < 2) return false;
+  return dx.rfind(dy, 0) == 0 || dy.rfind(dx, 0) == 0;
 }
 
 // ---------------------------------------------------------------- running apps
@@ -415,8 +513,8 @@ void DockController::refreshStorePins(std::function<void()> done) {
     storeBusy_ = false; done();
   });
 }
-std::vector<std::pair<string, string>> DockController::readTaskbarPins() {   // (name, target); empty = keep what we have
-  auto files = os_.taskbarPinFiles(); if (!files) return {};
+std::optional<std::vector<std::pair<string, string>>> DockController::readTaskbarPins() {   // (name, target)
+  auto files = os_.taskbarPinFiles(); if (!files) return std::nullopt;
   std::map<string, int> known; Json pinned = app_.cfg.get("pinned");
   if (pinned.is_array()) { int i = 0; for (auto& p : pinned) known[LowerAscii(Str(Get(p, "target")))] = i++; }
   std::vector<std::pair<string, string>> list;
@@ -437,13 +535,106 @@ void DockController::syncTaskbarPins(std::function<void()> done) {
   pinsBusy_ = true;
   refreshStorePins([this, done] {
     pinsBusy_ = false;
-    auto list = readTaskbarPins();
-    if (!list.empty()) {
-      Json arr = Json::array(); for (auto& e : list) arr.push_back({{"name", e.first}, {"target", e.second}});
-      if (arr != app_.cfg.get("pinned")) app_.cfg.set("pinned", arr);
+    auto base = readTaskbarPins();
+    if (base) {   // the taskbar's list, minus what was removed in the Dock, plus what was added in the Dock
+      Json removed = app_.cfg.get("dockRemoved"), added = app_.cfg.get("dockAdded"), cur = app_.cfg.get("pinned");
+      // a shortcut the user unpinned in Windows is forgotten, so pinning it there again shows it again
+      if (removed.is_array() && !base->empty()) {
+        Json keep = Json::array();
+        for (auto& r : removed) {
+          string t = Str(r);
+          if (!EndsWithI(t, ".lnk") || std::any_of(base->begin(), base->end(), [&](auto& e) { return LowerAscii(e.second) == t; })) keep.push_back(r);
+        }
+        if (keep != removed) { app_.cfg.set("dockRemoved", keep); removed = keep; }
+      }
+      Json arr = Json::array();
+      auto push = [&](const string& name, const string& target) {
+        if (target.empty()) return;
+        if (removed.is_array()) for (auto& r : removed) if (sameProgram(Str(r), target)) return;
+        for (auto& p : arr) {
+          string have = Str(p["target"]);
+          if (!sameProgram(have, target)) continue;
+          // remember that both start the same program, so the dropped one's exe also counts as this pin
+          string group = identity(have), other = identity(target);
+          if (auto g = alias_.find(group); g != alias_.end()) group = g->second;
+          if (other != group) alias_[other] = group;
+          string dn = IdentityDir(identity(target)), dh = IdentityDir(identity(have));   // of two copies keep the one outside the version folder
+          if (!dn.empty() && dn.size() < dh.size() && !TwinName(target).empty()) p = {{"name", name}, {"target", target}};
+          return;
+        }
+        arr.push_back({{"name", name}, {"target", target}});
+      };
+      for (auto& e : *base) push(e.first, e.second);
+      if (added.is_array()) for (auto& a : added) push(Str(Get(a, "name")), Str(Get(a, "target")));
+      Json ordered = app_.cfg.get("dockOrdered");
+      if (ordered.is_boolean() && ordered.get<bool>() && cur.is_array()) {   // the user's order stays; new pins go after it
+        std::vector<std::pair<size_t, Json>> v;
+        for (auto& p : arr) {
+          size_t i = 0; while (i < cur.size() && !sameProgram(Str(Get(cur[i], "target")), Str(p["target"]))) i++;
+          v.push_back({i, p});
+        }
+        std::stable_sort(v.begin(), v.end(), [](auto& a, auto& b) { return a.first < b.first; });
+        arr = Json::array(); for (auto& e : v) arr.push_back(e.second);
+      }
+      if ((!arr.empty() || !base->empty()) && arr != cur) { syncing_ = true; app_.cfg.set("pinned", arr); syncing_ = false; }
+      ensureStoreInfo();
     }
     if (done) done();
   });
+}
+
+// ---------------------------------------------------------------- pins made in the Dock
+static Json WithoutTarget(const Json& list, const string& lower) {   // dockAdded / pinned entries, or dockRemoved strings
+  Json out = Json::array(); if (!list.is_array()) return out;
+  for (auto& p : list) if (LowerAscii(p.is_string() ? p.get<string>() : Str(Get(p, "target"))) != lower) out.push_back(p);
+  return out;
+}
+bool DockController::isPinned(const string& target) {
+  Json cur = app_.cfg.get("pinned");
+  if (cur.is_array()) for (auto& p : cur) if (sameProgram(Str(Get(p, "target")), target)) return true;
+  return false;
+}
+// Store apps need their logo and running exe (the taskbar blob only covers the ones pinned in Windows)
+void DockController::ensureStoreInfo() {
+  std::vector<string> ids; Json cur = app_.cfg.get("pinned");
+  if (cur.is_array()) for (auto& p : cur) {
+    string t = Str(Get(p, "target"));
+    if (t.rfind("shell:AppsFolder\\", 0) != 0 || t.find('!') == string::npos) continue;
+    auto si = storeInfo_.find(t); if (si != storeInfo_.end() && !si->second.icon.empty()) continue;
+    if (storeAsked_.insert(t).second) ids.push_back(t.substr(17));
+  }
+  if (ids.empty()) return;
+  os_.queryStoreApps(ids, [this](std::vector<StoreApp> list) {
+    for (auto& s : list) storeInfo_["shell:AppsFolder\\" + s.id] = {s.name.empty() ? s.id : s.name, s.icon, LowerAscii(s.exe)};
+    pollRunning(true);
+  });
+}
+void DockController::pinItem(string name, string target, const string& exe) {
+  if (target.empty()) return;
+  if (EndsWithI(target, ".lnk")) {   // a Store app's shortcut has no target path: pin the app itself
+    ShortcutInfo l = os_.readShortcut(target);
+    if (l.ok && l.target.empty() && l.aumid.find('!') != string::npos) target = "shell:AppsFolder\\" + l.aumid;
+  }
+  string lt = LowerAscii(target);
+  Json removed = app_.cfg.get("dockRemoved");
+  if (removed.is_array()) { Json r = WithoutProgram(removed, target); if (r != removed) app_.cfg.set("dockRemoved", r); }
+  if (!exe.empty() && !storeInfo_.count(target)) storeInfo_[target] = {name, "", LowerAscii(exe)};
+  if (!isPinned(target)) {
+    Json item = {{"name", name}, {"target", target}};
+    Json added = WithoutTarget(app_.cfg.get("dockAdded"), lt); added.push_back(item); app_.cfg.set("dockAdded", added);
+    Json cur = app_.cfg.get("pinned"); if (!cur.is_array()) cur = Json::array();
+    cur.push_back(item); app_.cfg.set("pinned", cur);
+  }
+  ensureStoreInfo();
+  pollRunning(false);
+}
+void DockController::unpinItem(const string& target) {
+  if (target.empty()) return;
+  Json added = app_.cfg.get("dockAdded");
+  if (added.is_array()) app_.cfg.set("dockAdded", WithoutProgram(added, target));
+  syncing_ = true; app_.cfg.set("pinned", WithoutProgram(app_.cfg.get("pinned"), target)); syncing_ = false;
+  rememberRemoved(target);   // "Remove from Dock" only: the taskbar's own shortcut stays where it is
+  pollRunning(false);
 }
 
 void DockController::launchTarget(const string& t) { if (!t.empty()) os_.launch(t); }
@@ -487,27 +678,19 @@ void DockController::dockMenu(DockWin* from, const Json& info, const Json& pos) 
     auto hw = [this, key] { auto i = hwndByKey.find(key); return i == hwndByKey.end() ? std::vector<int64_t>{} : i->second; };
     t.push_back({name, false, false, false, nullptr}); t.push_back({"", true, true, false, nullptr});
     if (run) t.push_back({tx.switchTo, false, true, false, [this, hw] { os_.activate(hw(), false); }});
-    string launchT = !target.empty() ? target : exe;
+    string aumid;   // a running Store app is pinned (and opened) by its app id: its exe under WindowsApps cannot be started directly
+    if (target.empty()) for (int64_t h : hw()) { aumid = os_.aumidOfWindow(h); if (aumid.find('!') != string::npos) break; aumid.clear(); }
+    string launchT = !target.empty() ? target : !aumid.empty() ? "shell:AppsFolder\\" + aumid : exe;
     t.push_back({run ? tx.openNew : tx.open, false, true, false, [this, launchT] { launchTarget(launchT); }});
     if (run) {
       t.push_back({tx.forceQuit, false, true, false, [this, hw] { os_.forceClose(hw()); after(300, [this] { pollRunning(true); }); }});
       t.push_back({hw().size() > 1 ? string(tx.closeAll) + " (" + std::to_string(hw().size()) + ")" : tx.closeWin, false, true, false, [this, hw] { os_.closeWindows(hw()); after(500, [this] { pollRunning(true); }); }});
     }
     t.push_back({"", true, true, false, nullptr});
-    // Taskbar Pin / Unpin (only taskbar pinning is supported; Dock stays synced with taskbar)
+    // Keep in Dock / Remove from Dock: only the Dock changes (Windows has no API to pin to its taskbar)
     if (!launchT.empty()) {
-      bool tbPinned = os_.isPinnedToTaskbar(launchT);
-      if (tbPinned) {
-        t.push_back({tx.unpinTb, false, true, true, [this, launchT] {
-          os_.unpinFromTaskbar(launchT);
-          after(120, [this] { syncTaskbarPins(); });
-        }});
-      } else {
-        t.push_back({tx.pinTb, false, true, false, [this, launchT, name] {
-          os_.pinToTaskbar(launchT, name);
-          after(120, [this] { syncTaskbarPins(); });
-        }});
-      }
+      if (isPinned(launchT)) t.push_back({tx.unpinDock, false, true, true, [this, launchT] { unpinItem(launchT); }});
+      else { string x = aumid.empty() ? string() : exe; t.push_back({tx.pinDock, false, true, false, [this, launchT, name, x] { pinItem(name, launchT, x); }}); }
     }
   }
   menuClicks_.clear(); Json items = Json::array();
@@ -724,7 +907,14 @@ void DockController::start() {
   app_.wm.onDisplaysChanged([this] { relayoutSoon(); });
   layout();
   pollRunning(false); every(600, [this] { pollRunning(false); });
-  syncTaskbarPins(); every(5000, [this] { syncTaskbarPins(); });
+  // older builds switched the taskbar sync off on any drag, so new Windows pins stopped showing: switch it back once, keeping the order
+  Json migrated = app_.cfg.get("dockSyncMigrated");
+  lastPinned_ = Targets(app_.cfg.get("pinned"));
+  if (!(migrated.is_boolean() && migrated.get<bool>())) {
+    if (cfgFalse("dockFromTaskbar")) { app_.cfg.set("dockOrdered", true); app_.cfg.set("dockFromTaskbar", true); }
+    app_.cfg.set("dockSyncMigrated", true);
+  }
+  syncTaskbarPins(); ensureStoreInfo(); every(5000, [this] { syncTaskbarPins(); });
   every(700, [this] { checkFullscreen(); });
   every(1000, [this] { reconcileGlass(); });
   every(100, [this] { os_.noteForeground(); });
@@ -779,17 +969,8 @@ void DockController::registerHandlers() {
   b.on("icon", [this](Window&, const Json& a, Reply r) { r(iconOf(Str(Arg(a, 0)))); });
   b.onSend("launch", [this](Window&, const Json& a) { launchTarget(Str(Arg(a, 0))); });
   b.onSend("activate", [this](Window&, const Json& a) { auto i = hwndByKey.find(Str(Arg(a, 0))); os_.activate(i == hwndByKey.end() ? std::vector<int64_t>{} : i->second, true); });
-  b.on("pin", [this](Window&, const Json& a, Reply r) {
-    Json item = Arg(a, 0), cur = app_.cfg.get("pinned"); if (!cur.is_array()) cur = Json::array();
-    bool has = false; for (auto& p : cur) if (item.is_object() && Get(p, "target") == Get(item, "target")) has = true;
-    if (!has && item.is_object()) { cur.push_back(item); app_.cfg.set("pinned", cur); }
-    r(true);
-  });
-  b.on("unpin", [this](Window&, const Json& a, Reply r) {
-    string t = Str(Arg(a, 0)); Json out = Json::array(); Json cur = app_.cfg.get("pinned");
-    if (cur.is_array()) for (auto& p : cur) if (Str(Get(p, "target")) != t) out.push_back(p);
-    app_.cfg.set("pinned", out); r(true);
-  });
+  b.on("pin", [this](Window&, const Json& a, Reply r) { Json item = Arg(a, 0); pinItem(Str(Get(item, "name")), Str(Get(item, "target"))); r(true); });
+  b.on("unpin", [this](Window&, const Json& a, Reply r) { unpinItem(Str(Arg(a, 0))); r(true); });
   b.onSend("dock:extra", [this](Window&, const Json& a) { string k = Str(Arg(a, 0)); if (k == "dl") os_.openDownloads(); else if (k == "trash") os_.openRecycleBin(); });
   b.onSend("dock:menu", [this](Window& w, const Json& a) { dockMenu(find(&w).get(), Arg(a, 0), Arg(a, 1)); });
   b.onSend("dock:menu:do", [this](Window&, const Json& a) {

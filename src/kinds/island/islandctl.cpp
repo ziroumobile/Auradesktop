@@ -9,7 +9,8 @@ static bool cfgBool(IEnv& e, const char* k, bool def) { Json v = e.cfg(k); retur
 
 Rect IslandController::rectFor(const Display& d) const {
   int w = PxOf(ISLAND_W, d.scale), h = PxOf(ISLAND_H, d.scale);
-  int top = PxOf((cfgBool(env_, "showMenubar", true) ? MB_H : 0) + 4, d.scale);
+  // Notch mode: flush with the top edge of the screen (over the middle of the menu bar).
+  int top = cfgBool(env_, "islandNotch", false) ? 0 : PxOf((cfgBool(env_, "showMenubar", true) ? MB_H : 0) + 4, d.scale);
   return Rect{d.bounds.x + (d.bounds.w - w) / 2, d.bounds.y + top, w, h};
 }
 
@@ -91,7 +92,7 @@ void IslandController::checkVisible() {
 }
 
 void IslandController::onCfg(const std::string& key) {
-  if (key == "showIsland" || key == "islandShowFs" || key == "islandShowMax" || key == "islandHideMax" || key == "showMenubar" || key == "display" || key == "islandDisplay") { layout(); checkVisible(); }
+  if (key == "showIsland" || key == "islandShowFs" || key == "islandShowMax" || key == "islandHideMax" || key == "showMenubar" || key == "display" || key == "islandDisplay" || key == "islandNotch") { layout(); checkVisible(); }
 }
 
 void IslandController::onState(bool on) {
@@ -123,7 +124,7 @@ void IslandController::watchTick() {
     Rect b = w->boundsPx();
     double s = std::max(0.01, d.scale), x = (p.x - b.x) / s, y = (p.y - b.y) / s;
     auto rs = w->hitRectsDip();
-    if (rs.empty()) rs.push_back(Rect{(ISLAND_W - 420) / 2, 4, 420, 176});
+    if (rs.empty()) rs.push_back(Rect{(ISLAND_W - 420) / 2, cfgBool(env_, "islandNotch", false) ? 0 : 4, 420, 176});
     bool inside = false; for (auto& r : rs) if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { inside = true; break; }
     if (!inside) w->send("island:close", nullptr);
   }

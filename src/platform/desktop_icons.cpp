@@ -1,4 +1,5 @@
 ﻿// Double-click empty desktop area to toggle desktop icon visibility (SHELLDLL_DefView -> SysListView32).
+#include <thread>
 #include "desktop_icons.h"
 #include "../core/internal.h"
 #include <commctrl.h>
@@ -226,18 +227,34 @@ LRESULT CALLBACK MouseProc(int code, WPARAM wp, LPARAM lp) {
 }
 }  // namespace
 
+namespace {
+std::thread g_hookThread;
+DWORD g_hookThreadId = 0;
+void HookLoop(HANDLE ready) {
+  MSG msg; PeekMessageW(&msg, nullptr, WM_USER, WM_USER, PM_NOREMOVE);   // make the queue before anyone posts WM_QUIT
+  g_hook = SetWindowsHookExW(WH_MOUSE_LL, MouseProc, GetModuleHandleW(nullptr), 0);
+  if (!g_hook) Log::d("desktop icon mouse hook install failed: %lu", GetLastError());
+  SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_HIGHEST);
+  SetEvent(ready);
+  while (GetMessageW(&msg, nullptr, 0, 0) > 0) DispatchMessageW(&msg);
+  if (g_hook) { UnhookWindowsHookEx(g_hook); g_hook = nullptr; }
+}
+}
+
 void SetDblClickHideIcons(bool on) {
   if (S().selftest) return;
   g_enabled = on;
   if (on) {
     EnsureMsgWindow();
-    if (!g_hook) {
-      g_hook = SetWindowsHookExW(WH_MOUSE_LL, MouseProc, GetModuleHandleW(nullptr), 0);
-      if (!g_hook) Log::d("desktop icon mouse hook install failed: %lu", GetLastError());
+    if (!g_hookThread.joinable()) {
+      HANDLE ready = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+      g_hookThread = std::thread(HookLoop, ready);
+      g_hookThreadId = GetThreadId(g_hookThread.native_handle());
+      WaitForSingleObject(ready, 2000); CloseHandle(ready);
     }
   } else {
     g_lastClickMs = 0;
-    if (g_hook) { UnhookWindowsHookEx(g_hook); g_hook = nullptr; }
+    if (g_hookThread.joinable()) { PostThreadMessageW(g_hookThreadId, WM_QUIT, 0, 0); g_hookThread.join(); }
   }
 }
 

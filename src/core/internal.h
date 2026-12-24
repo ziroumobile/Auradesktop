@@ -53,6 +53,7 @@ bool IsShotToolExe(const std::wstring& exe);
 struct FullscreenInput {
   bool busy = false;                 // shell says fullscreen app
   bool fgMaximized = false;
+  bool fgFrameless = false;           // no title bar and no sizing frame: a game window that reports 'maximised' is still fullscreen
   std::optional<Rect> fgRect;
   bool haveFg = false; std::wstring fgExe;     // foreground program (not ours)
   std::vector<Display> displays;
@@ -69,7 +70,7 @@ struct CrashPolicy {
 };
 
 // ---- platform backend: raw access to the desktop. Real = Win32; the self-test swaps in a fake.
-struct FgSnapshot { bool have = false; HWND h = nullptr; uint32_t pid = 0; std::wstring exe, title, cls; Rect rc; bool maximized = false; };
+struct FgSnapshot { bool have = false; HWND h = nullptr; uint32_t pid = 0; std::wstring exe, title, cls; Rect rc; bool maximized = false; bool frameless = false; };
 struct PlatformBackend {
   virtual ~PlatformBackend() = default;
   virtual std::vector<RawWin> rawWindows() = 0;

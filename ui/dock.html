@@ -365,22 +365,27 @@ function sync(el, d) {
   const tip = el.querySelector('.tip'); if (tip && d.label && tip.textContent !== d.label) tip.textContent = d.label;
 }
 
+// a program that updates into version folders still matches its pin by file name; common names only inside the pin's own folder
+function sameExeName(running, pin) {
+  const a = (running || '').toLowerCase(), b = (pin || '').toLowerCase(), name = b.split('\\').pop();
+  if (!name || a.split('\\').pop() !== name) return false;
+  return !/^(launcher.*|update|setup|app|start)\.exe$/.test(name) || a.startsWith(b.slice(0, -name.length));
+}
 async function desiredList() {
   const pinned = await dg.cfg.get('pinned') || [];
   const byExe = new Map(state.running.map((g) => [g.exe.toLowerCase(), g]));
-  const byName = new Map(state.running.map((g) => [g.exe.toLowerCase().split('\\').pop(), g]));
   const list = [];
   if (START_BTN) list.push({ id: 'x:start', type: 'extra', kind: 'start', name: '開始功能表', label: '開始功能表' });
   if (LP_ON) list.push({ id: 'lp', type: 'lp', name: '啟動台' });
   if (list.length) list.push({ id: 'sep1', type: 'sep' });
   for (const p of pinned) {
     const exe = state.pins[p.target];
-    const g = byExe.get(exe) || byName.get((exe || '').split('\\').pop());
+    const g = byExe.get(exe) || state.running.find((r) => sameExeName(r.exe, exe));
     list.push({ id: 'p:' + p.target, type: 'pin', target: p.target, name: p.name, label: p.name, key: g && g.key, n: g ? g.n : 0, running: !!g, open: !!(g && g.open), badge: g ? (g.badge || 0) : 0, icon: await iconFor(p.target) });
   }
   // programs that are open but not pinned: a separate group to the right of the pinned ones
-  const pinnedExe = new Set(pinned.map((p) => state.pins[p.target])), pinnedName = new Set([...pinnedExe].map((e) => (e || '').split('\\').pop()));
-  const extra = state.running.filter((g) => !pinnedExe.has(g.exe.toLowerCase()) && !pinnedName.has(g.exe.toLowerCase().split('\\').pop()));
+  const pinnedExe = new Set(pinned.map((p) => state.pins[p.target]));
+  const extra = state.running.filter((g) => !pinnedExe.has(g.exe.toLowerCase()) && ![...pinnedExe].some((e) => sameExeName(g.exe, e)));
   if (extra.length) {
     list.push({ id: 'sep2', type: 'sep' });
     for (const g of extra) list.push({ id: 'r:' + g.exe.toLowerCase(), type: 'app', exe: g.exe, name: g.name, label: g.name, key: g.key, n: g.n, running: true, open: !!g.open, badge: g.badge || 0, icon: await iconFor(g.exe) });
@@ -581,7 +586,7 @@ dock.addEventListener('contextmenu', (e) => {
 const cm = document.getElementById('cm');
 function cmClose() { if (cm.classList.contains('show')) { cm.classList.remove('show'); dg.pv.state(false); } }
 
-// Direct drag-to-reorder for pinned Dock icons (persists to cfg.pinned & disables taskbar auto-sync)
+// Direct drag-to-reorder for pinned Dock icons (persists to cfg.pinned; the taskbar sync keeps this order)
 dock.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || cm.classList.contains('show')) return;
   const it = nearestIcon(e);
@@ -660,7 +665,6 @@ dock.addEventListener('pointerdown', (e) => {
           const next = [...pinned];
           const [item] = next.splice(fi, 1);
           next.splice(ti, 0, item);
-          await dg.cfg.set('dockFromTaskbar', false);
           await dg.cfg.set('pinned', next);
         }
       }
@@ -715,8 +719,8 @@ addEventListener('drop', async (e) => {
 // slide in / out when the dock is shown or hidden (startup, fullscreen apps, toggles)
 let autoHide = true;
 function playIn() { dock.style.transition = 'none'; dock.classList.add('out'); void dock.offsetWidth; dock.style.transition = ''; requestAnimationFrame(() => dock.classList.remove('out')); }
-dg.onPeek((on) => { dock.classList.toggle('tucked', !on); });
-dg.onOverlay((mode) => { if (mode === 'in') playIn(); else dock.classList.add('out'); });
+dg.onPeek((on) => { dock.classList.toggle('tucked', !on); sendGR(); });
+dg.onOverlay((mode) => { if (mode === 'in') playIn(); else { dock.classList.add('out'); sendGR(); } });
 
 function hexRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
@@ -766,7 +770,7 @@ dg.onRunning((d) => { state = d; render(); });
 let lastGR = '', fastUntil = 0;
 function sendGR() {
   let dk = null, pc = null;
-  if (!dock.classList.contains('out')) {
+  if (!dock.classList.contains('out') && !dock.classList.contains('tucked')) {   // sliding away: drop the blur backer at once, it cannot keep up with the slide
     const r = dockBg.getBoundingClientRect();
     if (r.width > 4 && r.height > 4 && r.top < innerHeight - 2 && r.bottom > 2 && r.left < innerWidth - 2 && r.right > 2) {
       dk = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.min(DOCK_RADIUS, Math.round(Math.min(r.width, r.height) / 2)) };

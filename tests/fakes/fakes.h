@@ -111,6 +111,7 @@ struct FakeSys : ISys {
   Json netInfo() override { return net; }
   Json startupList() override { return startup; }
   void startupOpen(const std::wstring& e) override { calls.push_back("startupOpen " + U8x(e)); }
+  bool startupAction(const Json& req) override { calls.push_back("startupAction " + req.dump()); return true; }
   Json brightGet() override { return bright; }
   void brightSet(int v) override { calls.push_back("bright " + std::to_string(v)); }
   int pushBelow(Rect d, int line) override { pushed++; lastPush = d; lastLine = line; return 0; }

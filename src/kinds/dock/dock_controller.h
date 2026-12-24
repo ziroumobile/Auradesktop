@@ -50,6 +50,9 @@ class DockController {
   void pollRunning(bool force);
   void syncTaskbarPins(std::function<void()> done = nullptr);
   Json iconOf(const std::string& target);
+  void pinItem(std::string name, std::string target, const std::string& exe = {});   // put it in the Dock and keep it there (also across taskbar sync and restarts)
+  void unpinItem(const std::string& target);
+  bool isPinned(const std::string& target);
   void checkFullscreen();
   void edgeStep(); void peekStep();
   void reconcileGlass();
@@ -77,8 +80,18 @@ class DockController {
   void refreshThumbs(std::shared_ptr<DockWin> dw, const std::string& key);
   void thumbsDone(uint64_t tok, std::shared_ptr<DockWin> dw, const std::string& key, ThumbResult r, int64_t t0);
   void refreshStorePins(std::function<void()> done);
-  std::vector<std::pair<std::string, std::string>> readTaskbarPins();
+  std::optional<std::vector<std::pair<std::string, std::string>>> readTaskbarPins();   // nullopt: folder unreadable
+  void ensureStoreInfo();
+  std::set<std::string> storeAsked_;
   std::string pinExe(const std::string& target);
+  std::string identity(const std::string& target);                       // which program a pin starts (not which file names it)
+  bool sameProgram(const std::string& a, const std::string& b);
+  void onPinnedChanged(const Json& v);                                   // a reorder or removal made in the pages
+  std::map<std::string, std::string> idCache_;
+  std::map<std::string, std::string> alias_;   // identity of a merged twin -> identity of the pin that stands for it
+  std::vector<std::string> lastPinned_; bool syncing_ = false;
+  Json WithoutProgram(const Json& list, const std::string& target);
+  void rememberRemoved(const std::string& target);
   void fetchDescs(const std::vector<std::string>& exes);
   void launchTarget(const std::string& target);
   void dockMenu(DockWin* from, const Json& info, const Json& pos);

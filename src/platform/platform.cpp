@@ -25,6 +25,7 @@ bool Platform::fullscreenBusy() { return p->be->fullscreenBusy(); }
 bool Platform::fullscreenOn(int64_t displayId) {
   FgSnapshot s = p->be->foreground(); FullscreenInput in; in.displays = Disp(*p);
   in.busy = p->be->fullscreenBusy(); in.fgMaximized = s.have && s.pid != p->selfPid && s.maximized;
+  in.fgFrameless = s.frameless;
   if (s.have && s.rc.w > 0) in.fgRect = s.rc;
   in.haveFg = s.have && s.pid != p->selfPid && !s.exe.empty(); in.fgExe = s.exe;
   auto id = DecideFullscreen(in); return id && *id == displayId;

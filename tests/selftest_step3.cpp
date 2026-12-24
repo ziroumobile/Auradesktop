@@ -74,8 +74,8 @@ void RunLogicTests(Results& r) {
             b1->w->boundsPx().h);
 
     mb.onExpand(*b1->w, Json::array({false}));
-    r.check("E3", "mb:expand false collapses bar back to MB_WIN",
-            !b1->tall && b1->w->boundsPx().h == (int)std::lround(MB_WIN * 1.25));
+    r.check("E3", "mb:expand false clears the tall state; window keeps its fixed height",
+            !b1->tall && b1->w->boundsPx().h == 1080);
 
     // Tuck on maximised window, then peek at top edge
     e.z = {MakeZ(0x10, 0x101, true, true)};

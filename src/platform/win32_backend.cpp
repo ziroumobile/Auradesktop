@@ -58,6 +58,7 @@ struct Win32Backend : PlatformBackend {
     s.have = true; s.h = h; DWORD pid = 0; GetWindowThreadProcessId(h, &pid); s.pid = pid; s.exe = ExeOfPid(pid); s.title = Title(h); s.cls = Cls(h);
     RECT rc; if (GetWindowRect(h, &rc)) s.rc = R(rc);
     s.maximized = IsZoomed(h) && s.cls != L"Progman" && s.cls != L"WorkerW" && s.cls != L"Shell_TrayWnd" && s.cls != L"Shell_SecondaryTrayWnd";
+    LONG_PTR st = GetWindowLongPtrW(h, GWL_STYLE); s.frameless = (st & WS_CAPTION) != WS_CAPTION && !(st & WS_THICKFRAME);
     return s;
   }
   bool fullscreenBusy() override { QUERY_USER_NOTIFICATION_STATE st; return SUCCEEDED(SHQueryUserNotificationState(&st)) && st >= QUNS_BUSY && st <= QUNS_PRESENTATION_MODE; }

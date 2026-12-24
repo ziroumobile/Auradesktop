@@ -10,6 +10,11 @@
 #include <shlwapi.h>
 #include <wincodec.h>
 #include <dwmapi.h>
+#include <appmodel.h>
+#include <ole2.h>
+#include <propkey.h>
+#include <propsys.h>
+#include <propvarutil.h>
 #include <objbase.h>
 #include <algorithm>
 #include <chrono>
@@ -77,7 +82,7 @@ std::string RunPowerShell(const std::wstring& script, DWORD timeoutMs) {   // -E
   SetHandleInformation(rd, HANDLE_FLAG_INHERIT, 0);
   STARTUPINFOW si{sizeof si}; si.dwFlags = STARTF_USESTDHANDLES | STARTF_USESHOWWINDOW; si.hStdOutput = wr; si.hStdError = wr; si.hStdInput = nullptr; si.wShowWindow = SW_HIDE;
   PROCESS_INFORMATION pi{}; std::string out;
-  if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &si, &pi)) {
+  if (CreateProcessW(nullptr, cmd.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW | BELOW_NORMAL_PRIORITY_CLASS, nullptr, nullptr, &si, &pi)) {
     CloseHandle(wr); wr = nullptr; ULONGLONG end = GetTickCount64() + timeoutMs; char buf[8192];
     for (;;) {
       DWORD avail = 0; if (!PeekNamedPipe(rd, nullptr, 0, nullptr, &avail, nullptr)) break;
@@ -91,7 +96,30 @@ std::string RunPowerShell(const std::wstring& script, DWORD timeoutMs) {   // -E
   return out;
 }
 
-const char* kStoreScript = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ids=@(%IDS%); $pk=Get-AppxPackage; $sa=Get-StartApps; $r=@(); foreach($id in $ids){ $f,$a=$id.Split('!'); $p=$pk|?{$_.PackageFamilyName -eq $f}|select -First 1; if(-not $p){continue}; try{ $m=[xml](Get-Content -LiteralPath \"$($p.InstallLocation)\\AppxManifest.xml\" -Raw); $app=$m.Package.Applications.Application|?{$_.Id -eq $a}|select -First 1; $logo=$app.VisualElements.Square44x44Logo; $dir=Split-Path \"$($p.InstallLocation)\\$logo\"; $base=[IO.Path]::GetFileNameWithoutExtension($logo); $c=Get-ChildItem -LiteralPath $dir -Filter \"$base*.png\" -ErrorAction SilentlyContinue; $best=($c|?{$_.Name -match 'targetsize-256' -and $_.Name -notmatch 'contrast'}|sort {$_.Name -match 'unplated'} -Descending|select -First 1); if(-not $best){$best=$c|?{$_.Name -match 'scale-400'}|select -First 1}; if(-not $best){$best=$c|sort Length -Descending|select -First 1}; $r+=[pscustomobject]@{id=$id;name=($sa|?{$_.AppID -eq $id}|select -First 1).Name;icon=$best.FullName;exe=\"$($p.InstallLocation)\\$($app.Executable)\"} }catch{} }; ConvertTo-Json -Compress -InputObject @($r)";
+const char* kStoreScript = "$ProgressPreference='SilentlyContinue'; [Console]::OutputEncoding=[Text.Encoding]::UTF8; $ids=@(%IDS%); $pk=Get-AppxPackage; $sa=Get-StartApps; $r=@(); foreach($id in $ids){ $f,$a=$id.Split('!'); $p=$pk|?{$_.PackageFamilyName -eq $f}|select -First 1; if(-not $p){continue}; try{ $m=[xml](Get-Content -LiteralPath \"$($p.InstallLocation)\\AppxManifest.xml\" -Raw); $app=$m.Package.Applications.Application|?{$_.Id -eq $a}|select -First 1; $logo=$app.VisualElements.Square44x44Logo; $dir=Split-Path \"$($p.InstallLocation)\\$logo\"; $base=[IO.Path]::GetFileNameWithoutExtension($logo); $c=Get-ChildItem -LiteralPath $dir -Filter \"$base*.png\" -ErrorAction SilentlyContinue; $best=($c|?{$_.Name -match 'targetsize-256' -and $_.Name -notmatch 'contrast'}|sort {$_.Name -match 'unplated'} -Descending|select -First 1); if(-not $best){$best=$c|?{$_.Name -match 'scale-400'}|select -First 1}; if(-not $best){$best=$c|sort Length -Descending|select -First 1}; $r+=[pscustomobject]@{id=$id;name=($sa|?{$_.AppID -eq $id}|select -First 1).Name;icon=$best.FullName;exe=\"$($p.InstallLocation)\\$($app.Executable)\"} }catch{} }; ConvertTo-Json -Compress -InputObject @($r)";
+
+// The Dock's OLE drop target. The pages are composition hosted, so WebView2 never registers one for them.
+class DockDropTarget : public IDropTarget {
+ public:
+  explicit DockDropTarget(std::function<void(std::vector<DropItem>)> cb) : cb_(std::move(cb)) {}
+  HRESULT STDMETHODCALLTYPE QueryInterface(REFIID id, void** out) override {
+    if (id == IID_IUnknown || id == IID_IDropTarget) { *out = static_cast<IDropTarget*>(this); AddRef(); return S_OK; }
+    *out = nullptr; return E_NOINTERFACE;
+  }
+  ULONG STDMETHODCALLTYPE AddRef() override { return ++refs_; }
+  ULONG STDMETHODCALLTYPE Release() override { ULONG r = --refs_; if (!r) delete this; return r; }
+  HRESULT STDMETHODCALLTYPE DragEnter(::IDataObject* d, DWORD, POINTL, DWORD* effect) override { ok_ = !DropItemsFrom(d).empty(); *effect = Pick(*effect); return S_OK; }
+  HRESULT STDMETHODCALLTYPE DragOver(DWORD, POINTL, DWORD* effect) override { *effect = Pick(*effect); return S_OK; }
+  HRESULT STDMETHODCALLTYPE DragLeave() override { ok_ = false; return S_OK; }
+  HRESULT STDMETHODCALLTYPE Drop(::IDataObject* d, DWORD, POINTL, DWORD* effect) override {
+    auto items = DropItemsFrom(d); ok_ = !items.empty(); *effect = Pick(*effect); ok_ = false;
+    if (*effect != DROPEFFECT_NONE) try { cb_(items); } catch (...) {}
+    return S_OK;
+  }
+ private:
+  DWORD Pick(DWORD allowed) const { if (!ok_) return DROPEFFECT_NONE; if (allowed & DROPEFFECT_LINK) return DROPEFFECT_LINK; return allowed & DROPEFFECT_COPY ? DROPEFFECT_COPY : DROPEFFECT_NONE; }   // never MOVE: the source would delete the file
+  std::function<void(std::vector<DropItem>)> cb_; ULONG refs_ = 1; bool ok_ = false;
+};
 
 class WinDockOs : public DockOs {
  public:
@@ -253,6 +281,7 @@ class WinDockOs : public DockOs {
     ComPtr<IPersistFile> pf; if (FAILED(sl.As(&pf)) || FAILED(pf->Load(W(lnk).c_str(), STGM_READ))) return si;
     wchar_t buf[MAX_PATH * 2]; si.ok = true;
     if (SUCCEEDED(sl->GetPath(buf, MAX_PATH * 2, nullptr, 0)) && buf[0]) si.target = U8(buf);
+    if (SUCCEEDED(sl->GetArguments(buf, MAX_PATH * 2)) && buf[0]) si.args = U8(buf);
     int idx = 0; if (SUCCEEDED(sl->GetIconLocation(buf, MAX_PATH * 2, &idx)) && buf[0]) { wchar_t ex[MAX_PATH * 2]; DWORD n = ExpandEnvironmentStringsW(buf, ex, MAX_PATH * 2); si.icon = U8(n ? ex : buf); si.iconIndex = idx; }
     ComPtr<IPropertyStore> ps;
     if (SUCCEEDED(sl.As(&ps))) { static const PROPERTYKEY k = {{0x9F4C2855, 0x9F79, 0x4B39, {0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3}}, 5}; PROPVARIANT v; PropVariantInit(&v); if (SUCCEEDED(ps->GetValue(k, &v)) && v.vt == VT_LPWSTR && v.pwszVal) si.aumid = U8(v.pwszVal); PropVariantClear(&v); }
@@ -342,7 +371,7 @@ class WinDockOs : public DockOs {
       std::string o = RunPowerShell(W(s), 8000); std::vector<StoreApp> r;
       try {
         size_t a = o.find_first_of("[{"); if (a != std::string::npos) {
-          Json j = Json::parse(o.substr(a)); if (j.is_object()) j = Json::array({j});
+          Json j = Json::parse(o.substr(a, o.find_first_of("\r\n", a) - a)); if (j.is_object()) j = Json::array({j});
           for (auto& e : j) if (e.is_object()) { auto g = [&](const char* k) { return e.contains(k) && e[k].is_string() ? e[k].get<std::string>() : std::string(); }; r.push_back({g("id"), g("name"), g("icon"), g("exe")}); } }
       } catch (...) {}
       q->post([cb, r] { cb(r); });
@@ -361,60 +390,6 @@ class WinDockOs : public DockOs {
   void emptyRecycleBin() override {
     std::thread([] { SHEmptyRecycleBinW(nullptr, nullptr, 0); }).detach();
   }
-  static std::wstring TaskbarDir() {
-    wchar_t ad[MAX_PATH]; DWORD n = GetEnvironmentVariableW(L"APPDATA", ad, MAX_PATH);
-    if (!n || n >= MAX_PATH) return L"";
-    return std::wstring(ad) + L"\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar";
-  }
-  static std::wstring SafeFileName(const std::wstring& s) {
-    std::wstring out;
-    for (wchar_t ch : s) {
-      if (ch == L'\\' || ch == L'/' || ch == L':' || ch == L'*' || ch == L'?' || ch == L'"' || ch == L'<' || ch == L'>' || ch == L'|') continue;
-      out.push_back(ch);
-    }
-    return out.empty() ? L"Shortcut" : out;
-  }
-  bool isPinnedToTaskbar(const std::string& target) override {
-    if (target.empty()) return false;
-    auto files = taskbarPinFiles(); if (!files) return false;
-    std::string tl = LowerAscii(target);
-    for (auto& f : *files) {
-      if (LowerAscii(f) == tl) return true;
-      auto sc = readShortcut(f);
-      if (sc.ok && !sc.target.empty() && LowerAscii(sc.target) == tl) return true;
-    }
-    return false;
-  }
-  bool pinToTaskbar(const std::string& target, const std::string& name) override {
-    if (target.empty()) return false;
-    std::wstring dir = TaskbarDir(); if (dir.empty()) return false;
-    CreateDirectoryW(dir.c_str(), nullptr);
-    std::wstring wt = W(target);
-    std::string tl = LowerAscii(target);
-    if (isPinnedToTaskbar(target)) return true;
-    if (tl.size() > 4 && tl.substr(tl.size() - 4) == ".lnk") {
-      size_t slash = wt.find_last_of(L"\\/");
-      std::wstring fname = slash == std::wstring::npos ? wt : wt.substr(slash + 1);
-      return CopyFileW(wt.c_str(), (dir + L"\\" + fname).c_str(), TRUE) != 0;
-    }
-    // Create .lnk shortcut in User Pinned\TaskBar via IShellLinkW
-    std::wstring base = SafeFileName(W(name.empty() ? target : name));
-    std::wstring dst = dir + L"\\" + base + L".lnk";
-    bool ok = false;
-    IShellLinkW* sl = nullptr;
-    if (SUCCEEDED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_IShellLinkW, (void**)&sl)) && sl) {
-      sl->SetPath(wt.c_str());
-      size_t slash = wt.find_last_of(L"\\/");
-      if (slash != std::wstring::npos) sl->SetWorkingDirectory(wt.substr(0, slash).c_str());
-      IPersistFile* pf = nullptr;
-      if (SUCCEEDED(sl->QueryInterface(IID_IPersistFile, (void**)&pf)) && pf) {
-        ok = SUCCEEDED(pf->Save(dst.c_str(), TRUE));
-        pf->Release();
-      }
-      sl->Release();
-    }
-    return ok;
-  }
   bool unpinFromTaskbar(const std::string& target) override {
     if (target.empty()) return false;
     auto files = taskbarPinFiles(); if (!files) return false;
@@ -432,6 +407,28 @@ class WinDockOs : public DockOs {
     }
     return removed;
   }
+  std::string aumidOfWindow(int64_t id) override {
+    HWND hw = (HWND)(intptr_t)id; if (!IsWindow(hw)) return {};
+    DWORD pid = 0; GetWindowThreadProcessId(hw, &pid);
+    if (HANDLE h = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid)) {
+      wchar_t b[512]; UINT32 n = 512; LONG rc = GetApplicationUserModelId(h, &n, b); CloseHandle(h);
+      if (rc == ERROR_SUCCESS) return U8(b);
+    }
+    std::string out; ComPtr<IPropertyStore> ps;   // UWP frames: the window itself carries the id
+    if (SUCCEEDED(SHGetPropertyStoreForWindow(hw, IID_PPV_ARGS(&ps)))) {
+      PROPVARIANT v; PropVariantInit(&v);
+      if (SUCCEEDED(ps->GetValue(PKEY_AppUserModel_ID, &v)) && v.vt == VT_LPWSTR && v.pwszVal) out = U8(v.pwszVal);
+      PropVariantClear(&v);
+    }
+    return out.find('!') == std::string::npos ? std::string() : out;
+  }
+  void acceptDrops(HWND h, std::function<void(std::vector<DropItem>)> cb) override {
+    OleInitialize(nullptr);   // the UI thread is already STA; OLE drag and drop needs this on top
+    auto* t = new DockDropTarget(std::move(cb));
+    HRESULT hr = RegisterDragDrop(h, t); t->Release();
+    if (FAILED(hr)) Log::d("[dock] RegisterDragDrop failed 0x%08x", (unsigned)hr);
+  }
+  void stopDrops(HWND h) override { RevokeDragDrop(h); }
   void openDownloads() override { PWSTR p = nullptr; if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_Downloads, 0, nullptr, &p)) && p) { ShellExecuteW(nullptr, L"open", p, nullptr, nullptr, SW_SHOWNORMAL); CoTaskMemFree(p); } }
 
   // ---- Aero Peek: the taskbar's own hover preview call (dwmapi ordinal 113)
@@ -487,6 +484,34 @@ class WinDockOs : public DockOs {
   HWND lastFg_ = nullptr; void* peekFn_ = nullptr;
   std::vector<std::pair<ULONGLONG, std::function<void()>>> pending_;
 };
+}
+std::vector<DropItem> DropItemsFrom(::IDataObject* data) {
+  std::vector<DropItem> out; ComPtr<IShellItemArray> arr;
+  if (!data || FAILED(SHCreateShellItemArrayFromDataObject(data, IID_PPV_ARGS(&arr)))) return out;
+  ComPtr<IShellItem> appsFolder; SHGetKnownFolderItem(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&appsFolder));
+  auto nameOf = [](IShellItem* it, SIGDN kind) { PWSTR p = nullptr; std::string r; if (SUCCEEDED(it->GetDisplayName(kind, &p)) && p) { r = U8(p); CoTaskMemFree(p); } return r; };
+  DWORD n = 0; arr->GetCount(&n);
+  for (DWORD i = 0; i < n && i < 32; i++) {
+    ComPtr<IShellItem> it, parent; if (FAILED(arr->GetItemAt(i, &it))) continue;
+    int order = 1;
+    bool app = appsFolder && SUCCEEDED(it->GetParent(&parent)) && SUCCEEDED(parent->Compare(appsFolder.Get(), SICHINT_CANONICAL, &order)) && order == 0;
+    if (app) {
+      std::string id = nameOf(it.Get(), SIGDN_PARENTRELATIVEPARSING); if (id.empty()) continue;
+      std::string target = "shell:AppsFolder\\" + id;
+      ComPtr<IShellItem2> it2; PWSTR exe = nullptr;   // an ordinary program listed there: pin its exe, so the running dot matches
+      if (id.find('!') == std::string::npos && SUCCEEDED(it.As(&it2)) && SUCCEEDED(it2->GetString(PKEY_Link_TargetParsingPath, &exe)) && exe) {
+        std::string e = U8(exe); CoTaskMemFree(exe);
+        if (e.size() > 4 && LowerAscii(e.substr(e.size() - 4)) == ".exe" && GetFileAttributesW(W(e).c_str()) != INVALID_FILE_ATTRIBUTES) target = e;
+      }
+      out.push_back({nameOf(it.Get(), SIGDN_NORMALDISPLAY), target});
+    } else {
+      std::string path = nameOf(it.Get(), SIGDN_FILESYSPATH); if (path.empty()) continue;
+      std::string name = BaseName(path);
+      if (name.size() > 4) { std::string ext = LowerAscii(name.substr(name.size() - 4)); if (ext == ".lnk" || ext == ".exe") name.resize(name.size() - 4); }
+      out.push_back({name, path});
+    }
+  }
+  return out;
 }
 std::unique_ptr<DockOs> MakeWindowsDockOs() { return std::make_unique<WinDockOs>(); }
 }

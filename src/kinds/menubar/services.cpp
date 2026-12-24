@@ -219,7 +219,7 @@ void Services::handlers() {
   bus_.on("startup:list", [this](IWin&, const Json&, Reply r) { r(sys_.startupList()); });
   bus_.on("startup:action", [this](IWin&, const Json& a, Reply r) { r(sys_.startupAction(arg0(a))); });
 
-  bus_.onSend("media:cmd", [this](IWin&, const Json& a) { Json c = arg0(a); if (c.is_string()) { auto s = c.get<std::string>(); if (s == "playpause" || s == "next" || s == "prev") media_.command(s); } });
+  bus_.onSend("media:cmd", [this](IWin&, const Json& a) { Json c = arg0(a); if (c.is_string()) { auto s = c.get<std::string>(); if (s == "playpause" || s == "next" || s == "prev" || (s.size() < 24 && s.rfind("seek:", 0) == 0)) media_.command(s); } });
   bus_.onSend("media:open", [this](IWin&, const Json& a) {
     Json i = arg0(a); if (!i.is_object()) return;
     sys_.openMedia(i.value("title", std::string()), i.value("app", std::string()));
@@ -234,6 +234,7 @@ void Services::handlers() {
     Json w = arg0(a); if (!w.is_string()) return; std::string s = w.get<std::string>();
     static const std::regex ms("^ms-settings:[a-z-]*$");
     if (s == "quick") sys_.pressWinCombo(0x41); else if (s == "notify") sys_.pressWinCombo(0x4E); else if (s == "start") sys_.pressWinKey();
+    else if (s == "desktop") sys_.pressWinCombo(0x44);   // Win+D: show the desktop, again to bring the windows back
     else if (s == "snip") sys_.openUrl(L"ms-screenclip:");
     else if (std::regex_match(s, ms)) sys_.openUrl(W(s));
   });

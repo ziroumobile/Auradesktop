@@ -12,7 +12,7 @@ window.dg={
  media:{cmd:c=>send('media:cmd',c),last:()=>inv('media:last'),open:i=>send('media:open',i),on:cb=>on('media',cb)},
  ignoreMouse:b=>send('ignore-mouse',b),hitRects:hit,glassRects:glass,
  launch:t=>send('launch',t),icon:t=>inv('icon',t),appList:()=>inv('apps'),launchpad:o=>send('launchpad',o),
- pathOf:f=>'',pin:i=>inv('pin',i),unpin:t=>inv('unpin',t),
+ pathOf:f=>'',lyricsGet:u=>inv('lyrics:get',u),pin:i=>inv('pin',i),unpin:t=>inv('unpin',t),
  autostart:{get:()=>inv('autostart:get'),set:v=>inv('autostart:set',v)},
  log:m=>send('dbg:log',String(m).slice(0,300)),
  admin:{get:()=>inv('admin:get'),set:v=>inv('admin:set',v)},

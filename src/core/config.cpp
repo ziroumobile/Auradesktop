@@ -28,6 +28,7 @@ Json ConfigDefaults(const std::string& sys) {
   d["display"] = "primary";
   d["hideTaskbar"] = true; d["tbPrev"] = nullptr;
   d["dockBottom"] = 6; d["dockExtras"] = true; d["dockFromTaskbar"] = true; d["dockAll"] = true; d["dockAutoHide"] = false;
+  d["dockShowFs"] = false; d["dockShowMax"] = true;
   d["uiTheme"] = "gaussian"; d["showMenubar"] = true; d["hideFromCapture"] = false; d["menubarHideMax"] = true; d["menubarSafe"] = true; d["menubarClear"] = true;
   d["showWidgets"] = false; d["showDock"] = true; d["showIsland"] = true;
   d["dockGap"] = 8; d["dockPos"] = "bottom"; d["dockAlign"] = "center";

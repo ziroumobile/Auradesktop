@@ -70,7 +70,7 @@
   body.gaussian .seg button, body.gaussian .subtabs button, body.glass .seg button, body.glass .subtabs button { color: rgba(255,255,255,.88); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
   .card { position: relative; display: flex; flex-direction: column; min-height: 118px; padding: 16px 16px 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); transition: transform .18s, background .18s, border-color .18s; }
-  .card.tg { cursor: pointer; } .card.tg:hover { transform: translateY(-2px); background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); }
+  .card.tg { cursor: pointer; } .card:hover { transform: translateY(-2px); background: rgba(255,255,255,.07); border-color: rgba(255,255,255,.14); }
   .card .top { display: flex; align-items: center; gap: 10px; }
   .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; background: linear-gradient(135deg, rgba(91,124,255,.35), rgba(139,92,246,.3)); }
   .ic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -132,7 +132,7 @@
   body.gaussian .card { overflow: hidden; background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(22,24,30,.24); border: 1px solid rgba(255,255,255,.20); backdrop-filter: blur(4.5px) saturate(1.25);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
   body.gaussian .card::before { display: none; }
-  body.gaussian .card.tg:hover { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.06)); border-color: rgba(255,255,255,.32); }
+  body.gaussian .card:hover { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.06)); border-color: rgba(255,255,255,.32); }
   body.gaussian .ic { background: rgba(255,255,255,.16); box-shadow: inset 0 .5px 0 rgba(255,255,255,.4), 0 2px 8px rgba(0,0,0,.2); }
   body.gaussian input[type=checkbox] { background: rgba(255,255,255,.26); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.3); }
   body.gaussian input[type=checkbox]:checked { background: #0a84ff; }
@@ -161,7 +161,7 @@
   body.glass .card { overflow: hidden; background: linear-gradient(155deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(22,24,30,.28); border: 1px solid rgba(255,255,255,.22);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.36), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
   body.glass .card::before { display: none; }
-  body.glass .card.tg:hover { background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(22,24,30,.24); border-color: rgba(255,255,255,.34); }
+  body.glass .card:hover { background: linear-gradient(155deg, rgba(255,255,255,.14), rgba(255,255,255,.05)), rgba(22,24,30,.24); border-color: rgba(255,255,255,.34); }
   body.glass .ic { background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.36), 0 2px 6px rgba(0,0,0,.20); }
   body.glass input[type=checkbox] { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.34); }
   body.glass input[type=checkbox]:checked { background: #0a84ff; }
@@ -182,7 +182,7 @@
   body.glass-white .card { overflow: hidden; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.28); border: 1px solid rgba(255,255,255,.26);
     box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   body.glass-white .card::before { display: none; }
-  body.glass-white .card.tg:hover { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.05)), rgba(18,20,28,.24); border-color: rgba(255,255,255,.40); }
+  body.glass-white .card:hover { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.05)), rgba(18,20,28,.24); border-color: rgba(255,255,255,.40); }
   body.glass-white .ic { background: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.44), 0 2px 8px rgba(0,0,0,.20); }
   body.glass-white input[type=checkbox] { background: rgba(255,255,255,.22); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.32); }
   body.glass-white input[type=checkbox]:checked { background: #0a84ff; }
@@ -229,11 +229,69 @@
   #updSt.err { color: #ff8a80; } #updSt.ok { color: #7ee2a8; }
   #updBar { display: none; height: 6px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; margin-top: 8px; }
   #updBar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--acc), var(--acc2)); transition: width .15s; }
+
+  /* ---------- player: one .glass-panel holding both halves, every colour below derives from the theme (text colour, --line, --muted, --acc) ---------- */
+  #player { --pl-hi: var(--acc); }
+  body.gaussian #player, body.glass #player, body.glass-white #player { --pl-hi: currentColor; }
+  .pl-wrap { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); height: max(330px, calc(100vh - 240px)); margin: 0; }
+  .pl-wrap > div { min-width: 0; min-height: 0; }
+  .pl-left { padding-right: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+  .pl-cd { position: relative; width: min(100%, 320px, calc(100vh - 480px)); min-width: 140px; aspect-ratio: 1; border-radius: 50%; flex: none; margin-bottom: 14px; border: 1px solid var(--line);
+    background: repeating-radial-gradient(circle, transparent 0 3px, var(--line) 3px 4px), conic-gradient(from 20deg, var(--card), var(--line), var(--card) 25%, var(--card) 50%, var(--line), var(--card) 75%);
+    animation: plspin 12s linear infinite; animation-play-state: paused; }
+  .pl-cd.playing { animation-play-state: running; }
+  @keyframes plspin { to { transform: rotate(360deg); } }
+  .pl-cover { position: absolute; inset: 17%; border-radius: 50%; overflow: hidden; border: 3px solid var(--line); background: var(--card); }
+  .pl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; } .pl-cover img:not([src]) { display: none; }
+  .pl-cd::after { content: ""; position: absolute; left: 50%; top: 50%; width: 9%; height: 9%; transform: translate(-50%, -50%); border-radius: 50%; background: var(--card); border: 2px solid var(--muted); backdrop-filter: blur(8px) brightness(.55); }
+  .pl-title { font-size: 17px; font-weight: 650; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-artist { font-size: 13px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pl-right { position: relative; display: flex; flex-direction: column; overflow: hidden; padding-top: 34px; }
+  .pl-msg { margin: auto; color: var(--muted); font-size: 14px; text-align: center; } .pl-msg:empty { display: none; }
+  .pl-lyrics { position: relative; flex: 1; min-height: 0; overflow-y: auto; text-align: center; scrollbar-width: none; } .pl-lyrics:empty { display: none; }
+  .pl-lyrics { -webkit-mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); mask-image: linear-gradient(transparent, #000 18%, #000 78%, transparent); }
+  .pl-lyrics::before, .pl-lyrics::after { content: ""; display: block; height: 45%; }
+  .pl-line { padding: 8px 12px; font-size: 16px; font-weight: 600; line-height: 1.5; opacity: .42; transition: opacity .25s, font-size .25s; overflow-wrap: anywhere; }
+  .pl-line.near { opacity: .68; }
+  .pl-line.on { opacity: 1; color: var(--pl-hi); font-size: 21px; font-weight: 750; }
+  .pl-bar { display: flex; align-items: center; gap: 14px; width: min(100%, 520px); margin-top: 14px; }
+  .pl-bar span { flex: none; min-width: 40px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pl-track { flex: 1; min-width: 0; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.2); }
+  .pl-track i { display: block; height: 100%; width: 0; background: #fff; transition: width .3s linear; }
+  .pl-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; width: min(100%, 520px); margin-top: 8px; }
+  .pl-ctl { display: flex; align-items: center; justify-content: center; gap: 22px; }
+  .pl-ctl button, .pl-ic { width: 44px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
+  .pl-ctl button:hover, .pl-ic:hover { background: var(--line); } .pl-ctl button:active { transform: scale(.92); }
+  .pl-ctl svg { width: 28px; height: 28px; fill: currentColor; }
+  .pl-ic svg { width: 22px; height: 22px; fill: currentColor; } .pl-ic .wave, .pl-ic .line { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pl-ic.on { background: var(--card); }
+  .pl-ctl .i-pause, .pl-ctl.on .i-play { display: none; } .pl-ctl.on .i-pause { display: inline; }
+  .pl-volbox { position: relative; }
+  .pl-vol { display: none; position: absolute; left: 0; bottom: 46px; z-index: 3; align-items: center; gap: 10px; width: 210px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(30,31,38,.94); }
+  .pl-volbox.open .pl-vol { display: flex; }
+  .pl-vol input { flex: 1; min-width: 0; accent-color: #fff; cursor: pointer; } .pl-vol span { flex: none; width: 34px; font-size: 12px; text-align: right; color: #fff; }
+  .pl-wrap.nolyr { grid-template-columns: minmax(0, 1fr); } .pl-wrap.nolyr .pl-right { display: none; } .pl-wrap.nolyr .pl-left { padding-right: 0; }
+  /* the player sits straight on the window: no card of its own */
+  #player .pl-wrap.glass-panel { position: relative; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+  #plMax { position: absolute; top: 6px; right: 6px; z-index: 2; width: 32px; height: 32px; padding: 0; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; background: var(--card); color: inherit; cursor: pointer; }
+  #plMax:hover { background: var(--line); }
+  #plMax svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  body.pl-max nav, body.pl-max #player .sec-hd, body.pl-max #winBar { display: none; }
+  body.pl-max main { padding-top: 14px; padding-bottom: 14px; }
+  body.pl-max #player { max-width: none; }
+  body.pl-max .pl-wrap { height: calc(100vh - 28px); }
+  body.pl-max .pl-cd { width: min(100%, 520px, calc(100vh - 310px)); }
+  body.pl-max .pl-title { font-size: 22px; } body.pl-max .pl-artist { font-size: 15px; }
+  body.pl-max .pl-line { font-size: 22px; } body.pl-max .pl-line.on { font-size: 30px; }
+  #player .pl-line { font-size: 22px; opacity: 0; } #player .pl-line.near { opacity: .55; } #player .pl-line.near2 { opacity: .28; }
+  #player .pl-line.on { font-size: 32px; opacity: 1; }
+  body.pl-max #player .pl-line { font-size: 34px; padding: 14px 16px; } body.pl-max #player .pl-line.on { font-size: 48px; }
+  body.pl-max main { overflow: hidden; }
 </style>
 <div id="winBar"><div id="winDrag"></div><div id="winBtns"><button type="button" data-w="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button type="button" data-w="max" title="最大化／還原"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button><button type="button" class="x" data-w="close" title="關閉"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div></div>
 <nav>
   <div class="brand"><img src="icon-64.png" onerror="this.style.display='none'"><b>Auradesktop</b></div>
-  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
+  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>播放器</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
   <div class="ver">Auradesktop 控制介面</div>
 </nav>
 <main>
@@ -250,6 +308,13 @@
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg></div><div class="t">贊助</div></div><div class="d">支持 Auradesktop 持續開發與維護。</div><div class="ctl"><button type="button" class="btn-reset pri" id="btnSponsor">贊助支持</button></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div class="t">關於我</div></div><div class="ctl"><button type="button" class="btn-reset" id="btnAbout">查看詳情</button></div></div>
       <div class="card wide full upd"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div><div class="txt"><div class="t">更新 <span id="updVer" style="font-weight:400;color:var(--muted);font-size:12px"></span></div><div id="updSt">尚未檢查更新。</div><div id="updBar"><i></i></div></div><div class="ctl"><button type="button" class="btn-reset" id="updCheck">檢查更新</button><button type="button" class="btn-reset pri" id="updGo" style="display:none">下載並重新啟動</button></div></div>
+    </div>
+  </section>
+  <section id="player"><div class="sec-hd"><div><h2>播放器</h2><p class="sub">目前播放曲目的封面與同步歌詞。歌詞來自 QQ 音樂、網易雲音樂、酷狗與 LRCLIB，只會送出歌名、歌手與歌曲長度。</p></div></div>
+    <div class="glass-panel pl-wrap">
+      <button type="button" id="plMax" title="放大／縮小"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
+      <div class="pl-left"><div class="pl-cd" id="plCd"><div class="pl-cover"><img id="plArt" alt=""></div></div><div class="pl-title" id="plTitle" data-noi18n></div><div class="pl-artist" id="plArtist" data-noi18n></div><div class="pl-bar" id="plBar"><span id="plNow" data-noi18n></span><div class="pl-track" id="plSeek"><i></i></div><span id="plDur" data-noi18n></span></div><div class="pl-row"><div class="pl-volbox" id="plVolBox"><button type="button" class="pl-ic" id="plVolBtn" title="音量"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button><div class="pl-vol"><input type="range" id="plVol" min="0" max="100" step="1" aria-label="音量"><span id="plVolN" data-noi18n></span></div></div><div class="pl-ctl" id="plCtl"><button type="button" data-c="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-c="playpause" title="播放／暫停"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5 20 12 7 19.5z"/><path class="i-pause" d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/></svg></button><button type="button" data-c="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div><button type="button" class="pl-ic on" id="plLyrBtn" title="顯示／隱藏歌詞"><svg viewBox="0 0 24 24"><path class="line" d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 8.5h3v3L9.5 14H8l1-2.5H8zM13 8.5h3v3L14.500 14H13l1-2.500h-1z"/></svg></button></div></div>
+      <div class="pl-right"><div class="pl-msg" id="plMsg">沒有正在播放的音樂</div><div class="pl-lyrics" id="plLyrics" data-noi18n></div></div>
     </div>
   </section>
   <section id="menubar"><div class="sec-hd"><div><h2>選單列</h2><p class="sub">自訂選單列位置與顯示項目（時間與隱私指示燈固定顯示）</p></div><button type="button" class="btn-reset" data-reset="menubar">恢復預設</button></div>
@@ -294,6 +359,7 @@
         <input type="text" id="mbPinTarget" placeholder="程式路徑或網址（https://...）" style="flex:1;min-width:220px;background:rgba(255,255,255,.08);color:#eceef5;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font:inherit;outline:none;user-select:text;">
         <button type="button" class="btn-reset pri" id="mbPinAdd">新增</button>
       </div>
+      <div id="mbPinMsg" role="status" style="display:none;font-size:12.5px;color:#ff9f0a;">最多 24 個</div>
     </div>
     <p class="hint">「時間」與「隱私指示燈（麥克風／相機／螢幕錄製）」為固定顯示項目，無法關閉；時間僅可調整顯示格式（支援 yyyy、MM、dd、HH/hh、mm、ss、W 星期、A 上下午）。</p>
   </section>
@@ -306,6 +372,8 @@
     <div class="h3-row"><h3>行為</h3><button type="button" class="btn-reset" data-reset="dockBehavior">恢復預設</button></div>
     <div class="grid">
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></svg></div><div class="t">自動隱藏</div></div><div class="d">像 macOS：平常藏起來，滑鼠移到螢幕邊緣才滑出來。</div><div class="ctl"><input type="checkbox" data-key="dockAutoHide"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></div><div class="t">全螢幕也顯示</div></div><div class="d">目前螢幕進入全螢幕（遊戲、影片）時仍顯示 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockShowFs"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><div class="t">視窗最大化也顯示</div></div><div class="d">目前螢幕有最大化視窗時仍顯示 Dock（關閉則收起，取消最大化後恢復）。</div><div class="ctl"><input type="checkbox" data-key="dockShowMax"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6 0 9 6 9 6a15 15 0 0 1-3 3.6M6.5 7.6A15 15 0 0 0 3 12s3 6 9 6a9 9 0 0 0 3.2-.6"/></svg></div><div class="t">隱藏 Windows 工作列</div></div><div class="d">由 Dock 取代工作列，關閉程式時自動還原。</div><div class="ctl"><input type="checkbox" data-key="hideTaskbar"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="9" height="8" rx="1.5"/><rect x="13" y="9" width="9" height="8" rx="1.5"/></svg></div><div class="t">每個螢幕都顯示</div></div><div class="d">有多個螢幕時，其他螢幕也各放一個 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockAll"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg></div><div class="t">同步工作列釘選</div></div><div class="d">Dock 的固定項目跟 Windows 工作列上的程式一致。</div><div class="ctl"><input type="checkbox" data-key="dockFromTaskbar"></div></label>
@@ -393,6 +461,7 @@
   <section id="island"><div class="sec-hd"><div><h2>靈動島</h2><p class="sub">設定大小、顯示螢幕、展開方式與動畫效果</p></div><button type="button" class="btn-reset" data-reset="island">恢復預設</button></div>
     <div class="grid">
       <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg></div><div class="txt"><div class="t">顯示靈動島</div><div class="d">頂端的音樂與時間，滑鼠移上去或點擊可展開。</div></div><div class="ctl"><input type="checkbox" data-key="showIsland"></div></label>
+      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h4c0 3 1 4 3 4h4c2 0 3-1 3-4h4"/></svg></div><div class="txt"><div class="t">瀏海模式</div><div class="d">靈動島貼齊螢幕頂端，外觀參考 iPhone 動態島</div></div><div class="ctl"><input type="checkbox" data-key="islandNotch"></div></label>
     </div>
     <div class="h3-row"><h3>內容</h3><button type="button" class="btn-reset" data-reset="islContent">恢復預設</button></div>
     <div class="grid">
@@ -529,7 +598,7 @@ const PRESETS = {
   dockAnim: { dockGenie: false },
   dockLp: { launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100 },
   dockDisplay: { dockAll: true, dockStartBtn: true },
-  dockBehavior: { dockAutoHide: false, hideTaskbar: true, dockAll: true, dockFromTaskbar: true, dockMagnify: false, dockPreview: true, dockExtras: true },
+  dockBehavior: { dockShowFs: false, dockShowMax: true, dockAutoHide: false, hideTaskbar: true, dockAll: true, dockFromTaskbar: true, dockMagnify: false, dockPreview: true, dockExtras: true },
   islSize: { islandSize: 'md', islandWidth: 100 },
   islDisplay: { islandDisplay: 'follow', islandShowFs: false, islandShowMax: false, islandHideMax: true },
   islExpand: { islandExpandMode: 'click' },
@@ -543,7 +612,7 @@ const PRESETS = {
   },
   dock: {
     showDock: true,
-    dockAutoHide: false, hideTaskbar: true, hideFromCapture: false, dockAll: true, dockFromTaskbar: true,
+    dockShowFs: false, dockShowMax: true, dockAutoHide: false, hideTaskbar: true, hideFromCapture: false, dockAll: true, dockFromTaskbar: true,
     dockMagnify: false, dockPreview: true, dockExtras: true,
     dockSize: 42, dockBottom: 6, dockGap: 8, dockPos: 'bottom', dockAlign: 'center',
     dockReflect: false, dockReflectScale: 50, dockReflectOpacity: 50,
@@ -555,7 +624,7 @@ const PRESETS = {
     dockGenie: false, launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100, dockStartBtn: true, dockBadges: true, dockNotifAlert: true
   },
   widgets: { showWidgets: false, widgetsSide: 'right', widgetsLocked: false, widgetsPos: null, widgetLayout: null, widgetSizes: { clock: '2x2', weather: '2x2', perf: '2x2', music: '2x2', calendar: '2x2', todo: '2x2', countdown: '2x2' }, widgetCards: { clock: true, weather: true, perf: true, music: true, calendar: true, todo: true, countdown: true } },
-  island: { showIsland: true, islandClock: false, islandPrivacy: true, islandShowFs: false, islandShowMax: false, islandHideMax: true, islandSize: 'md', islandWidth: 100, islandDisplay: 'follow', islandExpandMode: 'click', islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' }
+  island: { showIsland: true, islandNotch: false, islandClock: false, islandPrivacy: true, islandShowFs: false, islandShowMax: false, islandHideMax: true, islandSize: 'md', islandWidth: 100, islandDisplay: 'follow', islandExpandMode: 'click', islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' }
 };
 const showVal = (el) => {
   const scope = el.closest('.gitem') || el.parentElement;
@@ -813,14 +882,13 @@ async function drawPins() {
     const d = document.createElement('div'); d.className = 'pin';
     d.innerHTML = (icon ? `<img src="${icon}">` : '<span style="width:28px"></span>') + '<span class="n"></span><button data-a="up">↑</button><button data-a="down">↓</button><button data-a="rm">移除</button>';
     d.querySelector('.n').textContent = p.name;
-    d.onclick = (e) => {
+    d.onclick = async (e) => {
       const a = e.target.dataset.a; if (!a) return;
-      const list = [...cfg.pinned];
+      const list = [...((await dg.cfg.get('pinned')) || [])]; // fresh: the taskbar sync may have added pins since this list was drawn
+      const i = list.findIndex((x) => x && x.target === p.target); if (i < 0) { cfg.pinned = list; return drawPins(); }
       if (a === 'rm') list.splice(i, 1);
       else { const j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= list.length) return; [list[i], list[j]] = [list[j], list[i]]; }
       cfg.pinned = list;
-      // Disable taskbar auto-sync on manual reorder/remove so 5s sync won't overwrite custom order!
-      if (cfg.dockFromTaskbar) { cfg.dockFromTaskbar = false; dg.cfg.set('dockFromTaskbar', false); const cb = document.querySelector('[data-key="dockFromTaskbar"]'); if (cb) cb.checked = false; }
       dg.cfg.set('pinned', list); drawPins();
     };
     box.appendChild(d);
@@ -916,8 +984,27 @@ addEventListener('focus', () => drawDisplays());
 function applyLang(lang) {
   if (window.dgI18n) window.dgI18n.apply(lang || 'en');
 }
+// menu bar capacity: at most 24 icons right of logo + app name (system items, clock and pinned shortcuts; the privacy dot is a transient light, not counted)
+const MB_MAX = 24;
+function mbPinMax(items, hasBat) {
+  const on = (k) => (items || {})[k] !== false;
+  let n = 1; // clock
+  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'cc']) if (on(k)) n++;
+  if (on('ime')) n += 2; // language + 中/A
+  if (hasBat && on('bat')) n++;
+  return Math.max(0, MB_MAX - n);
+}
+// same rule the menu bar uses to tell whether this device shows a battery item
+let mbHasBat = false;
+if (navigator.getBattery) navigator.getBattery().then((b) => { mbHasBat = !(b.charging && b.level === 1 && b.dischargingTime === Infinity); }).catch(() => {});
+function mbPinsFull(cur) {
+  const full = cur.filter((p) => p && p.target).length >= mbPinMax(cfg.menubarItems, mbHasBat);
+  if (full) $('#mbPinMsg').style.display = '';
+  return full;
+}
 function drawMbPins() {
   const box = $('#mbPinsBox'); if (!box) return;
+  $('#mbPinMsg').style.display = 'none';
   const list = Array.isArray(cfg.menubarPins) ? cfg.menubarPins : [];
   box.innerHTML = '';
   if (!list.length) {
@@ -940,7 +1027,7 @@ function wireMbPins() {
     btn.onclick = async () => {
       const [name, target] = btn.dataset.quickpin.split('|');
       const cur = Array.isArray(cfg.menubarPins) ? cfg.menubarPins : [];
-      if (cur.some((p) => p && p.target === target)) return;
+      if (cur.some((p) => p && p.target === target) || mbPinsFull(cur)) return;
       const next = cur.concat([{ name, target, kind: /^https?:\/\//i.test(target) ? 'url' : 'app' }]);
       cfg.menubarPins = next; await dg.cfg.set('menubarPins', next); drawMbPins();
     };
@@ -951,6 +1038,7 @@ function wireMbPins() {
     const target = ($('#mbPinTarget').value || '').trim();
     if (!target) return;
     const cur = Array.isArray(cfg.menubarPins) ? cfg.menubarPins : [];
+    if (mbPinsFull(cur)) return;
     const next = cur.concat([{ name: name || target, target, kind: /^https?:\/\//i.test(target) ? 'url' : 'app' }]);
     cfg.menubarPins = next; await dg.cfg.set('menubarPins', next);
     $('#mbPinName').value = ''; $('#mbPinTarget').value = '';
@@ -1027,6 +1115,193 @@ function wireMbPins() {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireAbout);
   else setTimeout(wireAbout, 0);
+})();
+// ---- player: now playing (SMTC, through media:last) + synced lyrics from LRCLIB. Runs only while the tab is open.
+(() => {
+  const sec = $('#player'), cd = $('#plCd'), art = $('#plArt'), tEl = $('#plTitle'), aEl = $('#plArtist'), msg = $('#plMsg'), box = $('#plLyrics');
+  if (!sec || !window.dg || !dg.media) return;
+  const API = 'https://lrclib.net/api/';
+  const cache = new Map(); // track key -> { lines } | { msg }
+  let m = { none: true }, key = '', since = 0, shown = '', lines = [], cur = -1, loading = '', retryAt = 0, polling = false;
+  // expand: hide the sidebar and heading so the player fills the window (button again, Esc or leaving the tab restores)
+  const setMax = (on) => {
+    document.body.classList.toggle('pl-max', on); cur = -2;
+    try { window.chrome.webview.postMessage('settings:win\n0\n' + JSON.stringify([on ? 'fs1' : 'fs0'])); } catch {} // the window itself goes full screen
+  };
+  $$('#plCtl button').forEach((b) => b.onclick = () => dg.media.cmd(b.dataset.c));
+  const vol = $('#plVol'), volN = $('#plVolN'); let volHeld = 0;
+  const drawVol = (v) => { vol.value = v; volN.textContent = v + '%'; };
+  vol.oninput = () => { volHeld = Date.now() + 800; volN.textContent = vol.value + '%'; dg.vol.set(+vol.value / 100); };
+  const seek = $('#plSeek i'), now = $('#plNow'), total = $('#plDur');
+  const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  const drawBar = () => {
+    const dur = !m || m.none ? 0 : +m.dur || 0;
+    $('#plBar').style.visibility = dur > 0 ? '' : 'hidden';
+    if (!(dur > 0)) return;
+    const p = Math.max(0, position());
+    seek.style.width = Math.min(100, p / dur * 100) + '%'; now.textContent = mmss(p); total.textContent = '-' + mmss(Math.max(0, dur - p));
+  };
+  const volBox = $('#plVolBox'), lyrBtn = $('#plLyrBtn');
+  $('#plVolBtn').onclick = () => volBox.classList.toggle('open');
+  addEventListener('pointerdown', (e) => { if (!volBox.contains(e.target)) volBox.classList.remove('open'); });
+  lyrBtn.onclick = () => { const hide = $('#player .pl-wrap').classList.toggle('nolyr'); lyrBtn.classList.toggle('on', !hide); cur = -2; };
+  $('#plMax').onclick = () => setMax(!document.body.classList.contains('pl-max'));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('pl-max')) setMax(false); });
+  const NOISE = /official|music\s*video|lyrics?|audio|visuali[sz]er|\bm\/?v\b|\bhd\b|\b4k\b|官方|歌詞|歌词|完整版|高音質|動態/i;
+  const cleanTitle = (s) => String(s || '').replace(/\s*[([【〔（《「『][^)\]】〕）》」』]*[)\]】〕）》」』]/g, (g) => NOISE.test(g) ? '' : g)
+    .replace(/\s*[-|｜–—]\s*(official\b.*|lyrics?( video)?|music video|audio|topic)\s*$/i, '').replace(/\s+/g, ' ').trim();
+  // Apple Music reports "artist — album" as the artist; YouTube adds "- Topic" / "VEVO"
+  const cleanArtist = (s) => String(s || '').split(' — ')[0].replace(/\s*-\s*topic\s*$/i, '').replace(/\s*vevo\s*$/i, '').replace(/\s*official\s*$/i, '').trim();
+  function parseLrc(text) {
+    const out = [];
+    for (const row of String(text || '').split(/\r?\n/)) {
+      const tags = row.match(/^(\s*\[\d+:\d+(?:[.:]\d+)?\])+/); if (!tags) continue;
+      const words = row.slice(tags[0].length).trim();
+      for (const x of tags[0].matchAll(/\[(\d+):(\d+)(?:[.:](\d+))?\]/g)) out.push({ t: +x[1] * 60 + +x[2] + (x[3] ? +('0.' + x[3]) : 0), s: words || '♪' });
+    }
+    return out.sort((a, b) => a.t - b.t);
+  }
+  async function request(path, params) {
+    const r = await fetch(API + path + '?' + new URLSearchParams(params), { credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(10000) });
+    if (r.status === 404 || r.status === 400) return null;
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.json();
+  }
+  async function lookup(title, artist, dur) {
+    const tries = [[title, artist]];
+    const p = title.split(/\s+[-–—]\s+/); // video titles: "artist - song"
+    if (p.length === 2) tries.push([cleanTitle(p[1]), cleanArtist(p[0])]);
+    let instrumental = false;
+    for (const [track_name, artist_name] of tries) {
+      if (!track_name || !artist_name) continue;
+      const q = { track_name, artist_name };
+      const g = await request('get', dur > 0 ? { ...q, duration: dur } : q);
+      if (g && g.syncedLyrics) return { lines: parseLrc(g.syncedLyrics) };
+      if (g && g.instrumental) instrumental = true;
+      const found = await request('search', q);
+      const near = (Array.isArray(found) ? found : []).filter((x) => x.syncedLyrics && (!(dur > 0) || Math.abs(x.duration - dur) <= 5))
+        .sort((a, b) => Math.abs(a.duration - dur) - Math.abs(b.duration - dur))[0];
+      if (near) return { lines: parseLrc(near.syncedLyrics) };
+    }
+    return { msg: instrumental ? '純音樂（沒有歌詞）' : '找不到歌詞' };
+  }
+  // second and third source, for what LRCLIB does not have (mostly Chinese / Japanese songs); fetched by the app, not the page
+  const norm = (s) => String(s || '').toLowerCase().replace(/[([（【].*?[)\]）】]/g, '').replace(/[^\p{L}\p{N}]/gu, '');
+  const alike = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+  const CREDIT = /^(作\s*[词詞曲]|[词詞曲]|编\s*曲|編\s*曲|制作人|製作人|[合和]\s*[声聲]|混音)\s*[:：]/;
+  const timed = (text) => parseLrc(text).filter((l) => !CREDIT.test(l.s));
+  async function netease(title, artist, dur) {
+    const r = await dg.lyricsGet('https://music.163.com/api/search/get?' + new URLSearchParams({ type: 1, limit: 10, s: title + ' ' + artist }));
+    const hit = (((r && r.result) || {}).songs || []).map((s) => ({ s, off: dur > 0 ? Math.abs(s.duration / 1000 - dur) : 0 }))
+      .filter((x) => x.off <= 4 && (alike(x.s.name, title) || (x.off <= 2 && (x.s.artists || []).some((a) => alike(a.name, artist)))))
+      .sort((a, b) => (alike(b.s.name, title) - alike(a.s.name, title)) || a.off - b.off)[0];
+    if (!hit) return null;
+    const l = await dg.lyricsGet('https://music.163.com/api/song/lyric?' + new URLSearchParams({ id: hit.s.id, lv: 1 }));
+    return (l && l.lrc && timed(l.lrc.lyric)) || null;
+  }
+  async function kugou(title, artist, dur) {
+    if (!(dur > 0)) return null;
+    const r = await dg.lyricsGet('https://lyrics.kugou.com/search?' + new URLSearchParams({ ver: 1, man: 'yes', client: 'pc', keyword: artist + ' - ' + title, duration: dur * 1000 }));
+    const c = ((r && r.candidates) || []).find((x) => Math.abs(x.duration / 1000 - dur) <= 4 && alike(x.song, title));
+    if (!c) return null;
+    const l = await dg.lyricsGet('https://lyrics.kugou.com/download?' + new URLSearchParams({ ver: 1, client: 'pc', id: c.id, accesskey: c.accesskey, fmt: 'lrc', charset: 'utf8' }));
+    return (l && l.content && timed(new TextDecoder().decode(Uint8Array.from(atob(l.content), (ch) => ch.charCodeAt(0))))) || null;
+  }
+  // QQ Music: its quick search gives no track length, so without an artist match the last line has to fit the song
+  async function qqmusic(title, artist, dur) {
+    const r = await dg.lyricsGet('https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?' + new URLSearchParams({ format: 'json', key: title }));
+    const hits = ((((r && r.data) || {}).song || {}).itemlist || []).filter((s) => alike(s.name, title))
+      .sort((a, b) => alike(b.singer, artist) - alike(a.singer, artist) || (norm(b.name) === norm(title)) - (norm(a.name) === norm(title)));
+    for (const s of hits.slice(0, 2)) {
+      const l = await dg.lyricsGet('https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?' + new URLSearchParams({ songmid: s.mid, format: 'json', nobase64: 1, g_tk: 5381 }));
+      const got = (l && l.lyric && timed(l.lyric)) || [];
+      if (!got.length) continue;
+      const last = got[got.length - 1].t;
+      if (dur > 0 ? last <= dur + 5 && (alike(s.singer, artist) || last >= dur - 45) : alike(s.singer, artist)) return got;
+    }
+    return null;
+  }
+  // order: QQ Music, NetEase, Kugou, then LRCLIB
+  async function find(title, artist, dur) {
+    if (dg.lyricsGet) for (const source of [qqmusic, netease, kugou]) {
+      try { const found = await source(title, artist, dur); if (found && found.length) return { lines: found }; } catch (e) { dg.log('lyrics ' + source.name + ': ' + (e && e.message)); }
+    }
+    return lookup(title, artist, dur);
+  }
+  const say = (t) => { if (msg.dataset.k !== t) { msg.dataset.k = t; msg.textContent = t; } };
+  function show(k, res) {
+    if (shown === k && res) return;
+    shown = res ? k : ''; lines = (res && res.lines) || []; cur = -1; box.textContent = ''; box.scrollTop = 0;
+    for (const l of lines) { const d = document.createElement('div'); d.className = 'pl-line'; d.textContent = l.s; box.appendChild(d); }
+  }
+  async function load(k, title, artist, dur) {
+    loading = k;
+    try {
+      const res = await find(title, artist, dur);
+      if (!res.msg && !res.lines.length) res.msg = '找不到歌詞';
+      cache.set(k, res); if (cache.size > 30) cache.delete(cache.keys().next().value);
+    } catch (e) {
+      if (k === key) { retryAt = Date.now() + 30000; say('歌詞載入失敗'); }
+      dg.log('lyrics: ' + (e && e.message));
+    }
+    if (loading === k) loading = '';
+  }
+  // Apple Music reports whole seconds only (truncated), so one report is up to 1 s late. Every report gives
+  // upd - pos = (moment the track was at 0) + the lost fraction; the spread of those values pins the fraction down.
+  let sync = { k: '', lo: 0, hi: 0 };
+  function position() {
+    const pos = +(m.posf ?? m.pos) || 0;
+    let p = pos;
+    const age = m.upd > 0 ? (Date.now() - m.upd) / 1000 : -1;
+    if (m.playing && age > 0 && (!(m.dur > 0) || age < m.dur + 5)) {
+      p = pos + age;
+      if (Number.isInteger(pos)) {
+        const a = m.upd / 1000 - pos;
+        if (sync.k !== key || a > sync.lo + 1.5 || a < sync.hi - 1.5) sync = { k: key, lo: a, hi: a }; // new track or seek
+        else { sync.lo = Math.min(sync.lo, a); sync.hi = Math.max(sync.hi, a); }
+        p = Date.now() / 1000 - (sync.lo + sync.hi - 1) / 2;
+      }
+    } else sync.k = '';
+    return m.dur > 0 ? Math.min(p, m.dur) : p;
+  }
+  function tick() {
+    const none = !m || m.none || !m.title;
+    cd.classList.toggle('playing', !none && !!m.playing);
+    $('#plCtl').classList.toggle('on', !none && !!m.playing);
+    const title = none ? '' : m.title, artist = none ? '' : cleanArtist(m.artist);
+    if (tEl.textContent !== title) tEl.textContent = tEl.title = title;
+    if (aEl.textContent !== artist) aEl.textContent = aEl.title = artist;
+    const src = (!none && m.art) || '';
+    art.onerror = () => art.removeAttribute('src'); // hidden without src
+    if ((art.dataset.src || '') !== src) { art.dataset.src = src; if (src) art.src = src; else art.removeAttribute('src'); }
+    const k = none ? '' : m.title + '\n' + m.artist;
+    if (k !== key) { key = k; since = Date.now(); retryAt = 0; show(k, null); }
+    if (none) return say('沒有正在播放的音樂');
+    const res = cache.get(k);
+    if (!res) {
+      if (Date.now() < retryAt) return;
+      say('歌詞載入中…');
+      if (loading !== k && Date.now() - since >= 1200) load(k, cleanTitle(m.title), artist, Math.round(+m.dur || 0)); // let the player settle the new track's length first
+      return;
+    }
+    show(k, res); say(res.msg || '');
+    const p = position() + 0.3; // lead: the line should light up as it starts, the fade takes 0.25 s
+    let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= p) i++;
+    if (i !== cur) {
+      for (const x of box.querySelectorAll('.on, .near, .near2')) x.classList.remove('on', 'near', 'near2');
+      cur = i;
+      const el = box.children[i];
+      if (el) el.classList.add('on');
+      for (const [d, c] of [[-1, 'near'], [1, 'near'], [-2, 'near2'], [2, 'near2']]) if (box.children[i + d]) box.children[i + d].classList.add(c);
+      box.scrollTo({ top: el ? el.offsetTop - (box.clientHeight - el.offsetHeight) / 2 : 0, behavior: 'smooth' });
+    }
+  }
+  setInterval(async () => {
+    if (!sec.classList.contains('on')) { if (document.body.classList.contains('pl-max')) setMax(false); return; }
+    if (polling) return;
+    polling = true;
+    try { const o = dg.vol && await dg.vol.get(); if (o && Date.now() > volHeld) drawVol(o.m ? 0 : Math.round(o.v * 100)); const x = await dg.media.last(); if (x) m = x; if (sec.classList.contains('on')) { tick(); drawBar(); } } finally { polling = false; }
+  }, 300);
 })();
 </script>
 

@@ -9,6 +9,9 @@
 #include "wallcapture.h"
 #include "autostart/autostart.h"
 #include <shellapi.h>
+#include <winhttp.h>
+#include <atomic>
+#include <thread>
 #pragma comment(lib, "dwmapi.lib")
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
@@ -36,7 +39,7 @@ size_t g_wallHash = 0;
 bool IsGlassTheme(const Json& v) { return v == Json("glass") || v == Json("glass-white") || v == Json("gaussian"); }
 
 const char* kKeys[] = {"pinned", "todos", "countdowns", "taskbar", "taskbarColor", "taskbarAlpha", "dockSize", "dockMagnify", "dockRunning", "dockPreview", "widgetCards", "widgetsSide",
-  "islandPeek", "islandClock", "display", "hideTaskbar", "tbPrev", "dockBottom", "dockExtras", "dockFromTaskbar", "dockAll", "dockAutoHide", "uiTheme", "showMenubar", "hideFromCapture",
+  "islandPeek", "islandClock", "display", "hideTaskbar", "tbPrev", "dockBottom", "dockExtras", "dockFromTaskbar", "dockAll", "dockAutoHide", "dockShowFs", "dockShowMax", "uiTheme", "showMenubar", "hideFromCapture",
   "menubarHideMax", "menubarSafe", "menubarClear", "showWidgets", "showDock", "showIsland", "runAsAdmin", "adminAutostart", "capturableV1"};
 
 template <class C> Json AllConfig(C& c) {
@@ -56,6 +59,25 @@ void SendWallMove(bool = false) { /* live DWM glass needs zero screenshot/move I
 void PushWallChanged() { if (g_win) g_win->send("wall:changed", Json::array()); }
 void LiveCapture() { /* live DWM glass needs zero screen capture */ }
 
+// full screen (player view): cover the whole monitor, topmost only while the window is the active one
+bool g_full = false;
+WINDOWPLACEMENT g_fullPrev{sizeof(WINDOWPLACEMENT)};
+void SetFull(HWND h, bool on) {
+  if (on == g_full) return;
+  if (on) {
+    MONITORINFO mi{sizeof mi};
+    if (!GetWindowPlacement(h, &g_fullPrev) || !GetMonitorInfoW(MonitorFromWindow(h, MONITOR_DEFAULTTONEAREST), &mi)) return;
+    if (IsZoomed(h)) ShowWindow(h, SW_RESTORE);
+    g_full = true;
+    const RECT& r = mi.rcMonitor;
+    SetWindowPos(h, HWND_TOPMOST, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_FRAMECHANGED);
+  } else {
+    g_full = false;
+    SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+    SetWindowPlacement(h, &g_fullPrev);
+  }
+}
+
 LRESULT Hook(PageHost& host, UINT m, WPARAM wp, LPARAM lp, LRESULT& out) {
   HWND h = host.hwnd();
   switch (m) {
@@ -72,7 +94,7 @@ LRESULT Hook(PageHost& host, UINT m, WPARAM wp, LPARAM lp, LRESULT& out) {
       }
       break;
     case WM_NCHITTEST: {
-      if (!IsZoomed(h)) {
+      if (!IsZoomed(h) && !g_full) {
         RECT rc{}; GetWindowRect(h, &rc);
         POINT pt{(short)LOWORD(lp), (short)HIWORD(lp)};
         const int b = 7;
@@ -99,10 +121,11 @@ LRESULT Hook(PageHost& host, UINT m, WPARAM wp, LPARAM lp, LRESULT& out) {
       break;
     case WM_EXITSIZEMOVE: SendWallMove(true); break;
     case WM_ACTIVATE:
+      if (g_full) SetWindowPos(h, LOWORD(wp) != WA_INACTIVE ? HWND_TOPMOST : HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
       host.send("win:focus", Json::array({LOWORD(wp) != WA_INACTIVE}));
       if (LOWORD(wp) != WA_INACTIVE && g_shotAt && GetTickCount64() - g_shotAt >= 60000) LiveCapture();   // back to the front after 60 s or more
       break;
-    case WM_CLOSE: CloseSettings(); out = 0; return true;
+    case WM_CLOSE: SetFull(h, false); CloseSettings(); out = 0; return true;
   }
   return false;
 }
@@ -118,13 +141,26 @@ void CloseSettings() {
   if (!g_win || !g_win->hwnd()) return;
   Cancel(g_guardTimer); Cancel(g_moveTimer); Cancel(g_wallTimer); g_guardTimer = g_moveTimer = g_wallTimer = 0;
   // Hide instead of destroying WebView2 so reopening Settings is instant with zero blank glass flash
+  g_win->send("settings:tab", Json::array({"general"}));   // the hidden page must not keep polling media / looking up lyrics on the player tab
   ShowWindow(g_win->hwnd(), SW_HIDE);
+}
+
+// From behind a fullscreen / windowed-fullscreen program a plain SetForegroundWindow is often refused: borrow its input state (as the Dock does).
+static void ForceForeground(HWND h) {
+  DWORD ft = GetWindowThreadProcessId(GetForegroundWindow(), nullptr), me = GetCurrentThreadId();
+  bool att = ft && ft != me && AttachThreadInput(me, ft, TRUE);
+  AllowSetForegroundWindow(ASFW_ANY);
+  BringWindowToTop(h); SetForegroundWindow(h); SwitchToThisWindow(h, TRUE);   // no topmost: it must not stay above everything
+  if (att) AttachThreadInput(me, ft, FALSE);
 }
 
 static void FadeInSettings(HWND h, bool noshow) {
   SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
   ShowWindow(h, noshow ? SW_SHOWNOACTIVATE : SW_SHOW);
-  if (!noshow) SetForegroundWindow(h);
+  if (!noshow) {
+    ForceForeground(h);
+    After(200, [h] { if (IsWindow(h) && IsWindowVisible(h) && !IsIconic(h) && GetForegroundWindow() != h) ForceForeground(h); });
+  }
   // Let DWM finish composing the first live HostBackdropBrush frame before revealing alpha
   auto step = std::make_shared<int>(0);
   auto t = std::make_shared<int>(0);
@@ -205,6 +241,37 @@ struct RealGuardWindow : IGuardWindow {
 bool RunSettingsGuard() { if (!g_win || !g_win->hwnd()) return false; RealGuardWindow w(g_win->hwnd()); return RunGuardOn(w); }
 
 // ---------------- channels + registration
+// lyric services that send no CORS headers, so the page cannot fetch them itself. Only these three hosts, GET, 512 KB.
+namespace {
+std::string LyricHttp(const std::string& url) {
+  static const std::pair<const char*, const wchar_t*> kHosts[] = {{"https://music.163.com/", L"music.163.com"}, {"https://lyrics.kugou.com/", L"lyrics.kugou.com"}, {"https://c.y.qq.com/", L"c.y.qq.com"}};
+  const wchar_t* host = nullptr; std::string path;
+  for (auto& k : kHosts) if (url.rfind(k.first, 0) == 0) { host = k.second; path = url.substr(strlen(k.first) - 1); }
+  std::string out;
+  if (!host || path.size() > 2000) return out;
+  for (char c : path) if ((unsigned char)c <= 32 || (unsigned char)c > 126) return out;   // the page sends it URL-encoded
+  std::wstring wpath(path.begin(), path.end());
+  HINTERNET ses = WinHttpOpen(L"Mozilla/5.0", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, nullptr, nullptr, 0); if (!ses) return out;
+  WinHttpSetTimeouts(ses, 4000, 4000, 4000, 6000);
+  HINTERNET con = WinHttpConnect(ses, host, INTERNET_DEFAULT_HTTPS_PORT, 0);
+  HINTERNET req = con ? WinHttpOpenRequest(con, L"GET", wpath.c_str(), nullptr, wcscmp(host, L"c.y.qq.com") ? L"https://music.163.com/" : L"https://y.qq.com/", nullptr, WINHTTP_FLAG_SECURE) : nullptr;
+  if (req && WinHttpSendRequest(req, nullptr, 0, nullptr, 0, 0, 0) && WinHttpReceiveResponse(req, nullptr)) {
+    char buf[8192]; DWORD got = 0;
+    while (out.size() < 524288 && WinHttpReadData(req, buf, sizeof buf, &got) && got) out.append(buf, got);
+  }
+  if (req) WinHttpCloseHandle(req);
+  if (con) WinHttpCloseHandle(con);
+  WinHttpCloseHandle(ses);
+  return out;
+}
+struct LyricJob { std::atomic<bool> done{false}; std::string body; };
+void PollLyric(std::shared_ptr<LyricJob> j, Reply r) {   // the reply must be sent from the main thread
+  if (!j->done) { After(100, [j, r] { PollLyric(j, r); }); return; }
+  auto parsed = Json::parse(j->body, nullptr, false);
+  R(r, parsed.is_discarded() ? Json() : parsed);
+}
+}
+
 void RegisterSettings(App& app) {
   auto& S = UiService::I(); S.app = &app; auto& C = S.ch;
   C.on("cfg:all", [](PageHost*, const Json&, Reply r) { R(r, AllConfig(UiService::I().app->cfg)); });
@@ -248,9 +315,16 @@ void RegisterSettings(App& app) {
     HWND h = from->hwnd(); std::string act = a[0].get<std::string>();
     if (act == "drag") { ReleaseCapture(); SendMessageW(h, WM_NCLBUTTONDOWN, HTCAPTION, 0); }
     else if (act == "min") ShowWindow(h, SW_MINIMIZE);
-    else if (act == "max") ShowWindow(h, IsZoomed(h) ? SW_RESTORE : SW_MAXIMIZE);
-    else if (act == "close") CloseSettings();
+    else if (act == "max") { if (g_full) SetFull(h, false); else ShowWindow(h, IsZoomed(h) ? SW_RESTORE : SW_MAXIMIZE); }
+    else if (act == "fs1") SetFull(h, true);
+    else if (act == "fs0") SetFull(h, false);
+    else if (act == "close") { SetFull(h, false); CloseSettings(); }
   }, false, false);
+  C.on("lyrics:get", [](PageHost*, const Json& a, Reply r) {
+    if (!a.size() || !a[0].is_string()) { R(r, Json()); return; }
+    auto j = std::make_shared<LyricJob>(); std::string url = a[0].get<std::string>();
+    std::thread([j, url] { j->body = LyricHttp(url); j->done = true; }).detach();
+    PollLyric(j, r); });
   C.on("dbg:log", [](PageHost*, const Json& a, Reply) { Log::d("page: %s", a.size() && a[0].is_string() ? a[0].get<std::string>().c_str() : ""); }, false, false);
   C.on("wall:get", [](PageHost* from, const Json&, Reply r) {   // the wallpaper picture + where this window sits on its display (css px of that display)
     if (!from || !from->hwnd()) { R(r, Json()); return; }

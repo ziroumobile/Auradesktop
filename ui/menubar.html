@@ -1,4 +1,4 @@
-﻿<!doctype html><meta charset="utf-8">
+<!doctype html><meta charset="utf-8">
 <link rel="stylesheet" href="shared.css">
 <style>
   html, body { height: 100%; }
@@ -194,11 +194,33 @@
   #cc { max-height: min(636px, calc(var(--sh, 700px) - 44px)); overflow-y: auto; } /* not 100vh: the window is only as tall as the open panel */
   #cc::-webkit-scrollbar { width: 6px; } #cc::-webkit-scrollbar-thumb { background: rgba(255,255,255,.25); border-radius: 3px; } #cc::-webkit-scrollbar-button { display: none; }
   .btn { margin-top: 10px; width: 100%; padding: 10px; border-radius: 14px; background: var(--tile); border: 1px solid var(--tile-line); text-align: center; font-size: 12.5px; font-weight: 600; cursor: pointer; } .btn:hover { background: rgba(255,255,255,.2); }
+  /* Notch mode (islandNotch, top bar only): the middle stays empty for the island; left and right items keep to their own side */
+  body.mb-notch #bar { display: grid; grid-template-columns: minmax(0,1fr) var(--ng) minmax(0,1fr); }
+  body.mb-notch #bar > .grp:first-child { grid-column: 1; justify-self: start; max-width: 100%; }
+  body.mb-notch #rgrp { grid-column: 3; justify-self: end; }
+  body.mb-notch #bar > .grp:first-child, body.mb-notch #rgrp { grid-row: 1; }
+  #rpins { display: none; } body.mb-notch #rpins:not(:empty) { display: flex; grid-column: 3; grid-row: 1; justify-self: start; }
+  body.pos-top:not(.mb-notch) #rgrp, body.pos-bottom #rgrp { flex: none; } /* crowded bar: the app name truncates, the clock stays on screen */
+  .mb-pin.mb-over { display: none; } #tmenu .tmi.off { opacity: .5; cursor: default; }
+  body.mb-notch #logo { flex: none; }
+  body.mb-notch #app { display: block; line-height: 22px; min-width: 0; }
+  body.mb-notch #rgrp.nf-tight { gap: 0; } body.mb-notch #rgrp.nf-tight .mi { padding: 0 4px !important; }
+  body.mb-notch #rgrp.nf-noperf #perft, body.mb-notch .mb-pin.nf-hide { display: none; }
+  /* pinned shortcuts that do not fit on the right continue left of the island, after the app name */
+  #lpins { display: none; } body.mb-notch #lpins:not(:empty) { display: flex; flex: none; align-items: center; gap: 2px; margin-left: 14px; }
+  /* panels open below the collapsed island (it is taller than the bar at the large size) */
+  body.mb-notch .panel, body.mb-notch #cc, body.mb-notch #lmenu, body.mb-notch #notifp { top: var(--nt); }
+  /* show desktop: a plain block left of the app icon, no glyph; it only lights up under the pointer (like the taskbar's corner) */
+  #showdt { flex: none; width: 12px; padding: 0; margin-left: -8px; height: 28px; border-radius: 0; } /* -8px undoes the bar's padding: flush with the screen edge */
+  #showdt:hover { background: rgba(255,255,255,.2); }
+  body.pos-left #showdt, body.pos-right #showdt { width: 100%; min-height: 12px; height: 12px; padding: 0; margin: -8px 0 0; align-self: auto; }
 </style>
 <div id="bar" data-hit>
   <div class="grp">
+    <div class="mi" id="showdt" title="顯示桌面"></div>
     <div class="mi" id="logo"><img src="icon-32.png"></div>
     <div class="mi name" id="app">桌面</div>
+    <div id="lpins"></div>
   </div>
   <div class="grp" id="rgrp">
     <div class="mi" id="bat"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="batfill" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg><span id="batp"></span></div>
@@ -213,6 +235,7 @@
     <div class="mi" id="clk"><span id="clkt"></span></div>
     <div class="mi" id="priv"></div>
   </div>
+  <div class="grp" id="rpins"></div>
 </div>
 <div id="veil"></div>
 <div id="privp" class="panel" data-hit><div class="pvh"><svg viewBox="0 0 24 24"><path d="M7 12.5V5.6a1.4 1.4 0 0 1 2.8 0V11h.5V3.4a1.4 1.4 0 0 1 2.8 0V11h.5V4.4a1.4 1.4 0 0 1 2.8 0V12h.5V7.4a1.4 1.4 0 0 1 2.8 0V15c0 4.4-3 7.5-7.2 7.5-3 0-4.7-1.3-6.2-3.6L3.3 13.8c-.8-1.3.9-2.6 2-1.5z"/></svg>隱私權</div><div class="pvl"></div><div id="prlist"></div></div>
@@ -415,6 +438,7 @@ const openAuraMenu = (anchor, key = 'logo') => openLmenu(key, anchor, 'Auradeskt
   { label: '離開 Auradesktop', ic: 'power', danger: true, fn: () => dg.menubarMenuDo('quit') },
 ]);
 $('#logo').onclick = () => openAuraMenu($('#logo'), 'logo');
+$('#showdt').onclick = () => dg.sys('desktop');
 $('#bar').addEventListener('contextmenu', (e) => {
   if (e.target.closest('.mi')) return;
   e.preventDefault();
@@ -586,6 +610,84 @@ const LINKS = [
 $('#links').innerHTML = LINKS.map(([l, w, ic]) => `<div class="lk" data-w="${w}"><svg viewBox="0 0 24 24">${ic}</svg>${l}</div>`).join('');
 $('#links').onclick = (e) => { const t = e.target.closest('.lk'); if (!t) return; closeCC(); dg.sys(t.dataset.w); };
 $('#open').onclick = () => { closeCC(); dg.openSettings(); };
+// ---- notch mode: keep the middle of the bar free for the collapsed island (250 dip playing, scaled by islandWidth / islandSize, plus 8 each side)
+let notchTop = 32;
+function applyNotch() {
+  const on = cfg.islandNotch === true && cfg.showIsland !== false && mbPos === 'top';
+  const w = Math.max(60, Math.min(100, Number(cfg.islandWidth ?? 100) || 100)) / 100;
+  const s = cfg.islandSize === 'sm' ? 0.84 : cfg.islandSize === 'lg' ? 1.16 : 1;
+  const st = document.documentElement.style;
+  st.setProperty('--ng', (Math.ceil(250 * w * s) + 16) + 'px');
+  const nt = Math.max(34, Math.ceil(34 * s) + 4);
+  st.setProperty('--nt', nt + 'px');
+  notchTop = on ? nt : 32;
+  document.body.classList.toggle('mb-notch', on);
+  fitNotch();
+}
+// menu bar capacity: at most 24 icons right of logo + app name (system items, clock and pinned shortcuts; the privacy dot is a transient light, not counted)
+const MB_MAX = 24;
+function mbPinMax(items, hasBat) {
+  const on = (k) => (items || {})[k] !== false;
+  let n = 1; // clock
+  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'cc']) if (on(k)) n++;
+  if (on('ime')) n += 2; // language + 中/A
+  if (hasBat && on('bat')) n++;
+  return Math.max(0, MB_MAX - n);
+}
+// notch: the right group holds at most 15 icons, the further pins continue right of the island. A crowded side is packed tighter
+// (padding, then the CPU/RAM text); pins with no room right of the island go left of it, after the app name, and are hidden only when that is full too
+const MB_RIGHT_MAX = 15;
+let pinEls = [];
+function fitNotch() {
+  const g = $('#rgrp'), rp = $('#rpins'), lp = $('#lpins'), pins = pinEls;
+  const on = document.body.classList.contains('mb-notch');
+  g.classList.remove('nf-tight', 'nf-noperf'); pins.forEach((p) => p.classList.remove('nf-hide', 'mb-over'));
+  lp.style.display = '';
+  // stored pins beyond the limit are kept in the config, just not shown
+  const total = Math.min(pins.length, mbPinMax(cfg.menubarItems, $('#bat').classList.contains('show')));
+  pins.slice(total).forEach((p) => p.classList.add('mb-over'));
+  let keep = total, mid = 0, room = 0; // keep = pins in the right group, mid = pins right of the island
+  if (on) {
+    room = ($('#bar').clientWidth - 16 - parseFloat(document.documentElement.style.getPropertyValue('--ng'))) / 2;
+    const width = (e) => e.getBoundingClientRect().width;
+    const sys = () => [...g.children].filter((e) => !e.classList.contains('mb-pin') && e.offsetWidth > 0);
+    keep = Math.min(total, Math.max(0, MB_RIGHT_MAX - sys().length));
+    const need = () => { // right group with its first `keep` pins, wherever the pins are right now
+      const v = sys(), n = v.length + keep;
+      const pw = g.classList.contains('nf-tight') ? 24 : 26;
+      return v.reduce((t, e) => t + width(e), 0) + keep * pw + (parseFloat(getComputedStyle(g).columnGap) || 0) * Math.max(0, n - 1);
+    };
+    const both = () => need() + (total > keep ? 8 + (total - keep) * 28 - 2 : 0); // 8 = space between the two, 28 = pin + gap
+    if (both() > room) g.classList.add('nf-tight');
+    if (both() > room) g.classList.add('nf-noperf');
+    while (keep > 0 && need() > room) keep--;
+    mid = Math.min(total - keep, Math.max(0, Math.floor((room - need() - 8 + 2) / 28)));
+  }
+  // move only what changed: re-inserting a pin on every refresh could swallow a click on it
+  const next = new Map();
+  for (let i = pins.length - 1; i >= 0; i--) {
+    const p = pins[i], to = i < keep || i >= total ? g : i < keep + mid ? rp : lp;
+    if (to === g) { if (p.parentNode !== g && p._home) p._home.replaceWith(p); continue; }
+    if (p.parentNode !== to) {
+      if (p.parentNode === g) { p._home = document.createComment('pin'); p.before(p._home); }
+      to.insertBefore(p, next.get(to) || null);
+    }
+    next.set(to, p);
+  }
+  const rest = total - keep - mid;
+  if (on && rest > 0) {
+    lp.style.display = 'none'; // measure logo + app name at their own width first; the pins never take from them
+    const v = [...lp.parentElement.children].filter((e) => e !== lp && e.offsetWidth > 0);
+    const used = v.reduce((t, e) => t + e.getBoundingClientRect().width + 2, 0);
+    lp.style.display = '';
+    const fit = Math.max(0, Math.floor((room - used - 14 + 2) / 28)); // 14 = #lpins margin, 28 = pin + gap
+    pins.slice(keep + mid + fit, total).forEach((p) => p.classList.add('nf-hide'));
+    if (!fit) lp.style.display = 'none';
+  }
+  if (fitObs) fitObs.takeRecords(); // our own changes must not start another round
+}
+let fitObs = null, fitRaf = 0;
+const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitNotch(); }); };
 let wantTucked = false;
 let pendingPanel = false;
 const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show'));
@@ -717,7 +819,7 @@ function drawMedia() {
   if (!has) { $('#mdp').innerHTML = '<div class="empty">目前沒有播放的媒體</div>'; return; }
   const p = mdPos(), pct = md.dur > 0 ? Math.min(100, p / md.dur * 100) : 0;
   if (!$('#mdp .mt')) $('#mdp').innerHTML = '<div class="mh"><img class="mart"><div class="mtx"><div class="mt"></div><div class="ma"></div></div></div><div class="mb"><i></i></div><div class="mtm"><span class="t1"></span><span class="t2"></span></div><div class="mc"><div data-c="prev"><svg viewBox="0 0 24 24">' + MD_ICON.prev + '</svg></div><div class="pp" data-c="playpause"><svg viewBox="0 0 24 24"></svg></div><div data-c="next"><svg viewBox="0 0 24 24">' + MD_ICON.next + '</svg></div></div>';
-  { const im = $('#mdp .mart'); if (md.art) { if (im.dataset.k !== md.art.length + md.title) { im.dataset.k = md.art.length + md.title; im.src = md.art; } im.style.display = ''; } else im.style.display = 'none'; }
+  { const im = $('#mdp .mart'); im.onerror = () => { im.style.display = 'none'; }; if (md.art) { if (im.dataset.k !== md.art.length + md.title) { im.dataset.k = md.art.length + md.title; im.src = md.art; im.style.display = ''; } else if (!im.complete || im.naturalWidth) im.style.display = ''; } else im.style.display = 'none'; }
   $('#mdp .mt').textContent = md.title; $('#mdp .ma').textContent = md.artist || md.app || '';
   $('#mdp .mb i').style.width = pct + '%'; $('#mdp .t1').textContent = fmtT(p); $('#mdp .t2').textContent = fmtT(md.dur);
   $('#mdp .pp svg').innerHTML = md.playing ? MD_ICON.pause : MD_ICON.play;
@@ -807,6 +909,9 @@ function showTmenu(e, s) {
         const next = pins.filter((_, i) => i !== pinIdx);
         dg.cfg.set('menubarPins', next);
       });
+    } else if (pins.filter((p) => p && p.target).length >= mbPinMax(cfg.menubarItems, $('#bat').classList.contains('show'))) {
+      const full = document.createElement('div'); full.className = 'tmi off'; full.textContent = '固定到選單列（最多 24 個）';
+      full.onclick = (ev) => ev.stopPropagation(); m.appendChild(full);
     } else {
       addItem('固定到選單列', '', () => {
         const next = pins.concat([{ name: s.name, target: s.exe, iconExe: s.iconExe || s.exe, kind: 'app' }]);
@@ -820,7 +925,7 @@ function showTmenu(e, s) {
   m.style.left = '0px'; m.style.top = '0px'; m.classList.add('show');
   const w = m.offsetWidth, h = m.offsetHeight;
   const x = Math.min(Math.max(8, e.clientX), innerWidth - w - 8);
-  const y = Math.max(32, e.clientY);
+  const y = Math.max(notchTop, e.clientY);
   m.style.left = x + 'px'; m.style.top = y + 'px';
   dg.mbExpand(Math.max(mbWant('tray'), y + h + 24));
 }
@@ -881,6 +986,7 @@ function applyMbItems(m) {
   for (const k of ['logo', 'app', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'cc']) {
     document.body.classList.toggle('mb-hide-' + k, m[k] === false);
   }
+  fitSoon(); // the pin limit and the notch layout depend on which items are on
 }
 const DEFAULT_MB_ORDER = ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
 function applyMbOrder(order) {
@@ -910,7 +1016,8 @@ let mbPos = 'top';
 function applyMbPins(pins) {
   const grp = $('#rgrp'), tr = $('#trbtn');
   if (!grp) return;
-  grp.querySelectorAll('.mb-pin').forEach((el) => el.remove());
+  pinEls.forEach((el) => { if (el.parentNode !== grp && el._home) el._home.remove(); el.remove(); });
+  pinEls = [];
   const list = Array.isArray(pins) ? pins : [];
   for (let i = 0; i < list.length; i++) {
     const p = list[i]; if (!p || !p.target) continue;
@@ -955,6 +1062,7 @@ function applyMbPins(pins) {
     };
     if (tr && tr.parentElement === grp) grp.insertBefore(el, tr);
     else grp.insertBefore(el, $('#clk'));
+    pinEls.push(el);
   }
 }
 function applyMbPos(p) {
@@ -962,8 +1070,12 @@ function applyMbPos(p) {
   document.body.classList.remove('pos-top', 'pos-bottom', 'pos-left', 'pos-right');
   document.body.classList.add('pos-' + mbPos);
   closeCC();
+  applyNotch();
   sendGR();
 }
+fitObs = new MutationObserver(fitSoon);
+fitObs.observe($('#bar'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
+addEventListener('resize', fitSoon);
 dg.cfg.onChange((k, v) => {
   cfg[k] = v;
   if (k === 'menubarClear') document.body.classList.toggle('clear', v !== false);
@@ -973,6 +1085,7 @@ dg.cfg.onChange((k, v) => {
   else if (k === 'menubarPins') { applyMbPins(v); }
   else if (k === 'menubarClockFmt') { clockFmt = v || 'default'; restartClock(); }
   else if (k === 'language') { setTimeout(tickClock, 20); }
+  if (k === 'islandNotch' || k === 'showIsland' || k === 'islandSize' || k === 'islandWidth') applyNotch();
   if ($('#cc').classList.contains('show')) drawTiles();
 });
 dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); });
