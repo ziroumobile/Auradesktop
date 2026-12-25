@@ -256,6 +256,9 @@ Window* NewWindow(const std::string& kind, int64_t displayId, Rect px, const std
   } else {
     DWORD ex = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | (o.taskbarEntry ? WS_EX_APPWINDOW : WS_EX_TOOLWINDOW) | (o.focusable ? 0 : WS_EX_NOACTIVATE) | (o.topmost ? WS_EX_TOPMOST : 0) | (i.ign ? WS_EX_TRANSPARENT : 0);
     i.hwnd = CreateWindowExW(ex, kOverlayClass, title.c_str(), WS_POPUP, px.x + S().shift.x, px.y + S().shift.y, px.w, px.h, nullptr, nullptr, GetModuleHandleW(nullptr), nullptr);
+    // our overlays cover whole monitors: without this Windows reports "a full screen app is running" and programs
+    // (Discord and others) hold back their notifications and taskbar flashing
+    SetPropW(i.hwnd, L"NonRudeHWND", (HANDLE)TRUE);
     if (i.hwnd) {
       SetLayeredWindowAttributes(i.hwnd, 0, 255, LWA_ALPHA);
       int one = 1; DwmSetWindowAttribute(i.hwnd, 33, &one, 4); DwmSetWindowAttribute(i.hwnd, 20, &one, 4);

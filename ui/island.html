@@ -203,6 +203,16 @@
   #neck.play .mini { justify-content: space-between; padding: 0 12px; }
   #neck.play .mini .ti, #neck.timer-only .mini .ti { display: none; }
   #neck.timer-only .mini .tmr { display: flex; }
+  /* search results, under the capsule (same dark glass) */
+  #sres { position: fixed; left: 50%; transform: translateX(-50%); width: calc(440px * var(--is-w, 1)); max-height: 420px; overflow-y: auto; box-sizing: border-box; padding: 8px; border-radius: 22px; display: none; text-align: left; color: #fff;
+    background: rgba(30,31,36,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.45); font: 13px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  #sres.on { display: block; } #sres::-webkit-scrollbar { width: 0; }
+  #sres .sh { font-size: 11px; font-weight: 600; opacity: .5; padding: 7px 10px 3px; }
+  #sres .sr { display: flex; align-items: center; gap: 11px; padding: 6px 10px; border-radius: 11px; cursor: pointer; } #sres .sr.on { background: #0a84ff; }
+  #sres .si { width: 26px; height: 26px; flex: none; display: grid; place-items: center; } #sres .si img { width: 26px; height: 26px; object-fit: contain; }
+  #sres .si svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #sres .st { min-width: 0; display: flex; flex-direction: column; } #sres .st b { font-weight: 500; font-size: 13.5px; }
+  #sres .st b, #sres .st small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #sres .st small { font-size: 11px; opacity: .6; } #sres .st small:empty { display: none; }
 </style>
 <div class="isl-row">
 <div id="neck" data-hit></div>
@@ -223,6 +233,7 @@
   </div>
 </div>
 <div id="bubble" data-hit title="次要活動"></div>
+<div id="sres" data-hit data-noi18n></div>
 <svg id="drop" viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
 </div>
 <script src="shared.js"></script>
@@ -336,7 +347,13 @@ function applyNotchBar() {
 function applyIslandCfg(k, v) {
   const s = document.documentElement.style;
   if (k in notchCfg) { notchCfg[k] = v; applyNotchBar(); }
-  if (k === 'islandNotch') { document.body.classList.toggle('notch', v === true); syncNeck(); }
+  if (k === 'islandNotch') {
+    const was = document.body.classList.contains('notch'); document.body.classList.toggle('notch', v === true); syncNeck();
+    // switching between island and notch: the new shape drops out of the screen edge (not at startup)
+    if (was !== (v === true) && performance.now() > 3000) document.querySelector('.isl-row').animate(
+      [{ transform: 'translateY(-120%) scale(.55, .7)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }],
+      { duration: 620, easing: 'cubic-bezier(.3,1.25,.4,1)', delay: 120, fill: 'backwards' });
+  }
   else if (k === 'islandClock') { idleClock = v === true; render(); }
   else if (k === 'islandPrivacy') { showPriv = v !== false; drawIPriv(); }
   else if (k === 'islandSize') s.setProperty('--is-scale', v === 'sm' ? '0.84' : v === 'lg' ? '1.16' : '1');
@@ -495,10 +512,13 @@ function finishPull(commit) {
   };
   cancelAnimationFrame(pullRaf); pullRaf = requestAnimationFrame(step);
 }
+let searchClosedAt = 0;
 function setSearchMode(v, from = 0) {
   if (searchMode === v) return;
   clearPull();
   searchMode = v;
+  if (!v) { hideResults(); searchClosedAt = Date.now(); }
+  const sin = $('#isSearchIn'); if (sin) sin.value = '';
   if (v && open) { open = false; pill.classList.remove('open'); }
   playDrop(v, from);
   pill.classList.toggle('search', v);
@@ -507,37 +527,82 @@ function setSearchMode(v, from = 0) {
   dg.island.state(v || open, v);
   drawIPriv();
   if (v) {
-    setTimeout(() => { const inp = $('#isSearchIn'); if (inp) { inp.focus(); inp.select(); } }, 60);
+    for (const ms of [60, 250, 600]) setTimeout(focusSearch, ms);   // again after the drop animation, when the window has the keyboard
   }
 }
-function runIslandSearch(q) {
-  q = (q || '').trim();
-  if (!q) return setSearchMode(false);
+// ---- results under the search box: best match, programs, Windows settings, files, web
+const SETTINGS = [['顯示器','Display','display 螢幕 解析度 resolution','display'],['音效','Sound','sound audio volume 音量 喇叭','sound'],['通知','Notifications','notification','notifications'],['專注','Focus','focus 勿擾','quiethours'],['電源與電池','Power & battery','power battery sleep 睡眠','powersleep'],['儲存空間','Storage','storage disk 磁碟','storagesense'],['多工','Multitasking','multitasking snap','multitasking'],['系統資訊','About this PC','about system 關於','about'],['藍牙與裝置','Bluetooth & devices','bluetooth device','bluetooth'],['印表機與掃描器','Printers & scanners','printer scanner','printers'],['滑鼠','Mouse','mouse cursor 游標','mousetouchpad'],['觸控板','Touchpad','touchpad','devices-touchpad'],['鍵盤','Typing','keyboard typing 輸入','typing'],['網路和網際網路','Network & internet','network internet','network'],['Wi-Fi','Wi-Fi','wifi wlan 無線','network-wifi'],['乙太網路','Ethernet','ethernet lan','network-ethernet'],['VPN','VPN','vpn','network-vpn'],['個人化','Personalization','personalize theme 佈景','personalization'],['背景','Background','wallpaper background 桌布','personalization-background'],['色彩','Colors','color dark light 深色','colors'],['鎖定畫面','Lock screen','lock screen','lockscreen'],['工作列','Taskbar','taskbar','taskbar'],['已安裝的應用程式','Installed apps','apps uninstall 解除安裝 移除','appsfeatures'],['預設應用程式','Default apps','default 預設','defaultapps'],['啟動應用程式','Startup apps','startup 開機','startupapps'],['帳戶','Accounts','account 使用者','yourinfo'],['登入選項','Sign-in options','password pin 密碼 指紋','signinoptions'],['日期和時間','Date & time','date time 時間 時區','dateandtime'],['語言與地區','Language & region','language region 語言','regionlanguage'],['協助工具','Accessibility','accessibility','easeofaccess'],['隱私權與安全性','Privacy & security','privacy security','privacy'],['位置','Location','location gps 定位','privacy-location'],['Windows Update','Windows Update','update 更新','windowsupdate']];
+const sres = $('#sres');
+let sitems = [], ssel = 0, sseq = 0, sdeb = 0, slang = 'zh-TW';
+dg.cfg.get('language').then((l) => { slang = l || 'en'; });
+const sT = (zh, en) => (slang.startsWith('zh') ? zh : en);
+const GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
+const GLOBE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>';
+const DOC = '<svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
+function webTarget(q) {
+  if (/^https?:\/\//i.test(q) || /^ms-settings:/i.test(q)) return q;
+  if (/^[a-z0-9-]+(\.[a-z]{2,})(\/.*)?$/i.test(q)) return 'https://' + q;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(q);
+}
+function hideResults() { clearTimeout(sdeb); sseq++; sitems = []; if (sres.classList.contains('on')) { sres.classList.remove('on'); if (searchMode) dg.island.state(true, true, false); } }
+function selectRow(i) {
+  ssel = Math.max(0, Math.min(sitems.length - 1, i));
+  sres.querySelectorAll('.sr').forEach((r, j) => r.classList.toggle('on', j === ssel));
+  const el = sres.querySelectorAll('.sr')[ssel]; if (el) el.scrollIntoView({ block: 'nearest' });
+}
+function openRow(i) { const it = sitems[i]; if (!it) return; dg.launch(it.target); const inp = $('#isSearchIn'); if (inp) inp.value = ''; setSearchMode(false); }
+function drawResults(q, data) {
   const low = q.toLowerCase();
-  const quickMap = {
-    '設定': 'ms-settings:', 'settings': 'ms-settings:',
-    '記事本': 'notepad.exe', 'notepad': 'notepad.exe',
-    '小算盤': 'calc.exe', 'calc': 'calc.exe',
-    '檔案總管': 'explorer.exe', 'explorer': 'explorer.exe',
-    '工作管理員': 'taskmgr.exe', 'taskmgr': 'taskmgr.exe',
-    'cmd': 'cmd.exe', 'terminal': 'wt.exe', '終端機': 'wt.exe',
-  };
-  let target = '';
-  if (quickMap[low]) target = quickMap[low];
-  else if (/^https?:\/\//i.test(q) || /^ms-settings:/i.test(q)) target = q;
-  else if (/^[a-z0-9-]+(\.[a-z]{2,})(\/.*)?$/i.test(q)) target = 'https://' + q;
-  else target = 'https://www.google.com/search?q=' + encodeURIComponent(q);
-  if (window.dg && dg.launch) dg.launch(target);
-  const inp = $('#isSearchIn'); if (inp) inp.value = '';
-  setSearchMode(false);
+  const sets = SETTINGS.filter((s) => (s[0] + ' ' + s[1] + ' ' + s[2] + ' 設定 settings').toLowerCase().includes(low) && !['設定', 'settings'].includes(low)).slice(0, 4)
+    .map((s) => ({ name: sT(s[0], s[1]), sub: sT('系統設定', 'System settings'), target: 'ms-settings:' + s[3], svg: GEAR }));
+  if (['設定', 'settings', 'setting'].includes(low)) sets.unshift({ name: sT('設定', 'Settings'), sub: sT('系統設定', 'System settings'), target: 'ms-settings:', svg: GEAR });
+  const apps = ((data && data.apps) || []).map((a) => ({ name: a.name, sub: sT('應用程式', 'App'), target: a.target, icon: a.icon, ask: a.target, svg: DOC }));
+  const files = ((data && data.files) || []).map((f) => ({ name: f.name, sub: f.path, target: f.path, ask: f.path, svg: DOC }));
+  const best = apps[0] || sets[0] || files[0];
+  const groups = [[sT('最佳比對', 'Top hit'), best ? [best] : []], [sT('應用程式', 'Apps'), apps.filter((x) => x !== best)], [sT('設定', 'Settings'), sets.filter((x) => x !== best)],
+    [sT('檔案與資料夾', 'Files & folders'), files.filter((x) => x !== best)], [sT('網頁', 'Web'), [{ name: sT('在網路上搜尋「', 'Search the web for “') + q + sT('」', '”'), sub: '', target: webTarget(q), svg: GLOBE }]]];
+  sres.textContent = ''; sitems = [];
+  for (const [title, rows] of groups) {
+    if (!rows.length) continue;
+    const h = document.createElement('div'); h.className = 'sh'; h.textContent = title; sres.appendChild(h);
+    for (const it of rows) {
+      const i = sitems.push(it) - 1, r = document.createElement('div'); r.className = 'sr';
+      r.innerHTML = '<span class="si">' + it.svg + '</span><span class="st"><b></b><small></small></span>';
+      r.querySelector('b').textContent = it.name; r.querySelector('small').textContent = it.sub;
+      const set = (url) => { if (url) { const im = new Image(); im.src = url; const c = r.querySelector('.si'); c.textContent = ''; c.appendChild(im); } };
+      if (it.icon) set(it.icon); else if (it.ask && dg.icon) dg.icon(it.ask).then(set);
+      r.onmousemove = () => selectRow(i); r.onclick = (e) => { e.stopPropagation(); openRow(i); };
+      sres.appendChild(r);
+    }
+  }
+  if (!sres.classList.contains('on')) dg.island.state(true, true, true);
+  const box = pill.getBoundingClientRect(); sres.style.top = Math.round(box.top + 48 + 8) + 'px';
+  sres.classList.add('on'); sres.scrollTop = 0; selectRow(0); if (window.dgSendHits) dgSendHits();
+}
+function queryResults(q) {
+  q = q.trim(); clearTimeout(sdeb);
+  if (!q) return hideResults();
+  const seq = ++sseq;
+  sdeb = setTimeout(async () => {
+    const data = dg.search ? await dg.search(q) : null;
+    if (seq === sseq && searchMode) drawResults(q, data);
+  }, 120);
 }
 const _sin = $('#isSearchIn'), _sclose = $('#isSearchClose');
+function focusSearch() { if (searchMode && _sin && document.activeElement !== _sin) _sin.focus(); }
+addEventListener('focus', focusSearch);
+// the island does not activate on a click by itself, so ask for the keyboard again when the box is pressed
+if (_sin) _sin.addEventListener('pointerdown', () => dg.island.state(true, true, sres.classList.contains('on')));
+// a press anywhere else on the box or the results must not take the caret away
+addEventListener('mousedown', (e) => { if (searchMode && e.target !== _sin) e.preventDefault(); }, true);
 if (_sin) {
   _sin.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); runIslandSearch(_sin.value); }
+    if (e.key === 'Enter') { e.preventDefault(); if (sitems.length) openRow(ssel); else if (_sin.value.trim()) { dg.launch(webTarget(_sin.value.trim())); _sin.value = ''; setSearchMode(false); } }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); selectRow(ssel + (e.key === 'ArrowDown' ? 1 : -1)); }
     else if (e.key === 'Escape') { e.preventDefault(); setSearchMode(false); }
   });
 }
+if (_sin) _sin.addEventListener('input', () => queryResults(_sin.value));
 if (_sclose) _sclose.addEventListener('click', (e) => { e.stopPropagation(); setSearchMode(false); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
@@ -552,6 +617,8 @@ $('#neck').addEventListener('click', () => { setSearchMode(false); setOpen(false
 $('#neck').addEventListener('mouseenter', () => clearTimeout(hoverOutT));
 $('#neck').addEventListener('mouseleave', () => { if (expandMode !== 'hover' || !open) return; clearTimeout(hoverOutT); hoverOutT = setTimeout(() => setOpen(false), 220); });
 dg.island.onClose(() => { setOpen(false); setSearchMode(false); });
+// the magnifier on the menu bar opens and closes. Pressing it is also a click outside, which has already closed the box: do not reopen it
+if (dg.island.onSearch) dg.island.onSearch(() => { if (searchMode) setSearchMode(false); else if (Date.now() - searchClosedAt > 600) setSearchMode(true); });
 // click or hover to open; while open, a click on the island's empty area closes it (buttons and the title do their own thing); clicks elsewhere arrive from the main process
 pill.addEventListener('mouseenter', () => {
   clearTimeout(hoverOutT);

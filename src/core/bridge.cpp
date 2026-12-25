@@ -66,9 +66,21 @@ void BridgeReceive(Window& from, const std::string& raw) {
 }
 
 bool BridgeCall(Bridge& br, const std::string& ch, const Json& args, Reply reply) {
-  auto it = br.p->table.find(ch);
-  if (it == br.p->table.end()) return false;
   static Window dummy(nullptr);
+  auto it = br.p->table.find(ch);
+  if (it == br.p->table.end()) {
+    // only the sends that do not care which window they came from
+    if (ch != "media:cmd" && ch != "vol:set" && ch != "mute:set") return false;
+    auto sit = br.p->sendTable.find(ch);
+    if (sit == br.p->sendTable.end()) return false;
+    for (auto& fn : sit->second) {
+      try { fn(dummy, args); }
+      catch (const std::exception& e) { Log::d("[fallback] send handler %s threw: %s", ch.c_str(), e.what()); }
+      catch (...) { Log::d("[fallback] send handler %s threw", ch.c_str()); }
+    }
+    if (reply) reply(Json(nullptr));
+    return true;
+  }
   try { it->second(dummy, args, reply ? std::move(reply) : Reply([](const Json&) {})); }
   catch (const std::exception& e) { Log::d("[fallback] handler %s threw: %s", ch.c_str(), e.what()); if (reply) reply(Json(nullptr)); }
   catch (...) { Log::d("[fallback] handler %s threw", ch.c_str()); if (reply) reply(Json(nullptr)); }

@@ -1,4 +1,4 @@
-﻿<!doctype html><meta charset="utf-8">
+<!doctype html><meta charset="utf-8">
 <style>
 /* slim overlay scrollbars instead of the white Windows ones */
 ::-webkit-scrollbar { width: 10px; height: 10px; background: transparent; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-corner { background: transparent; }
@@ -98,7 +98,7 @@
   .pin { display: flex; align-items: center; gap: 12px; padding: 9px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
   .pin img { width: 30px; height: 30px; object-fit: contain; } .pin .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .pin button { background: rgba(255,255,255,.08); color: #eceef5; border: 0; border-radius: 8px; padding: 5px 11px; cursor: pointer; font: inherit; } .pin button:hover { background: rgba(255,255,255,.16); }
-  .mb-order { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .mb-order { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; padding: 9px 9px 2px 0; margin-top: -3px; }   /* room for the remove badges: a scroller clips what sticks out */
   .mb-chip { display: inline-flex; align-items: center; gap: 5px; padding: 7px 8px; border-radius: 12px; background: rgba(255,255,255,.08); border: 1px solid var(--line); color: #fff; font-size: 13px; cursor: grab; user-select: none; flex: none; transition: background .12s, border-color .12s, transform .12s; }
   .mb-chip .mb-ic { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; gap: 3px; font-size: 12.5px; font-weight: 600; letter-spacing: .5px; }
   .mb-chip .mb-ic svg { width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -287,6 +287,51 @@
   #player .pl-line.on { font-size: 32px; opacity: 1; }
   body.pl-max #player .pl-line { font-size: 34px; padding: 14px 16px; } body.pl-max #player .pl-line.on { font-size: 48px; }
   body.pl-max main { overflow: hidden; }
+  /* record: large cover, black band with faint grooves, soft platter ring around it */
+  #player .pl-cd { border: 0; margin: 16px 0 30px; box-shadow: 0 0 0 14px rgba(255,255,255,.055), 0 22px 50px 10px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.07);
+    background: repeating-radial-gradient(circle, rgba(255,255,255,0) 0 3px, rgba(255,255,255,.028) 3px 4px),
+      conic-gradient(from 30deg, #070708, #1b1b1e 40deg, #070708 100deg, #070708 180deg, #1b1b1e 220deg, #070708 280deg, #070708); }
+  #player .pl-cover { inset: 17%; border: 0; box-shadow: 0 0 0 4px #050506; background: #1c1c1f; }
+  #player .pl-cd::after { display: none; }
+  #player .pl-title, #player .pl-artist { cursor: pointer; }
+  /* lyrics on / off slides instead of jumping */
+  #player .pl-wrap { transition: grid-template-columns .5s cubic-bezier(.3,.9,.3,1); }
+  #player .pl-left { transition: padding .5s cubic-bezier(.3,.9,.3,1); }
+  #player .pl-right { transition: opacity .35s ease, transform .5s cubic-bezier(.3,.9,.3,1), visibility 0s; }
+  #player .pl-wrap.nolyr { grid-template-columns: minmax(0, 5fr) minmax(0, 0fr); }
+  #player .pl-wrap.nolyr .pl-right { display: flex; opacity: 0; transform: translateX(60px); visibility: hidden; pointer-events: none; transition: opacity .3s ease, transform .5s cubic-bezier(.3,.9,.3,1), visibility 0s .5s; }
+  #player .pl-lyrics { overscroll-behavior: contain; }
+  /* wheeled back through the song: every line readable */
+  #player .pl-lyrics.browse .pl-line { opacity: .6; } #player .pl-lyrics.browse .pl-line.on { opacity: 1; }
+  #player .pl-row { grid-template-columns: 44px 44px 1fr 44px 44px; }
+  #player .pl-wrap.fan .pl-right { padding-top: 0; }
+  #player .pl-wrap.fan .pl-lyrics { overflow: hidden; -webkit-mask-image: none; mask-image: none; }
+  #player .pl-wrap.fan .pl-lyrics::before, #player .pl-wrap.fan .pl-lyrics::after { display: none; }
+  #player .pl-wrap.fan .pl-line { position: absolute; left: 0; top: 50%; width: max-content; padding-top: 4px; padding-bottom: 4px; padding-right: 0; white-space: nowrap; text-align: left;
+    transform-origin: calc(-1 * var(--hub, 300px)) 50%; transform: translateY(-50%) rotate(calc(var(--k, 3) * 12deg)); opacity: 0; transition: transform .35s cubic-bezier(.3,1.1,.35,1), opacity .25s; }
+  #player .pl-wrap.fan .pl-line[data-k="0"] { opacity: 1; }
+  #player .pl-wrap.fan .pl-line[data-k="1"], #player .pl-wrap.fan .pl-line[data-k="-1"] { opacity: .62; }
+  #player .pl-wrap.fan .pl-line[data-k="2"], #player .pl-wrap.fan .pl-line[data-k="-2"] { opacity: .36; }
+  /* scrolling list: large Apple Music style lines */
+  #player .pl-wrap:not(.fan) .pl-line { font-size: 30px; line-height: 1.4; } #player .pl-wrap:not(.fan) .pl-line.on { font-size: 40px; }
+  body.pl-max #player .pl-wrap:not(.fan) .pl-line { font-size: 44px; } body.pl-max #player .pl-wrap:not(.fan) .pl-line.on { font-size: 58px; }
+  /* plain square cover instead of the record */
+  #player .pl-cd { transition: border-radius .4s ease, box-shadow .4s ease; }
+  #player .pl-cover { transition: inset .4s ease, border-radius .4s ease; }
+  #player .pl-cd.sq { animation: none; border-radius: 16px; background: none; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+  #player .pl-cd.sq .pl-cover { inset: 0; border-radius: 16px; box-shadow: none; }
+  .pl-off { position: absolute; right: 6px; bottom: 6px; display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); opacity: .45; transition: opacity .2s; }
+  .pl-off:hover { opacity: 1; } .pl-off button { width: 26px; height: 24px; border: 0; border-radius: 7px; background: var(--card); color: inherit; cursor: pointer; } .pl-off span { min-width: 52px; text-align: center; }
+  /* remove badge on the top-right corner of every menu bar icon (built-in and user pins) */
+  .mb-chip, .mb-pin-chip { position: relative; }
+  .mb-x, body .mb-pin-chip .mb-pin-x { position: absolute; top: -7px; right: -7px; width: 18px; height: 18px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: #3a3c46; color: #fff; font-size: 12px; line-height: 1; cursor: pointer; z-index: 2; }
+  .mb-chip button.mb-x { width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: #3a3c46; }
+  .mb-chip button.mb-x:hover, body .mb-pin-chip .mb-pin-x:hover { background: #ff453a; }
+  body.gaussian .mb-chip button.mb-x, body.gaussian .mb-pin-chip .mb-pin-x { background: rgba(70,72,86,.92); }
+  body.glass .mb-chip button.mb-x, body.glass .mb-pin-chip .mb-pin-x { background: rgba(40,42,50,.94); }
+  body.glass-white .mb-chip button.mb-x, body.glass-white .mb-pin-chip .mb-pin-x { background: rgba(255,255,255,.94); color: #111827; border-color: rgba(15,23,42,.18); }
+  body.glass-white .mb-chip button.mb-x:hover, body.glass-white .mb-pin-chip .mb-pin-x:hover { background: #ff453a; color: #fff; }
+  .mb-pin-chip { padding-right: 12px !important; }
 </style>
 <div id="winBar"><div id="winDrag"></div><div id="winBtns"><button type="button" data-w="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button type="button" data-w="max" title="最大化／還原"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button><button type="button" class="x" data-w="close" title="關閉"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div></div>
 <nav>
@@ -306,15 +351,15 @@
       <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="txt"><div class="t">介面主題</div><div class="d">淺黑、自訂參數的高斯模糊，或液態玻璃（黑／白）</div></div><div class="ctl"><select data-key="uiTheme"><option value="dark">淺黑</option><option value="gaussian">高斯模糊</option><option value="glass">液態玻璃-黑</option><option value="glass-white">液態玻璃-白</option></select></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">回報</div></div><div class="d">在 GitHub Issue 回報問題或提出建議。</div><div class="ctl"><button type="button" class="btn-reset" id="btnContact">前往回報</button></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg></div><div class="t">贊助</div></div><div class="d">支持 Auradesktop 持續開發與維護。</div><div class="ctl"><button type="button" class="btn-reset pri" id="btnSponsor">贊助支持</button></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div class="t">關於我</div></div><div class="ctl"><button type="button" class="btn-reset" id="btnAbout">查看詳情</button></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div class="t">關於我</div></div><div class="d">查看作者與版本資訊。</div><div class="ctl"><button type="button" class="btn-reset" id="btnAbout">查看詳情</button></div></div>
       <div class="card wide full upd"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div><div class="txt"><div class="t">更新 <span id="updVer" style="font-weight:400;color:var(--muted);font-size:12px"></span></div><div id="updSt">尚未檢查更新。</div><div id="updBar"><i></i></div></div><div class="ctl"><button type="button" class="btn-reset" id="updCheck">檢查更新</button><button type="button" class="btn-reset pri" id="updGo" style="display:none">下載並重新啟動</button></div></div>
     </div>
   </section>
   <section id="player"><div class="sec-hd"><div><h2>播放器</h2><p class="sub">目前播放曲目的封面與同步歌詞。歌詞來自 QQ 音樂、網易雲音樂、酷狗與 LRCLIB，只會送出歌名、歌手與歌曲長度。</p></div></div>
     <div class="glass-panel pl-wrap">
       <button type="button" id="plMax" title="放大／縮小"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
-      <div class="pl-left"><div class="pl-cd" id="plCd"><div class="pl-cover"><img id="plArt" alt=""></div></div><div class="pl-title" id="plTitle" data-noi18n></div><div class="pl-artist" id="plArtist" data-noi18n></div><div class="pl-bar" id="plBar"><span id="plNow" data-noi18n></span><div class="pl-track" id="plSeek"><i></i></div><span id="plDur" data-noi18n></span></div><div class="pl-row"><div class="pl-volbox" id="plVolBox"><button type="button" class="pl-ic" id="plVolBtn" title="音量"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button><div class="pl-vol"><input type="range" id="plVol" min="0" max="100" step="1" aria-label="音量"><span id="plVolN" data-noi18n></span></div></div><div class="pl-ctl" id="plCtl"><button type="button" data-c="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-c="playpause" title="播放／暫停"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5 20 12 7 19.5z"/><path class="i-pause" d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/></svg></button><button type="button" data-c="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div><button type="button" class="pl-ic on" id="plLyrBtn" title="顯示／隱藏歌詞"><svg viewBox="0 0 24 24"><path class="line" d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 8.5h3v3L9.5 14H8l1-2.5H8zM13 8.5h3v3L14.500 14H13l1-2.500h-1z"/></svg></button></div></div>
-      <div class="pl-right"><div class="pl-msg" id="plMsg">沒有正在播放的音樂</div><div class="pl-lyrics" id="plLyrics" data-noi18n></div></div>
+      <div class="pl-left"><div class="pl-cd" id="plCd"><div class="pl-cover"><img id="plArt" alt=""></div></div><div class="pl-title" id="plTitle" data-noi18n></div><div class="pl-artist" id="plArtist" data-noi18n></div><div class="pl-bar" id="plBar"><span id="plNow" data-noi18n></span><div class="pl-track" id="plSeek"><i></i></div><span id="plDur" data-noi18n></span></div><div class="pl-row"><div class="pl-volbox" id="plVolBox"><button type="button" class="pl-ic" id="plVolBtn" title="音量"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button><div class="pl-vol"><input type="range" id="plVol" min="0" max="100" step="1" aria-label="音量"><span id="plVolN" data-noi18n></span></div></div><button type="button" class="pl-ic" id="plCoverBtn" title="封面樣式"><svg viewBox="0 0 24 24"><rect class="line" x="4" y="4" width="16" height="16" rx="3"/><circle class="line" cx="12" cy="12" r="4"/></svg></button><div class="pl-ctl" id="plCtl"><button type="button" data-c="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-c="playpause" title="播放／暫停"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5 20 12 7 19.5z"/><path class="i-pause" d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/></svg></button><button type="button" data-c="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div><button type="button" class="pl-ic" id="plStyleBtn" title="歌詞樣式"><svg viewBox="0 0 24 24"><path class="line" d="M4 12h16M5 5l14 5M5 19l14-5"/></svg></button><button type="button" class="pl-ic on" id="plLyrBtn" title="顯示／隱藏歌詞"><svg viewBox="0 0 24 24"><path class="line" d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 8.5h3v3L9.5 14H8l1-2.5H8zM13 8.5h3v3L14.500 14H13l1-2.500h-1z"/></svg></button></div></div>
+      <div class="pl-right"><div class="pl-msg" id="plMsg">沒有正在播放的音樂</div><div class="pl-lyrics" id="plLyrics" data-noi18n></div><div class="pl-off" title="歌詞快慢"><button type="button" id="plSlow">−</button><span id="plOff" data-noi18n></span><button type="button" id="plFast">+</button></div></div>
     </div>
   </section>
   <section id="menubar"><div class="sec-hd"><div><h2>選單列</h2><p class="sub">自訂選單列位置與顯示項目（時間與隱私指示燈固定顯示）</p></div><button type="button" class="btn-reset" data-reset="menubar">恢復預設</button></div>
@@ -338,6 +383,7 @@
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></div><div class="t">常駐程式</div></div><div class="d">開機啟動的常駐程式清單。</div><div class="ctl"><input type="checkbox" data-mb="tray"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></div><div class="t">音量</div></div><div class="d">系統音量、輸出裝置與應用程式混音器。</div><div class="ctl"><input type="checkbox" data-mb="vol"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9"/></svg></div><div class="t">網路</div></div><div class="d">顯示 Wi-Fi／有線網路連線狀態。</div><div class="ctl"><input type="checkbox" data-mb="net"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div><div class="t">搜尋</div></div><div class="d">放大鏡圖示，點一下打開搜尋框。</div><div class="ctl"><input type="checkbox" data-mb="search"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div><div class="t">控制中心</div></div><div class="d">快速開關小工具、Dock、靈動島與亮度。</div><div class="ctl"><input type="checkbox" data-mb="cc"></div></label>
     </div>
     <div class="h3-row"><h3>右側圖示順序</h3><button type="button" class="btn-reset" data-reset="mbOrder">恢復預設</button></div>
@@ -365,9 +411,9 @@
   </section>
   <section id="dock"><div class="sec-hd"><div><h2>Dock 美化</h2><p class="sub">尺寸、位置、材質、動畫、啟動台與釘選程式</p></div><button type="button" class="btn-reset" data-reset="dock">恢復預設</button></div>
     <div class="grid">
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg></div><div class="txt"><div class="t">顯示 Dock</div><div class="d">底部程式列，顯示釘選與執行中的程式。</div></div><div class="ctl"><input type="checkbox" data-key="showDock"></div></label>
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4" fill="#ff3b30" stroke="none"/><rect x="4" y="8" width="12" height="12" rx="3"/></svg></div><div class="txt"><div class="t">通知數量角標</div><div class="d">在 Dock 圖示右上角顯示未讀通知紅點與數量（支援 Discord、Telegram、Windows 通知等）。</div></div><div class="ctl"><input type="checkbox" data-key="dockBadges"></div></label>
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="txt"><div class="t">通知提示</div><div class="d">收到未讀通知時，圖示會跳動並顯示紅橘色呼吸光暈提醒。</div></div><div class="ctl"><input type="checkbox" data-key="dockNotifAlert"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg></div><div class="t">顯示 Dock</div></div><div class="d">底部程式列，顯示釘選與執行中的程式。</div><div class="ctl"><input type="checkbox" data-key="showDock"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4" fill="#ff3b30" stroke="none"/><rect x="4" y="8" width="12" height="12" rx="3"/></svg></div><div class="t">通知數量角標</div></div><div class="d">在 Dock 圖示右上角顯示未讀通知紅點與數量（支援 Discord、Telegram、Windows 通知等）。</div><div class="ctl"><input type="checkbox" data-key="dockBadges"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="t">通知提示</div></div><div class="d">收到未讀通知時，圖示會跳動並顯示紅橘色呼吸光暈提醒。</div><div class="ctl"><input type="checkbox" data-key="dockNotifAlert"></div></label>
     </div>
     <div class="h3-row"><h3>行為</h3><button type="button" class="btn-reset" data-reset="dockBehavior">恢復預設</button></div>
     <div class="grid">
@@ -446,9 +492,9 @@
   </section>
   <section id="widgets"><div class="sec-hd"><div><h2>桌面小工具</h2><p class="sub">選擇要顯示哪些卡片與放在哪一側</p></div><button type="button" class="btn-reset" data-reset="widgets">恢復預設</button></div>
     <div class="grid">
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><div class="txt"><div class="t">顯示桌面小工具</div><div class="d">在桌面顯示時鐘、天氣、性能圓環、音樂、月曆、待辦與倒數日。</div></div><div class="ctl"><input type="checkbox" data-key="showWidgets"></div></label>
-      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></div><div class="txt"><div class="t">位置</div><div class="d">可單獨拖曳每塊小工具任意擺放，靠近上下左右邊緣會自動像積木一樣磁吸拼接</div></div><div class="ctl"><select data-key="widgetsSide"><option value="right">螢幕右側</option><option value="left">螢幕左側</option><option value="custom">自訂拼接（可拖曳）</option></select><button type="button" class="btn-reset" id="wdResetPos">重置位置</button></div></div>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><div class="t">顯示桌面小工具</div></div><div class="d">在桌面顯示時鐘、天氣、性能圓環、音樂、月曆、待辦與倒數日。</div><div class="ctl"><input type="checkbox" data-key="showWidgets"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="t">鎖定小工具位置</div></div><div class="d">開啟後防止誤觸拖曳小工具。</div><div class="ctl"><input type="checkbox" data-key="widgetsLocked"></div></label>
+      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></div><div class="txt"><div class="t">位置</div><div class="d">可單獨拖曳每塊小工具任意擺放，靠近上下左右邊緣會自動像積木一樣磁吸拼接</div></div><div class="ctl"><select data-key="widgetsSide"><option value="right">螢幕右側</option><option value="left">螢幕左側</option><option value="custom">自訂拼接（可拖曳）</option></select><button type="button" class="btn-reset" id="wdResetPos">重置位置</button></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">時鐘</div></div><div class="d">顯示目前時間與日期。</div><div class="ctl"><div class="wsize-bar" data-wsize="clock"></div><input type="checkbox" data-card="clock"></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 8.2 4 4 0 0 0 6.5 16h11z"/></svg></div><div class="t">天氣</div></div><div class="d">顯示目前氣溫、體感、濕度、風速與更新時間。</div><div class="ctl"><div class="wsize-bar" data-wsize="weather"></div><input type="checkbox" data-card="weather"></div></div>
       <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/></svg></div><div class="t">性能圓環</div></div><div class="d">即時顯示 CPU、記憶體與顯卡使用率。</div><div class="ctl"><div class="wsize-bar" data-wsize="perf"></div><input type="checkbox" data-card="perf"></div></div>
@@ -460,8 +506,8 @@
   </section>
   <section id="island"><div class="sec-hd"><div><h2>靈動島</h2><p class="sub">設定大小、顯示螢幕、展開方式與動畫效果</p></div><button type="button" class="btn-reset" data-reset="island">恢復預設</button></div>
     <div class="grid">
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg></div><div class="txt"><div class="t">顯示靈動島</div><div class="d">頂端的音樂與時間，滑鼠移上去或點擊可展開。</div></div><div class="ctl"><input type="checkbox" data-key="showIsland"></div></label>
-      <label class="card wide tg"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h4c0 3 1 4 3 4h4c2 0 3-1 3-4h4"/></svg></div><div class="txt"><div class="t">瀏海模式</div><div class="d">靈動島貼齊螢幕頂端，外觀參考 iPhone 動態島</div></div><div class="ctl"><input type="checkbox" data-key="islandNotch"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg></div><div class="t">顯示靈動島</div></div><div class="d">頂端的音樂與時間，滑鼠移上去或點擊可展開。</div><div class="ctl"><input type="checkbox" data-key="showIsland"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 5h4c0 3 1 4 3 4h4c2 0 3-1 3-4h4"/></svg></div><div class="t">瀏海模式</div></div><div class="d">靈動島貼齊螢幕頂端，外觀參考 iPhone 動態島</div><div class="ctl"><input type="checkbox" data-key="islandNotch"></div></label>
     </div>
     <div class="h3-row"><h3>內容</h3><button type="button" class="btn-reset" data-reset="islContent">恢復預設</button></div>
     <div class="grid">
@@ -585,11 +631,11 @@ try { const _ct = localStorage.getItem('dgUiTheme'); if (_ct) applyTheme(_ct); }
 dg.cfg.onChange((k, v) => { if (k === 'uiTheme') applyTheme(v); });
 const PRESETS = {
   general: { uiTheme: 'gaussian', dblClickHideIcons: false, hideFromCapture: false },
-  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, cc: true }, menubarOrder: ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
+  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true }, menubarOrder: ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
   mbBehavior: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true },
   mbClockFmt: { menubarClockFmt: 'default' },
-  mbItems: { menubarItems: { logo: true, app: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, cc: true } },
-  mbOrder: { menubarOrder: ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
+  mbItems: { menubarItems: { logo: true, app: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true } },
+  mbOrder: { menubarOrder: ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
   taskbar: { taskbar: 'off', taskbarColor: '#212121', taskbarAlpha: 40 },
   dockSize: { dockSize: 42, dockGap: 8 },
   dockPos: { dockPos: 'bottom', dockAlign: 'center', dockBottom: 6 },
@@ -689,13 +735,14 @@ function bind() {
   syncClockFmt();
   drawMbOrder();
 }
-const MB_ORDER_DEF = ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
-const MB_LABELS = { bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', cc: '控制中心' };
+const MB_ORDER_DEF = ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
+const MB_LABELS = { bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', search: '搜尋', cc: '控制中心' };
 const MB_ICONS = {
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   bat: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg>',
   perf: '<svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21"/></svg>',
   snip: '<svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.8"/></svg>',
-  ime: '<span>中</span><span>繁</span>',
+  ime: '<svg viewBox="0 0 24 24"><path d="M4 7h12M10 4v3M7 7c0 6 4 10 8 12M14 14l5 6M19 14l-5 6"/></svg>',
   media: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="#fff" stroke="none"/></svg>',
   tray: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
   vol: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
@@ -703,22 +750,30 @@ const MB_ICONS = {
   cc: '<svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>'
 };
 function normMbOrder(o) {
-  const arr = Array.isArray(o) ? o.filter((k) => MB_LABELS[k]) : [];
+  const arr = Array.isArray(o) ? o.filter((k) => MB_LABELS[k]) : []; if (!arr.includes('search')) arr.unshift('search');
   for (const k of MB_ORDER_DEF) if (!arr.includes(k)) arr.push(k);
   return arr;
 }
 let mbDragFrom = -1;
 function drawMbOrder() {
   const box = $('#mbOrderBox'); if (!box) return;
-  const order = normMbOrder(cfg.menubarOrder);
+  const all = normMbOrder(cfg.menubarOrder);
   const items = cfg.menubarItems || {};
+  const order = all.filter((k) => items[k] !== false);   // switched-off icons leave the row
   box.innerHTML = '';
   order.forEach((k, i) => {
     const ch = document.createElement('div');
-    ch.className = 'mb-chip' + (items[k] === false ? ' off' : '');
+    ch.className = 'mb-chip';
     ch.dataset.idx = String(i);
     ch.title = MB_LABELS[k] + '（按住拖曳調整順序）';
-    ch.innerHTML = `<span class="mb-ic">${MB_ICONS[k]}</span>`;
+    ch.innerHTML = `<span class="mb-ic">${MB_ICONS[k]}</span><button type="button" class="mb-x" title="移除" aria-label="移除">×</button>`;
+    const x = ch.querySelector('.mb-x');
+    x.onpointerdown = (e) => e.stopPropagation();   // not the start of a drag
+    x.onclick = () => {
+      cfg.menubarItems = { ...(cfg.menubarItems || {}), [k]: false }; dg.cfg.set('menubarItems', cfg.menubarItems);
+      const sw = document.querySelector('[data-mb="' + k + '"]'); if (sw) sw.checked = false;
+      drawMbOrder();
+    };
     ch.style.cursor = 'grab';
     ch.style.padding = '8px 14px';
     ch.style.touchAction = 'none';
@@ -781,9 +836,10 @@ function drawMbOrder() {
         const from = mbDragFrom;
         mbDragFrom = -1;
         if (from >= 0 && curTarget >= 0 && curTarget !== from) {
-          const next = [...order];
-          const [it] = next.splice(from, 1);
-          next.splice(curTarget, 0, it);
+          const shown = [...order];
+          const [it] = shown.splice(from, 1);
+          shown.splice(curTarget, 0, it);
+          let n = 0; const next = all.map((v) => (items[v] !== false ? shown[n++] : v));   // hidden icons keep their slot
           cfg.menubarOrder = next;
           dg.cfg.set('menubarOrder', next);
           drawMbOrder();
@@ -826,6 +882,8 @@ function fmtClockPrev(fmt) {
     return tok;
   }).join('');
 }
+// write only when the untranslated source changed
+function setSrcText(el, txt) { if (el.dataset.src !== txt) { el.dataset.src = txt; el.textContent = txt; } }
 function syncClockFmt() {
   const sel = $('#clkPreset'), pv = $('#clkPrev');
   if (!sel || !pv) return;
@@ -838,14 +896,15 @@ function syncClockFmt() {
   for (const o of sel.options) {
     const ex = fmtClockPrev(o.value);
     const txt = o.value === 'default' ? `${ex}（預設）` : `${ex}（${labels[o.value] || ''}）`;
-    if (o.textContent !== txt) o.textContent = txt;
+    setSrcText(o, txt);
   }
   const known = [...sel.options].map((o) => o.value);
   sel.value = known.includes(cur) ? cur : 'default';
-  pv.textContent = '預覽：' + fmtClockPrev(sel.value);
+  setSrcText(pv, '預覽：' + fmtClockPrev(sel.value));
+  if (window.dgI18n) window.dgI18n.apply(window.dgI18n.getLang());   // translate now, not a frame later
   sel.onchange = () => {
     const val = sel.value || 'default';
-    cfg.menubarClockFmt = val; pv.textContent = '預覽：' + fmtClockPrev(val); dg.cfg.set('menubarClockFmt', val);
+    cfg.menubarClockFmt = val; setSrcText(pv, '預覽：' + fmtClockPrev(val)); dg.cfg.set('menubarClockFmt', val);
   };
 }
 $$('#glassTabs button').forEach((b) => b.onclick = () => {
@@ -989,7 +1048,7 @@ const MB_MAX = 24;
 function mbPinMax(items, hasBat) {
   const on = (k) => (items || {})[k] !== false;
   let n = 1; // clock
-  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'cc']) if (on(k)) n++;
+  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'search', 'cc']) if (on(k)) n++;
   if (on('ime')) n += 2; // language + 中/A
   if (hasBat && on('bat')) n++;
   return Math.max(0, MB_MAX - n);
@@ -1144,7 +1203,48 @@ function wireMbPins() {
   const volBox = $('#plVolBox'), lyrBtn = $('#plLyrBtn');
   $('#plVolBtn').onclick = () => volBox.classList.toggle('open');
   addEventListener('pointerdown', (e) => { if (!volBox.contains(e.target)) volBox.classList.remove('open'); });
-  lyrBtn.onclick = () => { const hide = $('#player .pl-wrap').classList.toggle('nolyr'); lyrBtn.classList.toggle('on', !hide); cur = -2; };
+  lyrBtn.onclick = () => { const hide = $('#player .pl-wrap').classList.toggle('nolyr'); lyrBtn.classList.toggle('on', !hide); setTimeout(() => { cur = -2; }, 520); };
+  tEl.onclick = aEl.onclick = () => lyrBtn.click();
+  // wheel / touchpad over the lyrics: stay where the user scrolled for a few seconds, then follow the song again
+  const wrap = $('#player .pl-wrap'), styleBtn = $('#plStyleBtn');
+  let browseTimer = 0, fanShift = 0;
+  const follow = () => { clearTimeout(browseTimer); browseTimer = 0; fanShift = 0; box.classList.remove('browse'); cur = -2; };
+  box.addEventListener('wheel', (e) => {
+    box.classList.add('browse'); clearTimeout(browseTimer); browseTimer = setTimeout(follow, 4000);
+    if (wrap.classList.contains('fan')) { fanShift += Math.sign(e.deltaY); cur = -2; }
+  }, { passive: true });
+  // fan style: line `c` lies flat, two before it above and two after it below; long lines shrink to fit their spoke
+  function fanLayout(c) {
+    const W = box.clientWidth, H = box.clientHeight, r0 = Math.max(60, W * .07), hub = document.body.classList.contains('pl-max') ? 340 : 250;
+    [...box.children].forEach((el, j) => {
+      const k = Math.max(-3, Math.min(3, j - c));
+      el.dataset.k = k; el.style.setProperty('--k', k); el.style.setProperty('--hub', hub + 'px');
+      el.style.paddingLeft = r0 + 'px'; el.style.fontSize = '';
+      if (Math.abs(k) > 2) return;
+      const reach = k ? (H / 2 - 30) / Math.sin(Math.abs(k) * 12 * Math.PI / 180) - hub : W;
+      const len = Math.max(120, Math.min(W, reach) - r0 - 12), used = el.scrollWidth - r0;
+      const size = (document.body.classList.contains('pl-max') ? [66, 46, 34] : [46, 32, 24])[Math.abs(k)];
+      el.style.fontSize = size + 'px';
+      const w = el.scrollWidth - r0; if (w > len) el.style.fontSize = Math.max(11, size * len / w) + 'px';
+    });
+  }
+  const setStyle = (fan) => {
+    wrap.classList.toggle('fan', fan); styleBtn.classList.toggle('on', fan); localStorage.setItem('plStyle', fan ? 'fan' : 'list');
+    for (const d of box.children) d.style.fontSize = d.style.paddingLeft = '';
+    box.scrollTop = 0; follow();
+  };
+  styleBtn.onclick = () => setStyle(!wrap.classList.contains('fan'));
+  setStyle(localStorage.getItem('plStyle') === 'fan');
+  addEventListener('resize', () => { cur = -2; });
+  let offset = +localStorage.getItem('plOffset') || 0;
+  const drawOff = () => { $('#plOff').textContent = (offset > 0 ? '+' : '') + offset.toFixed(1) + 's'; };
+  const nudge = (d) => { offset = Math.max(-5, Math.min(5, Math.round((offset + d) * 10) / 10)); localStorage.setItem('plOffset', offset); drawOff(); cur = -2; };
+  $('#plSlow').onclick = () => nudge(-0.5); $('#plFast').onclick = () => nudge(0.5); drawOff();
+  const coverBtn = $('#plCoverBtn');
+  const setCover = (sq) => { cd.classList.toggle('sq', sq); coverBtn.classList.toggle('on', sq); localStorage.setItem('plCover', sq ? 'square' : 'vinyl'); };
+  coverBtn.onclick = () => setCover(!cd.classList.contains('sq'));
+  setCover(localStorage.getItem('plCover') === 'square');
+  setInterval(() => { if (sec.classList.contains('on') && lines.length) tick(); }, 100);   // lines change on time, not on the 300 ms poll
   $('#plMax').onclick = () => setMax(!document.body.classList.contains('pl-max'));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && document.body.classList.contains('pl-max')) setMax(false); });
   const NOISE = /official|music\s*video|lyrics?|audio|visuali[sz]er|\bm\/?v\b|\bhd\b|\b4k\b|官方|歌詞|歌词|完整版|高音質|動態/i;
@@ -1190,48 +1290,65 @@ function wireMbPins() {
   const alike = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
   const CREDIT = /^(作\s*[词詞曲]|[词詞曲]|编\s*曲|編\s*曲|制作人|製作人|[合和]\s*[声聲]|混音)\s*[:：]/;
   const timed = (text) => parseLrc(text).filter((l) => !CREDIT.test(l.s));
-  async function netease(title, artist, dur) {
+  // Players often report a romanised name ("Yuuri") where the Chinese sources list the original one (優里)
+  const latin = (s) => !/[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(s);
+  async function artistNames(title, artist, dur) {
+    const p = title.split(/\s+[-–—]\s+/), names = [artist, p.length === 2 ? p[0] : ''].filter(Boolean);
+    if (dg.lyricsGet && artist && latin(artist)) try {
+      const r = await dg.lyricsGet('https://music.163.com/api/search/get?' + new URLSearchParams({ type: 1, limit: 10, s: title + ' ' + artist }));
+      const s = (((r && r.result) || {}).songs || []).find((s) => norm(s.name) === norm(title) && (!(dur > 0) || Math.abs(s.duration / 1000 - dur) <= 3));
+      for (const a of (s && s.artists) || []) if (!latin(a.name)) names.push(a.name);
+    } catch (e) { dg.log('lyrics artist: ' + (e && e.message)); }
+    return names;
+  }
+  const by = (names, who) => !names.length || names.some((n) => alike(n, who));
+  async function netease(title, artist, dur, names) {
     const r = await dg.lyricsGet('https://music.163.com/api/search/get?' + new URLSearchParams({ type: 1, limit: 10, s: title + ' ' + artist }));
     const hit = (((r && r.result) || {}).songs || []).map((s) => ({ s, off: dur > 0 ? Math.abs(s.duration / 1000 - dur) : 0 }))
-      .filter((x) => x.off <= 4 && (alike(x.s.name, title) || (x.off <= 2 && (x.s.artists || []).some((a) => alike(a.name, artist)))))
+      .filter((x) => x.off <= 4 && (x.s.artists || []).some((a) => by(names, a.name)) && (alike(x.s.name, title) || x.off <= 2))
       .sort((a, b) => (alike(b.s.name, title) - alike(a.s.name, title)) || a.off - b.off)[0];
     if (!hit) return null;
     const l = await dg.lyricsGet('https://music.163.com/api/song/lyric?' + new URLSearchParams({ id: hit.s.id, lv: 1 }));
     return (l && l.lrc && timed(l.lrc.lyric)) || null;
   }
-  async function kugou(title, artist, dur) {
+  async function kugou(title, artist, dur, names) {
     if (!(dur > 0)) return null;
-    const r = await dg.lyricsGet('https://lyrics.kugou.com/search?' + new URLSearchParams({ ver: 1, man: 'yes', client: 'pc', keyword: artist + ' - ' + title, duration: dur * 1000 }));
-    const c = ((r && r.candidates) || []).find((x) => Math.abs(x.duration / 1000 - dur) <= 4 && alike(x.song, title));
+    const r = await dg.lyricsGet('https://lyrics.kugou.com/search?' + new URLSearchParams({ ver: 1, man: 'yes', client: 'pc', keyword: (names[names.length - 1] || artist) + ' - ' + title, duration: dur * 1000 }));
+    const c = ((r && r.candidates) || []).find((x) => Math.abs(x.duration / 1000 - dur) <= 4 && alike(x.song, title) && by(names, x.singer));
     if (!c) return null;
     const l = await dg.lyricsGet('https://lyrics.kugou.com/download?' + new URLSearchParams({ ver: 1, client: 'pc', id: c.id, accesskey: c.accesskey, fmt: 'lrc', charset: 'utf8' }));
     return (l && l.content && timed(new TextDecoder().decode(Uint8Array.from(atob(l.content), (ch) => ch.charCodeAt(0))))) || null;
   }
-  // QQ Music: its quick search gives no track length, so without an artist match the last line has to fit the song
-  async function qqmusic(title, artist, dur) {
+  // QQ Music: its quick search gives no track length, so the last line also has to fit inside the song
+  async function qqmusic(title, artist, dur, names) {
     const r = await dg.lyricsGet('https://c.y.qq.com/splcloud/fcgi-bin/smartbox_new.fcg?' + new URLSearchParams({ format: 'json', key: title }));
-    const hits = ((((r && r.data) || {}).song || {}).itemlist || []).filter((s) => alike(s.name, title))
-      .sort((a, b) => alike(b.singer, artist) - alike(a.singer, artist) || (norm(b.name) === norm(title)) - (norm(a.name) === norm(title)));
+    const hits = ((((r && r.data) || {}).song || {}).itemlist || []).filter((s) => alike(s.name, title) && by(names, s.singer))
+      .sort((a, b) => (norm(b.name) === norm(title)) - (norm(a.name) === norm(title)));
     for (const s of hits.slice(0, 2)) {
       const l = await dg.lyricsGet('https://c.y.qq.com/lyric/fcgi-bin/fcg_query_lyric_new.fcg?' + new URLSearchParams({ songmid: s.mid, format: 'json', nobase64: 1, g_tk: 5381 }));
       const got = (l && l.lyric && timed(l.lyric)) || [];
-      if (!got.length) continue;
-      const last = got[got.length - 1].t;
-      if (dur > 0 ? last <= dur + 5 && (alike(s.singer, artist) || last >= dur - 45) : alike(s.singer, artist)) return got;
+      if (got.length && (!(dur > 0) || got[got.length - 1].t <= dur + 5)) return got;
     }
     return null;
   }
   // order: QQ Music, NetEase, Kugou, then LRCLIB
+  const cjk = (ls) => ls.filter((l) => /[\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]/.test(l.s)).length > ls.length * .3;
   async function find(title, artist, dur) {
+    const names = await artistNames(title, artist, dur);
     if (dg.lyricsGet) for (const source of [qqmusic, netease, kugou]) {
-      try { const found = await source(title, artist, dur); if (found && found.length) return { lines: found }; } catch (e) { dg.log('lyrics ' + source.name + ': ' + (e && e.message)); }
+      try { const found = await source(title, artist, dur, names); if (found && found.length) {
+        if (cjk(found)) return { lines: found };
+        const other = await lookup(title, artist, dur).catch(() => null);   // e.g. the English version of a Japanese song came first
+        return other && other.lines && cjk(other.lines) ? other : { lines: found };
+      } } catch (e) { dg.log('lyrics ' + source.name + ': ' + (e && e.message)); }
     }
-    return lookup(title, artist, dur);
+    const res = await lookup(title, artist, dur), alias = names[names.length - 1];
+    return res.msg && alias && alias !== artist ? lookup(title, alias, dur) : res;
   }
   const say = (t) => { if (msg.dataset.k !== t) { msg.dataset.k = t; msg.textContent = t; } };
   function show(k, res) {
     if (shown === k && res) return;
-    shown = res ? k : ''; lines = (res && res.lines) || []; cur = -1; box.textContent = ''; box.scrollTop = 0;
+    shown = res ? k : ''; lines = (res && res.lines) || []; cur = -1; follow(); box.textContent = ''; box.scrollTop = 0;
     for (const l of lines) { const d = document.createElement('div'); d.className = 'pl-line'; d.textContent = l.s; box.appendChild(d); }
   }
   async function load(k, title, artist, dur) {
@@ -1285,7 +1402,7 @@ function wireMbPins() {
       return;
     }
     show(k, res); say(res.msg || '');
-    const p = position() + 0.3; // lead: the line should light up as it starts, the fade takes 0.25 s
+    const p = position() + 1.0 + offset; // lead: the line should light up as it starts, the fade takes 0.25 s
     let i = -1; while (i + 1 < lines.length && lines[i + 1].t <= p) i++;
     if (i !== cur) {
       for (const x of box.querySelectorAll('.on, .near, .near2')) x.classList.remove('on', 'near', 'near2');
@@ -1293,7 +1410,8 @@ function wireMbPins() {
       const el = box.children[i];
       if (el) el.classList.add('on');
       for (const [d, c] of [[-1, 'near'], [1, 'near'], [-2, 'near2'], [2, 'near2']]) if (box.children[i + d]) box.children[i + d].classList.add(c);
-      box.scrollTo({ top: el ? el.offsetTop - (box.clientHeight - el.offsetHeight) / 2 : 0, behavior: 'smooth' });
+      if (wrap.classList.contains('fan')) fanLayout(Math.max(0, Math.min(lines.length - 1, Math.max(0, i) + fanShift)));
+      else if (!browseTimer) box.scrollTo({ top: el ? el.offsetTop - (box.clientHeight - el.offsetHeight) / 2 : 0, behavior: 'smooth' });
     }
   }
   setInterval(async () => {

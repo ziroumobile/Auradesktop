@@ -57,6 +57,10 @@ class DockController {
   void edgeStep(); void peekStep();
   void reconcileGlass();
   bool backerWanted(const DockWin& dw) const;
+  std::set<int64_t> gameDisplays_; std::map<int64_t, HWND> gameWnd_;
+  void stayAboveOwnFullscreen();
+  void listenForFlashes();           // taskbar button flashing: a program asking for attention without sending a notification
+  void onFlash(int64_t hwnd);
   void updateGlassRects(DockWin& dw, const Json& gr);
   std::shared_ptr<DockWin> find(const Window* w) const;
   bool knownHwnd(int64_t id) const;
@@ -110,6 +114,7 @@ class DockController {
   bool started_ = false, relayoutPending_ = false; int64_t relayoutTimer_ = 0; std::string layoutSig_;
   // running
   std::map<std::string, int> runOrder_; int runSeq_ = 0; std::string runSig_;
+  std::set<int64_t> flashing_; void* flashWnd_ = nullptr;
   std::map<std::string, std::string> descCache_; bool descBusy_ = false;
   std::map<std::string, std::string> resolvedPin_;
   // store pins

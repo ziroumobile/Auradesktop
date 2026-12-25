@@ -17,7 +17,7 @@ class MenubarController {
   struct Bar {
     std::shared_ptr<IWin> w; int64_t disp = 0; bool primary = false;
     bool tall = false; int tallH = MB_WIN;         // dip (height for top/bottom, width for left/right)
-    bool wasDown = false;
+    bool wasDown = false; HWND lastFg = nullptr;
     Hysteresis hy; bool max = false, fs = false, fsGlass = false, cond = false, peeked = false;
     int dwell = 0, pendUnpeek = 0, rebound = 0;
     int sentTuck = -1;                              // last mbtuck sent (-1 never)

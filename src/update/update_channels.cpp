@@ -62,4 +62,25 @@ void RegisterUpdateChannels(Channels& C) {
     // if the shutdown hangs the new build can never replace the exe and the old process stays: end it hard (the taskbar watchdog restores the bar)
     std::thread([data] { Sleep(15000); update::LogLine(data, "apply: old process still alive after 15 s, terminating it"); TerminateProcess(GetCurrentProcess(), 0); }).detach(); });
 }
+// Once per start: tell the user a newer release exists (the window has "don't show again";
+// the manual check in Settings keeps working either way).
+void StartUpdateNotice(std::function<void(const std::string&)> show) {
+  Json off = S().cfg->get("updateNotice");
+  if ((off.is_boolean() && !off.get<bool>()) || !update::CanUpdate()) return;
+  struct State { std::atomic<bool> done{false}; std::mutex m; std::string version; };
+  auto st = std::make_shared<State>();
+  std::thread([st] {
+    Sleep(8000);                                   // let the desktop come up first
+    const update::Info inf = update::Check();
+    if (inf.ok && inf.newer) { std::lock_guard<std::mutex> l(st->m); st->version = inf.version; }
+    st->done = true;
+  }).detach();
+  auto id = std::make_shared<int>(0);
+  *id = Every(500, [st, id, show] {                // windows belong to the main thread
+    if (!st->done) return;
+    Cancel(*id);
+    std::string v; { std::lock_guard<std::mutex> l(st->m); v = st->version; }
+    if (!v.empty()) show(v);
+  });
+}
 }  // namespace dgn

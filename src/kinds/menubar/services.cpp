@@ -216,6 +216,7 @@ void Services::handlers() {
   });
   bus_.on("bright:get", [this](IWin&, const Json&, Reply r) { r(sys_.brightGet()); });
   bus_.on("net:info", [this](IWin&, const Json&, Reply r) { r(sys_.netInfo()); });
+  bus_.on("net:wifi", [this](IWin&, const Json& a, Reply r) { r(sys_.wifi(arg0(a))); });
   bus_.on("startup:list", [this](IWin&, const Json&, Reply r) { r(sys_.startupList()); });
   bus_.on("startup:action", [this](IWin&, const Json& a, Reply r) { r(sys_.startupAction(arg0(a))); });
 
@@ -236,6 +237,7 @@ void Services::handlers() {
     if (s == "quick") sys_.pressWinCombo(0x41); else if (s == "notify") sys_.pressWinCombo(0x4E); else if (s == "start") sys_.pressWinKey();
     else if (s == "desktop") sys_.pressWinCombo(0x44);   // Win+D: show the desktop, again to bring the windows back
     else if (s == "snip") sys_.openUrl(L"ms-screenclip:");
+    else if (s == "wififlyout") sys_.openUrl(L"ms-availablenetworks:");
     else if (std::regex_match(s, ms)) sys_.openUrl(W(s));
   });
   bus_.onSend("ime:toggle", [this](IWin&, const Json& a) {

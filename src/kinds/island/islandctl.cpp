@@ -26,22 +26,50 @@ std::vector<Display> IslandController::wantedDisplays() const {
 }
 
 void IslandController::start() {
-  bus_.onSend("island:state", [this](IWin&, const Json& a) {
+  bus_.onSend("island:state", [this](IWin& from, const Json& a) {
     bool on = a.is_array() && !a.empty() && a[0].is_boolean() && a[0].get<bool>();
     bool focus = a.is_array() && a.size() >= 2 && a[1].is_boolean() && a[1].get<bool>();
     onState(on);
+    const bool tall = on && a.size() >= 3 && a[2].is_boolean() && a[2].get<bool>();   // search results under the box need more room
+    for (auto& w : wins_) {
+      if (!w || !w->alive() || w->hwnd() != from.hwnd()) continue;
+      for (auto& d : env_.displays()) if (d.id == w->displayId()) { Rect r = rectFor(d); if (tall) r.h = PxOf(560, d.scale); w->setBoundsPx(r); break; }
+    }
     for (auto& w : wins_) {
       if (!w || !w->alive()) continue;
-      HWND h = w->hwnd(); if (!h) continue;
+      HWND h = w->hwnd(); if (!h || h != from.hwnd()) continue;   // one island per screen: only the one in use gets the keyboard
       LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
       if (focus && on) {
         if (ex & WS_EX_NOACTIVATE) SetWindowLongPtrW(h, GWL_EXSTYLE, ex & ~(LONG_PTR)WS_EX_NOACTIVATE);
-        SetForegroundWindow(h);
-        SetFocus(h);
+        // only when the keyboard is elsewhere: doing it again (e.g. when the results open) would pull the focus off the text box
+        const HWND fg = GetForegroundWindow();
+        if (fg != h) {
+          // the click or drag that opened the box went to the WebView process, so Windows would refuse a plain SetForegroundWindow
+          const DWORD me = GetCurrentThreadId(), ft = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
+          const bool att = ft && ft != me && AttachThreadInput(me, ft, TRUE);
+          INPUT nudge{}; nudge.type = INPUT_MOUSE; nudge.mi.dwFlags = MOUSEEVENTF_MOVE;   // a zero move: counts as our input, which lets us take the foreground
+          SendInput(1, &nudge, sizeof(nudge));
+          SetForegroundWindow(h);
+          SetFocus(h);
+          if (att) AttachThreadInput(me, ft, FALSE);
+        }
       } else {
         if (!(ex & WS_EX_NOACTIVATE)) SetWindowLongPtrW(h, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE);
       }
     }
+  });
+  // the magnifier on the menu bar: open the search box of the island on that screen
+  bus_.onSend("island:search", [this](IWin& from, const Json&) {
+    const HMONITOR mon = MonitorFromWindow(from.hwnd(), MONITOR_DEFAULTTONEAREST);
+    std::shared_ptr<IWin> pick;
+    for (auto& w : wins_) {
+      if (!w || !w->alive() || !w->shown()) continue;
+      if (!pick || MonitorFromWindow(w->hwnd(), MONITOR_DEFAULTTONEAREST) == mon) pick = w;
+    }
+    if (pick) { pick->send("island:search", nullptr); return; }
+    INPUT k[4]{}; const WORD vk[4] = {VK_LWIN, 'S', 'S', VK_LWIN};   // the island is switched off: Windows' own search
+    for (int i = 0; i < 4; i++) { k[i].type = INPUT_KEYBOARD; k[i].ki.wVk = vk[i]; if (i >= 2) k[i].ki.dwFlags = KEYEVENTF_KEYUP; }
+    SendInput(4, k, sizeof(INPUT));
   });
   layout(); checkVisible();
   timers_.push_back(env_.every(700, [this] { checkVisible(); }));

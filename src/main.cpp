@@ -14,6 +14,8 @@
 #include "autostart/autostart.h"
 
 using namespace dgn;
+namespace dgn { void StartUpdateNotice(std::function<void(const std::string&)>); void OpenUpdateNotice(const std::string&); void PrewarmSettings(); }   // update_channels.cpp, settings.cpp
+
 int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   int argc = 0; wchar_t** argv = CommandLineToArgvW(GetCommandLineW(), &argc);
   bool sandbox = false;
@@ -39,6 +41,7 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   g3.openLaunchpad = [] { if (GetHooks().openLaunchpad) GetHooks().openLaunchpad(); };
   g3.openSettings = [] { if (GetHooks().openSettings) GetHooks().openSettings(); };
   g3.quit = [] { if (GetHooks().quit) GetHooks().quit(); };
+  if (!sandbox) { StartUpdateNotice(OpenUpdateNotice); After(4000, [] { PrewarmSettings(); }); }
   SetDblClickHideIcons(core.cfg.getBool("dblClickHideIcons", false));
   int deskIconToken = core.cfg.onChange([](const std::string& k, const Json& v) {
     if (k == "dblClickHideIcons") SetDblClickHideIcons(v.is_boolean() && v.get<bool>());
@@ -49,5 +52,8 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
   ShutdownCore(core);
   EmergencyRestoreTaskbar();
   if (mtx) CloseHandle(mtx);
+  // Everything that needs saving or releasing is done above. Leave without running the static destructors: they tear the
+  // services down in an undefined order (timers cancelled on an object already gone) and crashed every exit and restart.
+  _exit(0);
   return 0;
 }

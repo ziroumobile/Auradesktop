@@ -1,4 +1,5 @@
 #include "mbctl.h"
+#include "../../platform/game.h"
 #include <algorithm>
 
 namespace dgn::s3 {
@@ -27,14 +28,36 @@ std::string MenubarController::posOf() const {
 }
 int MenubarController::hzOf(const Bar& b) const { return b.tall ? b.tallH : MB_WIN; }
 Rect MenubarController::barRect(const Display& d, const Bar& b) const {
-  (void)b;
-  // Fixed full work-area height: zero SetWindowPos resize on panel open/close (eliminates WebView2 swapchain flicker).
-  // Empty area clicks pass straight through via MakeWvHostTransparent() + WM_NCHITTEST HTTRANSPARENT.
-  return Rect{d.bounds.x, d.bounds.y, d.bounds.w, d.bounds.h};
+  // Only the bar's strip while no menu is open: a monitor-sized invisible window makes window-mode screenshots capture the whole screen.
+  Rect r{d.bounds.x, d.bounds.y, d.bounds.w, d.bounds.h};
+  if (b.tall) return r;
+  const std::string pos = posOf();
+  const int t = PxOf(MB_WIN, d.scale);
+  if (pos == "left") r.w = t;
+  else if (pos == "right") { r.x += r.w - t; r.w = t; }
+  else { if (pos == "bottom") r.y += r.h - t; r.h = t; }
+  return r;
 }
 
 void MenubarController::start() {
   bus_.onSend("mb:expand", [this](IWin& w, const Json& a) { onExpand(w, a); });
+  // the bar never takes the keyboard, except while a Wi-Fi password is being typed
+  bus_.onSend("mb:focus", [](IWin& w, const Json& a) {
+    const Json v = a.is_array() && !a.empty() ? a[0] : a;
+    const bool on = v.is_boolean() && v.get<bool>();
+    HWND h = w.hwnd(); if (!h) return;
+    const LONG_PTR ex = GetWindowLongPtrW(h, GWL_EXSTYLE);
+    if (!on) { if (!(ex & WS_EX_NOACTIVATE)) SetWindowLongPtrW(h, GWL_EXSTYLE, ex | WS_EX_NOACTIVATE); return; }
+    if (ex & WS_EX_NOACTIVATE) SetWindowLongPtrW(h, GWL_EXSTYLE, ex & ~(LONG_PTR)WS_EX_NOACTIVATE);
+    const HWND fg = GetForegroundWindow(); if (fg == h) return;
+    // the click went to the WebView process, so Windows would refuse a plain SetForegroundWindow
+    const DWORD me = GetCurrentThreadId(), ft = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
+    const bool att = ft && ft != me && AttachThreadInput(me, ft, TRUE);
+    INPUT nudge{}; nudge.type = INPUT_MOUSE; nudge.mi.dwFlags = MOUSEEVENTF_MOVE;
+    SendInput(1, &nudge, sizeof(nudge));
+    SetForegroundWindow(h); SetFocus(h);
+    if (att) AttachThreadInput(me, ft, FALSE);
+  });
   bus_.onSend("glass-rects", [this](IWin& w, const Json& a) { onGlassRects(w, a); });
   layout();
   timers_.push_back(env_.every(700, [this] { checkTuck(); }));
@@ -138,6 +161,11 @@ void MenubarController::edgeTick() {
     bool inScreen = p.x >= r.x && p.x < r.x + r.w && p.y >= r.y && p.y < r.y + r.h;
     int zpx = PxOf(((pos == "left" || pos == "right") ? 38 : MB_H) + 4, d->scale);
     bool atEdge = false, zone = false;
+    const HWND fg = GetForegroundWindow(); const bool switched = fg != b.lastFg; b.lastFg = fg;
+    if (d->mon && ((switched && GameWindowOn(fg, d->mon)) || GameHoldsMouse(d->mon))) {   // in a game: the bar stays away while the mouse steers
+      b.dwell = 0; b.pendUnpeek = 0; if (b.peeked) { b.peeked = false; sendTuck(b); }
+      continue;
+    }
     if (pos == "bottom") { atEdge = inScreen && p.y >= r.y + r.h - 2; zone = inScreen && p.y > r.y + r.h - zpx; }
     else if (pos == "left") { atEdge = inScreen && p.x <= r.x + 1; zone = inScreen && p.x < r.x + zpx; }
     else if (pos == "right") { atEdge = inScreen && p.x >= r.x + r.w - 2; zone = inScreen && p.x > r.x + r.w - zpx; }
@@ -162,7 +190,7 @@ void MenubarController::onExpand(IWin& from, const Json& a) {
   int h = v.is_number() ? (int)std::lround(v.get<double>()) : ((v.is_boolean() && v.get<bool>()) ? 680 : 0);
   b->tall = h > MB_WIN;
   b->tallH = std::max(MB_WIN, h);
-  // Intentionally do NOT call setBoundsPx(): menubar HWND stays fixed size to prevent flicker.
+  if (const Display* d = dispOf(b->disp)) b->w->setBoundsPx(barRect(*d, *b));
 }
 
 static bool rectOf(const Json& j, double out[5]) {

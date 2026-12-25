@@ -176,5 +176,6 @@ struct Media : IMediaBackend {
   }
 };
 }
-IMediaBackend& RealMedia() { static Media m; return m; }
+// never destroyed: its worker thread is still running at exit, and destroying a running std::thread aborts the program
+IMediaBackend& RealMedia() { static Media* m = new Media; return *m; }
 }

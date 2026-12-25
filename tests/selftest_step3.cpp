@@ -70,12 +70,12 @@ void RunLogicTests(Results& r) {
 
     mb.onExpand(*b1->w, Json::array({420}));
     r.check("E2", "mb:expand numeric height grows bar window",
-            b1->tall && b1->tallH == 420 && b1->w->boundsPx().h == (int)std::lround(420 * 1.25),
+            b1->tall && b1->tallH == 420 && b1->w->boundsPx().h == 1080,   /* open menu: the whole screen */
             b1->w->boundsPx().h);
 
     mb.onExpand(*b1->w, Json::array({false}));
-    r.check("E3", "mb:expand false clears the tall state; window keeps its fixed height",
-            !b1->tall && b1->w->boundsPx().h == 1080);
+    r.check("E3", "mb:expand false collapses bar back to MB_WIN",
+            !b1->tall && b1->w->boundsPx().h == (int)std::lround(MB_WIN * 1.25));   /* closed: only the bar strip */
 
     // Tuck on maximised window, then peek at top edge
     e.z = {MakeZ(0x10, 0x101, true, true)};
@@ -107,7 +107,7 @@ void RunLogicTests(Results& r) {
   // ---------------- G: Glass backers
   {
     FakeEnv e; FakeBus b; SetupTwoDisplays(e);
-    e.cfgm["uiTheme"] = "glass";
+    e.cfgm["uiTheme"] = "gaussian";
     MenubarController mb(e, b);
     mb.start();
     auto* b1 = mb.barOf(1);

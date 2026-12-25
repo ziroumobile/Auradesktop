@@ -1,5 +1,6 @@
 #include <cstring>
 #include "dock_controller.h"
+#include "../../platform/game.h"
 #include "../menubar/mbctl.h"
 #include "../../core/registry.h"
 #include "../../core/internal.h"
@@ -7,6 +8,8 @@
 #include <cmath>
 #include <regex>
 #include <mutex>
+#include <thread>
+#include <UIAutomation.h>
 namespace dgn::dock {
 using std::string; using std::shared_ptr;
 
@@ -23,7 +26,31 @@ static string IdentityDir(const string& id);
 static string TwinName(const string& t);
 
 DockController::DockController(App& app, DockOs& os, std::function<int64_t()> nowMs) : app_(app), os_(os), nowMs_(std::move(nowMs)) {}
-DockController::~DockController() {}
+DockController::~DockController() { if (flashWnd_) DestroyWindow((HWND)flashWnd_); }
+
+// Windows tells "shell hook" windows when a taskbar button starts to flash. That works with the taskbar hidden too.
+static LRESULT CALLBACK FlashProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
+  static const UINT shellMsg = RegisterWindowMessageW(L"SHELLHOOK");
+  if (m == shellMsg && wp == HSHELL_FLASH) {
+    if (auto* c = (DockController*)GetWindowLongPtrW(h, GWLP_USERDATA)) try { c->onFlash((int64_t)(intptr_t)lp); } catch (...) {}
+    return 0;
+  }
+  return DefWindowProcW(h, m, wp, lp);
+}
+void DockController::listenForFlashes() {
+  WNDCLASSW wc{}; wc.lpfnWndProc = FlashProc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"AuradesktopFlashListener";
+  RegisterClassW(&wc);
+  HWND h = CreateWindowExW(WS_EX_TOOLWINDOW, wc.lpszClassName, L"", WS_POPUP, 0, 0, 0, 0, nullptr, nullptr, wc.hInstance, nullptr);   // never shown; a message-only window would get nothing
+  if (!h) return;
+  SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)this);
+  ChangeWindowMessageFilterEx(h, RegisterWindowMessageW(L"SHELLHOOK"), MSGFLT_ALLOW, nullptr);   // we may run elevated
+  if (!RegisterShellHookWindow(h)) Log::d("[dock] shell hook not registered: %lu", GetLastError());
+  flashWnd_ = h;
+}
+void DockController::onFlash(int64_t hwnd) {
+  if ((HWND)(intptr_t)hwnd == GetForegroundWindow()) return;
+  if (flashing_.insert(hwnd).second) pollRunning(false);
+}
 
 // ---------------------------------------------------------------- scheduler
 int64_t DockController::after(int ms, std::function<void()> fn) { int64_t id = ++timerSeq_; timers_.push_back({id, now() + ms, std::move(fn)}); return id; }
@@ -154,6 +181,16 @@ void DockController::checkFullscreen() {
     bool away = !showFs && app_.plat.fullscreenOn(d->display);
     Display disp;
     if (!away && hideMax && displayOf(d->display, disp) && disp.mon) away = s3::RawMaxOnMonitor(zl, disp.mon, s3::SettingsWin{});
+    // the game stays "there" while the keyboard is on another monitor
+    HWND fg = GetForegroundWindow(); HWND& g = gameWnd_[d->display];
+    if (displayOf(d->display, disp) && disp.mon) {
+      if (MonitorFromWindow(fg, MONITOR_DEFAULTTONULL) == disp.mon) g = GameWindowOn(fg, disp.mon) ? fg : nullptr;
+      else if (!GameWindowOn(g, disp.mon)) g = nullptr;
+    } else g = nullptr;
+    const bool game = !showFs && g;
+    if (game) {
+      away = true; gameDisplays_.insert(d->display);
+    } else gameDisplays_.erase(d->display);
     if (away) now_.insert(d->display);
   }
   for (auto& d : docks) {
@@ -289,6 +326,44 @@ void DockController::fetchDescs(const std::vector<string>& exes) {
     descBusy_ = false; pollRunning(true);
   });
 }
+// ---------------------------------------------------------------- unread marks on the real taskbar
+// A program's own overlay badge (Discord's red number) is neither a notification nor in the window title. The Windows 11 taskbar
+// exposes it to UI Automation as the button's help text ("Unread messages"). Read on a worker thread: UIA calls can be slow.
+namespace {
+struct TbMark { string appId; int count = 0; };
+std::mutex g_tbMutex; std::vector<TbMark> g_tbMarks;
+void TaskbarWatch() {
+  if (FAILED(CoInitializeEx(nullptr, COINIT_MULTITHREADED))) return;
+  IUIAutomation* uia = nullptr;
+  if (FAILED(CoCreateInstance(__uuidof(CUIAutomation), nullptr, CLSCTX_INPROC_SERVER, __uuidof(IUIAutomation), (void**)&uia)) || !uia) return;
+  VARIANT v; VariantInit(&v); v.vt = VT_BSTR; v.bstrVal = SysAllocString(L"Taskbar.TaskListButtonAutomationPeer");
+  IUIAutomationCondition* cond = nullptr; uia->CreatePropertyCondition(UIA_ClassNamePropertyId, v, &cond); VariantClear(&v);
+  auto utf8 = [](BSTR b) { string s; if (b) { int n = WideCharToMultiByte(CP_UTF8, 0, b, -1, nullptr, 0, nullptr, nullptr); if (n > 1) { s.resize(n - 1); WideCharToMultiByte(CP_UTF8, 0, b, -1, s.data(), n, nullptr, nullptr); } SysFreeString(b); } return s; };
+  while (cond) {
+    std::vector<TbMark> found;
+    HWND tb = FindWindowW(L"Shell_TrayWnd", nullptr);    // the primary one lists every pinned and running program
+    IUIAutomationElement* root = nullptr; IUIAutomationElementArray* all = nullptr;
+    if (tb && SUCCEEDED(uia->ElementFromHandle(tb, &root)) && root && SUCCEEDED(root->FindAll(TreeScope_Descendants, cond, &all)) && all) {
+      int n = 0; all->get_Length(&n);
+      for (int i = 0; i < n; i++) {
+        IUIAutomationElement* e = nullptr; if (FAILED(all->GetElement(i, &e)) || !e) continue;
+        BSTR help = nullptr, id = nullptr; e->get_CurrentHelpText(&help); e->get_CurrentAutomationId(&id);
+        string h = utf8(help), a = utf8(id);
+        if (!h.empty() && !a.empty()) {
+          TbMark m; for (char& c : a) c = (char)tolower((unsigned char)c); m.appId = a;
+          size_t d = h.find_first_of("0123456789"); if (d != string::npos) m.count = std::min(999, atoi(h.c_str() + d));
+          found.push_back(m);
+        }
+        e->Release();
+      }
+    }
+    if (all) all->Release(); if (root) root->Release();
+    { std::lock_guard<std::mutex> l(g_tbMutex); g_tbMarks.swap(found); }
+    Sleep(1500);
+  }
+}
+}  // namespace
+
 static int BadgeFromTitle(const string& t) {
   if (t.empty()) return 0;
   size_t i = 0;
@@ -319,6 +394,8 @@ static string BaseExeNoExt(const string& exe) {
 }
 
 struct WpnRow { int64_t id = 0; };
+static std::map<string, int64_t> g_wpnOld;   // per program, the newest toast that was already over an hour old
+static Json g_trayBadges = Json::object();   // pinned programs without a window (closed to the tray): target -> count
 static const std::map<string, std::vector<int64_t>>& CachedWpnToastIds(int64_t nowMs) {
   static std::map<string, std::vector<int64_t>> cache;
   static int64_t lastMs = 0;
@@ -369,7 +446,7 @@ static const std::map<string, std::vector<int64_t>>& CachedWpnToastIds(int64_t n
   if (fnBusy) fnBusy(db, 30);
   FILETIME ft{}; GetSystemTimeAsFileTime(&ft);
   int64_t nowFt = ((int64_t)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
-  const char* sql = "SELECT h.PrimaryId, n.Id, n.ExpiryTime FROM Notification n JOIN NotificationHandler h ON n.HandlerId = h.RecordId WHERE n.Type = 'toast'";
+  const char* sql = "SELECT h.PrimaryId, n.Id, n.ExpiryTime, n.ArrivalTime FROM Notification n JOIN NotificationHandler h ON n.HandlerId = h.RecordId WHERE n.Type = 'toast'";
   void* st = nullptr;
   std::map<string, std::vector<int64_t>> next;
   if (fnPrep(db, sql, -1, &st, nullptr) == 0 && st) {
@@ -377,7 +454,10 @@ static const std::map<string, std::vector<int64_t>>& CachedWpnToastIds(int64_t n
       const unsigned char* tx = fnText(st, 0);
       int64_t id = fnInt64(st, 1);
       int64_t exp = fnInt64(st, 2);
-      if (tx && id > 0 && (exp == 0 || exp > nowFt)) next[LowerAscii((const char*)tx)].push_back(id);
+      if (tx && id > 0 && (exp == 0 || exp > nowFt)) {
+        const string pid = LowerAscii((const char*)tx); next[pid].push_back(id);
+        if (fnInt64(st, 3) < nowFt - 36000000000LL && id > g_wpnOld[pid]) g_wpnOld[pid] = id;
+      }
     }
     fnFin(st);
   }
@@ -392,12 +472,8 @@ static int WpnBadgeFor(const std::map<string, std::vector<int64_t>>& wpn, const 
   static bool initialized = false;
   if (!initialized) {
     initialized = true;
-    // On startup, treat already-existing stale Action Center toasts as seen so old notifications do not stick on icons.
-    for (auto& [pid, ids] : wpn) {
-      int64_t mx = 0; for (int64_t id : ids) if (id > mx) mx = id;
-      seenMaxId["pid:" + pid] = mx;
-    }
-    return 0;
+    // On startup, toasts over an hour old count as seen so they do not stick on icons; recent ones are still unread.
+    for (auto& [pid, mx] : g_wpnOld) seenMaxId["pid:" + pid] = mx;
   }
   if (wpn.empty()) return 0;
   uint64_t nowMs = GetTickCount64();
@@ -405,7 +481,7 @@ static int WpnBadgeFor(const std::map<string, std::vector<int64_t>>& wpn, const 
   if (isFocused) {
     auto it = focusSince.find(appKey);
     if (it == focusSince.end()) focusSince[appKey] = nowMs;
-    else if (nowMs - it->second >= 3000) clearNow = true;  // wait 3s before assuming user read the notification
+    else if (nowMs - it->second >= 600) clearNow = true;  // a moment in front counts as read (not a mere alt-tab pass)
   } else {
     focusSince.erase(appKey);
   }
@@ -466,12 +542,35 @@ void DockController::pollRunning(bool force) {
       for (auto& w : g.wins) badge = std::max(badge, BadgeFromTitle(w.title));
       badge = std::max(badge, WpnBadgeFor(wpn, g.exe, fname, isFocused, g.key));
     }
-    running.push_back({{"key", g.key}, {"exe", g.exe}, {"name", fname}, {"title", g.title}, {"n", g.hwnds.size()}, {"open", isFocused}, {"badge", badge}});
+    bool dot = false;     // the program marks its taskbar button as unread; follows the taskbar, so it goes away once read
+    if (showBadges) {
+      string base = BaseExeNoExt(g.exe), nm = LowerAscii(fname);
+      std::lock_guard<std::mutex> l(g_tbMutex);
+      for (auto& m : g_tbMarks) {
+        if (!((base.size() >= 3 && m.appId.find(base) != string::npos) || (nm.size() >= 3 && m.appId.find(nm) != string::npos))) continue;
+        badge = std::max(badge, m.count); dot = true;
+      }
+    }
+    bool flash = false;   // lasts until the program is brought to the front
+    for (int64_t hw : g.hwnds) if (flashing_.count(hw)) { if (isFocused) flashing_.erase(hw); else flash = showBadges; }
+    running.push_back({{"key", g.key}, {"exe", g.exe}, {"name", fname}, {"title", g.title}, {"n", g.hwnds.size()}, {"open", isFocused}, {"badge", badge}, {"flash", flash}, {"dot", dot}});
   }
   Json pins = Json::object(); Json pinned = app_.cfg.get("pinned");
   if (pinned.is_array()) for (auto& p : pinned) if (p.is_object() && p.contains("target")) pins[Str(p["target"])] = pinExe(Str(p["target"]));
-  string sig = Json::array({running, pins}).dump();
-  if (sig != runSig_) { runSig_ = sig; sendAll("running", Json{{"running", running}, {"pins", pins}}); }
+  Json tray = Json::object();
+  if (showBadges && pinned.is_array()) for (auto& p : pinned) {
+    if (!p.is_object() || !p.contains("target")) continue;
+    const string target = Str(p["target"]), exe = pinExe(target);
+    string base = BaseExeNoExt(exe);
+    if (base == "update" || base == "launcher" || base == "app" || base == "start" || base == "setup") base.clear();   // says nothing about the program
+    bool open = false; for (auto& g : list) if (!base.empty() && BaseExeNoExt(g.exe) == base) open = true;
+    if (open) continue;                                                      // it has a window: counted above
+    const int n = WpnBadgeFor(wpn, base, Str(Get(p, "name")), false, "pin:" + target);
+    if (n > 0) tray[target] = n;
+  }
+  g_trayBadges = tray;
+  string sig = Json::array({running, pins, tray}).dump();
+  if (sig != runSig_) { runSig_ = sig; sendAll("running", Json{{"running", running}, {"pins", pins}, {"tray", tray}}); }
   fetchDescs(need);
 }
 
@@ -710,6 +809,8 @@ void DockController::peekSet(DockWin& dw, bool on) {
       dw.parked = false;
       if (displayOf(dw.display, d)) dw.w->setBoundsPx(dockRect(d));
     }
+    // a full screen window of our own (the player) is topmost too and may sit above: come back to the front
+    if (dw.w && dw.w->alive()) SetWindowPos(dw.w->hwnd(), HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
     dw.w->send("peek", true);
   } else {
     Log::d("dock tucked (click elsewhere)");
@@ -814,10 +915,14 @@ void DockController::edgeStep() {
     DockWin& dw = *dwp; if (dw.dead) continue;
     bool atEdge = false, inDock = false, nearEdge = false;
     edgeZone(dw, p, atEdge, inDock, nearEdge);
+    // in a game the hidden cursor means the mouse is steering (aiming), a visible one means a menu: the Dock only works in menus
+    bool captured = false;
+    if (gameDisplays_.count(dw.display)) { CURSORINFO ci{sizeof(ci)}; captured = GetCursorInfo(&ci) && !(ci.flags & CURSOR_SHOWING); }
+    if (captured && dw.fsPeek) { dw.fsPeek = false; dw.fsDwell = 0; dw.fsLeave = 0; setOneDock(dw, false); }
     if (showDock && fsDisplays.count(dw.display)) {
       if (nearEdge || dw.fsPeek) edgeFast_ = true;
       if (!dw.fsPeek) {
-        dw.fsDwell = atEdge ? dw.fsDwell + 1 : 0;
+        dw.fsDwell = atEdge && !captured ? dw.fsDwell + 1 : 0;
         if (dw.fsDwell >= 2) {
           dw.fsPeek = true; dw.fsDwell = 0; dw.fsLeave = 0;
           setOneDock(dw, true);
@@ -831,7 +936,7 @@ void DockController::edgeStep() {
         }
       }
     }
-    if (!dw.visible) continue;
+    if (!dw.visible || !dw.w->ready()) continue;   // a peek sent before the page has loaded is lost, and parking it then stops the first paint
     if (dw.pv || (dw.peek && *dw.peek)) edgeFast_ = true;
     bool outside = click && !overHit(dw, p);
     if (outside && dw.menuOpen) { dw.menuOpen = false; dw.w->eval(L"window.dispatchEvent(new Event('blur'))"); }
@@ -899,10 +1004,26 @@ void DockController::reconcileGlass() {
   }
 }
 
+// The full screen player is a topmost window of our own and lands above the dock whenever it is activated: go back over it.
+void DockController::stayAboveOwnFullscreen() {
+  HWND sw = GetHooks().settingsHwnd ? GetHooks().settingsHwnd() : nullptr;
+  if (!sw || !(GetWindowLongW(sw, GWL_EXSTYLE) & WS_EX_TOPMOST)) return;
+  bool raised = false;
+  for (auto& d : docks) {
+    if (d->dead || !d->w || !d->w->alive()) continue;
+    HWND h = d->w->hwnd();
+    for (HWND p = GetWindow(h, GW_HWNDPREV); p; p = GetWindow(p, GW_HWNDPREV))
+      if (p == sw) { SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE); raised = true; break; }
+  }
+  if (raised) reconcileGlass();
+}
+
 // ---------------------------------------------------------------- start / handlers
 void DockController::start() {
   if (started_) return; started_ = true;
   registerHandlers();
+  listenForFlashes();
+  static std::once_flag tbOnce; std::call_once(tbOnce, [] { std::thread(TaskbarWatch).detach(); });
   cfgToken_ = app_.cfg.onChange([this](const string& k, const Json& v) { onCfg(k, v); });
   app_.wm.onDisplaysChanged([this] { relayoutSoon(); });
   layout();
@@ -917,7 +1038,8 @@ void DockController::start() {
   syncTaskbarPins(); ensureStoreInfo(); every(5000, [this] { syncTaskbarPins(); });
   every(700, [this] { checkFullscreen(); });
   every(1000, [this] { reconcileGlass(); });
-  every(100, [this] { os_.noteForeground(); });
+  every(100, [this] { os_.noteForeground(); stayAboveOwnFullscreen(); static HWND last = nullptr; const HWND fg = GetForegroundWindow(); if (fg != last) { last = fg; checkFullscreen();
+      for (auto& d : docks) if (!d->dead && gameDisplays_.count(d->display) && gameWnd_[d->display] == fg) { d->fsPeek = false; d->fsDwell = 0; d->fsLeave = 0; setOneDock(*d, false); } } });   // at once on switching back to a game
   every(40, [this] { peekStep(); });
   struct Loop { static void Run(DockController* c) { try { c->edgeStep(); } catch (...) {} c->after(c->edgeFast_ ? 40 : 100, [c] { Run(c); }); } };   // 40 ms near the dock edge / with a card open, 100 ms far
   Loop::Run(this);
@@ -964,7 +1086,7 @@ void DockController::registerHandlers() {
   b.on("running", [this](Window&, const Json&, Reply r) {
     Json pins = Json::object(); Json pinned = app_.cfg.get("pinned");
     if (pinned.is_array()) for (auto& p : pinned) pins[Str(Get(p, "target"))] = pinExe(Str(Get(p, "target")));
-    r(Json{{"running", running}, {"pins", pins}});
+    r(Json{{"running", running}, {"pins", pins}, {"tray", g_trayBadges}});
   });
   b.on("icon", [this](Window&, const Json& a, Reply r) { r(iconOf(Str(Arg(a, 0)))); });
   b.onSend("launch", [this](Window&, const Json& a) { launchTarget(Str(Arg(a, 0))); });

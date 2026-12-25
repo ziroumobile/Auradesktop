@@ -106,7 +106,7 @@ static void RestartSelf() {
   // Wait until this exact PID finishes exiting (up to 15s) before launching the new instance,
   // avoiding the single-instance mutex race that previously aborted restarts.
   std::wstring ps = L"-NoProfile -WindowStyle Hidden -Command \"Wait-Process -Id " + std::to_wstring(pid) +
-                    L" -Timeout 15 -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '" + target + L"'\"";
+                    L" -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '" + target + L"'\"";
   ShellExecuteW(nullptr, L"open", L"powershell.exe", ps.c_str(), dir.c_str(), SW_HIDE);
 }
 

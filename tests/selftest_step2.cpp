@@ -452,7 +452,7 @@ static int RunAll() {
   Ck("dock: context menu 'lp' invokes launchpad hook", lpCalled);
 
   // 9. Glass backers via real Bridge & real DGNativeBacker under dock HWND
-  core.cfg.set("uiTheme", "glass");
+  core.cfg.set("uiTheme", "gaussian");
   fakeNow += 500; ctl.tick();
   BridgeReceive(*dw1->w, "glass-rects\n0\n[{\"dock\":{\"l\":100,\"t\":200,\"w\":400,\"h\":68,\"r\":22}}]");
   HWND below = GetWindow(dw1->w->hwnd(), GW_HWNDNEXT);

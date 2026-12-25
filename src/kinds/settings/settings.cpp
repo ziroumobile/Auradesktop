@@ -12,6 +12,11 @@
 #include <winhttp.h>
 #include <atomic>
 #include <thread>
+#include <algorithm>
+#include <mutex>
+#include "../dock/apps.h"
+#include <shlobj.h>
+#include <set>
 #pragma comment(lib, "dwmapi.lib")
 #ifndef DWMWA_USE_IMMERSIVE_DARK_MODE
 #define DWMWA_USE_IMMERSIVE_DARK_MODE 20
@@ -154,8 +159,9 @@ static void ForceForeground(HWND h) {
   if (att) AttachThreadInput(me, ft, FALSE);
 }
 
-static void FadeInSettings(HWND h, bool noshow) {
+static void FadeInSettings(HWND h, bool noshow, bool quick = false) {
   SetLayeredWindowAttributes(h, 0, 0, LWA_ALPHA);
+  const int warm = quick ? 1 : 4;   // a window that has been painted before needs far less time
   ShowWindow(h, noshow ? SW_SHOWNOACTIVATE : SW_SHOW);
   if (!noshow) {
     ForceForeground(h);
@@ -164,29 +170,38 @@ static void FadeInSettings(HWND h, bool noshow) {
   // Let DWM finish composing the first live HostBackdropBrush frame before revealing alpha
   auto step = std::make_shared<int>(0);
   auto t = std::make_shared<int>(0);
-  *t = Every(30, [h, step, t] {
+  *t = Every(30, [h, step, t, warm] {
     if (!IsWindow(h) || !IsWindowVisible(h)) { Cancel(*t); *t = 0; return; }
     (*step)++;
-    if (*step < 4) return;  // ~120ms warm-up while invisible
-    int idx = *step - 3;
+    if (*step < warm) return;  // warm-up while invisible
+    int idx = *step - warm + 1;
     BYTE a = (idx >= 4) ? 255 : (BYTE)(idx * 64);
     SetLayeredWindowAttributes(h, 0, a, LWA_ALPHA);
     if (a == 255) { Cancel(*t); *t = 0; }
   });
 }
 
+static void CreateSettings(bool show);
+void PrewarmSettings() { if (UiService::I().app && !g_win) CreateSettings(false); }   // loaded in the background: the first open is as fast as the later ones
+
 void OpenSettings() {
   auto& S = UiService::I(); if (!S.app) return;
-  if (g_win && g_win->hwnd()) {
+  if (g_win && g_win->hwnd() && g_win->loaded()) {
     HWND h = g_win->hwnd();
     bool wasVisible = IsWindowVisible(h) && !IsIconic(h);
     if (!wasVisible) g_win->send("settings:tab", Json::array({"general"}));
     ApplySettingsBackdrop(g_win.get(), S.app->cfg.get("uiTheme"));
     if (IsIconic(h)) ShowWindow(h, SW_RESTORE);
     const char* noshow = getenv("DGN_NO_ACTIVATE");
-    FadeInSettings(h, noshow != nullptr);
+    FadeInSettings(h, noshow != nullptr, true);
     return;
   }
+  if (g_win && g_win->hwnd()) { g_win->onLoaded([] { After(80, [] { OpenSettings(); }); }); return; }   // clicked while still loading
+  CreateSettings(true);
+}
+
+static void CreateSettings(bool show) {
+  auto& S = UiService::I();
   g_win.reset();
   Display d = S.app->wm.targetDisplay(); double sc = d.scale > 0 ? d.scale : 1.0;
   HostOpts o; o.title = L"Auradesktop 控制介面"; o.style = WS_POPUP | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU | WS_CLIPCHILDREN; o.exStyle = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_APPWINDOW; o.page = "settings.html"; o.name = "settings"; o.transparentPage = true; o.composition = true;
@@ -197,6 +212,7 @@ void OpenSettings() {
   g_win->setHook(Hook); S.add(g_win.get());
   BOOL dark = 1; DwmSetWindowAttribute(g_win->hwnd(), DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof dark);
   ApplySettingsBackdrop(g_win.get(), S.app->cfg.get("uiTheme"));
+  if (!show) return;
   auto reveal = std::make_shared<std::function<void()>>();
   auto shown = std::make_shared<bool>(false);
   *reveal = [shown] {
@@ -264,6 +280,112 @@ std::string LyricHttp(const std::string& url) {
   WinHttpCloseHandle(ses);
   return out;
 }
+// ---------------- search box of the island: programs (the same list as the launchpad) and files from the Windows Search index,
+// which is what Windows' own search looks in. Runs on a worker thread.
+namespace {
+std::wstring Folded(const std::string& s) { std::wstring w = W(s); if (!w.empty()) CharLowerBuffW(w.data(), (DWORD)w.size()); return w; }
+
+// late-bound ADO call: name on obj, with up to one string argument
+bool Disp(IDispatch* obj, const wchar_t* name, WORD kind, VARIANT* arg, VARIANT* out) {
+  if (!obj) return false;
+  DISPID id; LPOLESTR n = const_cast<LPOLESTR>(name);
+  if (FAILED(obj->GetIDsOfNames(IID_NULL, &n, 1, LOCALE_USER_DEFAULT, &id))) return false;
+  DISPPARAMS p{arg, nullptr, arg ? 1u : 0u, 0};
+  return SUCCEEDED(obj->Invoke(id, IID_NULL, LOCALE_USER_DEFAULT, kind, &p, out, nullptr, nullptr));
+}
+std::wstring Column(IDispatch* rs, int i) {
+  std::wstring r; VARIANT f, item, v, idx; VariantInit(&f); VariantInit(&item); VariantInit(&v); VariantInit(&idx); idx.vt = VT_I4; idx.lVal = i;
+  if (Disp(rs, L"Fields", DISPATCH_PROPERTYGET, nullptr, &f) && f.vt == VT_DISPATCH && Disp(f.pdispVal, L"Item", DISPATCH_PROPERTYGET, &idx, &item) && item.vt == VT_DISPATCH &&
+      Disp(item.pdispVal, L"Value", DISPATCH_PROPERTYGET, nullptr, &v) && v.vt == VT_BSTR && v.bstrVal) r = v.bstrVal;
+  VariantClear(&v); VariantClear(&item); VariantClear(&f);
+  return r;
+}
+Json SearchFiles(const std::wstring& q) {
+  Json out = Json::array();
+  std::wstring like;
+  for (wchar_t c : q) { if (c == L'\'') like += L"''"; else if (c == L'%' || c == L'_' || c == L'[') { like += L'['; like += c; like += L']'; } else like += c; }
+  CLSID cls; IDispatch* con = nullptr;
+  if (FAILED(CLSIDFromProgID(L"ADODB.Connection", &cls)) || FAILED(CoCreateInstance(cls, nullptr, CLSCTX_INPROC_SERVER, IID_IDispatch, (void**)&con)) || !con) return out;
+  VARIANT a, res; VariantInit(&a); VariantInit(&res); a.vt = VT_BSTR; a.bstrVal = SysAllocString(L"Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
+  if (Disp(con, L"Open", DISPATCH_METHOD, &a, nullptr)) {
+    VariantClear(&a); a.vt = VT_BSTR;
+    a.bstrVal = SysAllocString((L"SELECT TOP 12 System.ItemNameDisplay, System.ItemUrl, System.ItemType FROM SYSTEMINDEX WHERE System.FileName LIKE '%" + like + L"%' AND SCOPE='file:' AND NOT System.ItemPathDisplay LIKE '%CrossDevice%' ORDER BY System.DateModified DESC").c_str());
+    if (Disp(con, L"Execute", DISPATCH_METHOD, &a, &res) && res.vt == VT_DISPATCH) {
+      for (int n = 0; n < 12 && out.size() < 6; n++) {
+        VARIANT eof; VariantInit(&eof);
+        if (!Disp(res.pdispVal, L"EOF", DISPATCH_PROPERTYGET, nullptr, &eof) || eof.boolVal != VARIANT_FALSE) break;
+        std::wstring name = Column(res.pdispVal, 0), url = Column(res.pdispVal, 1), type = Column(res.pdispVal, 2);
+        if (url.rfind(L"file:", 0) == 0) {
+          std::wstring path = url.substr(5); for (wchar_t& c : path) if (c == L'/') c = L'\\';
+          const bool shortcut = path.size() > 4 && _wcsicmp(path.c_str() + path.size() - 4, L".lnk") == 0;   // programs are listed above
+          // the linked phone's files appear as local ones; merely asking for their icon makes Windows pop up "Link to Windows is off"
+          const bool phone = path.find(L"CrossDevice") != std::wstring::npos;
+          if (!shortcut && !phone) out.push_back({{"name", U8(name)}, {"path", U8(path)}, {"folder", type == L"Directory"}});
+        }
+        Disp(res.pdispVal, L"MoveNext", DISPATCH_METHOD, nullptr, nullptr);
+      }
+    }
+    Disp(con, L"Close", DISPATCH_METHOD, nullptr, nullptr);
+  }
+  VariantClear(&res); VariantClear(&a); con->Release();
+  return out;
+}
+// Windows' search also lists desktop shortcuts and Store apps, which the launchpad's start-menu scan does not have
+void AddDesktopAndStoreApps(std::vector<AppEntry>& all) {
+  std::set<std::wstring> seen;
+  for (auto& e : all) seen.insert(Folded(e.name));
+  for (const KNOWNFOLDERID& id : {FOLDERID_Desktop, FOLDERID_PublicDesktop}) {
+    PWSTR dir = nullptr;
+    if (FAILED(SHGetKnownFolderPath(id, 0, nullptr, &dir)) || !dir) continue;
+    const std::wstring base = dir; CoTaskMemFree(dir);
+    WIN32_FIND_DATAW fd; HANDLE h = FindFirstFileW((base + L"\\*").c_str(), &fd);
+    if (h == INVALID_HANDLE_VALUE) continue;
+    do {
+      const std::wstring file = fd.cFileName; const size_t dot = file.rfind(L'.');
+      if (dot == std::wstring::npos || (_wcsicmp(file.c_str() + dot, L".lnk") && _wcsicmp(file.c_str() + dot, L".url"))) continue;
+      const std::string name = U8(file.substr(0, dot));
+      if (seen.insert(Folded(name)).second) all.push_back({name, U8(base + L"\\" + file), ""});
+    } while (FindNextFileW(h, &fd));
+    FindClose(h);
+  }
+  IShellItem* folder = nullptr; IEnumShellItems* items = nullptr;
+  if (SUCCEEDED(SHGetKnownFolderItem(FOLDERID_AppsFolder, KF_FLAG_DEFAULT, nullptr, IID_PPV_ARGS(&folder))) && folder &&
+      SUCCEEDED(folder->BindToHandler(nullptr, BHID_EnumItems, IID_PPV_ARGS(&items))) && items) {
+    IShellItem* it = nullptr;
+    while (items->Next(1, &it, nullptr) == S_OK && it) {
+      PWSTR label = nullptr, aumid = nullptr;
+      if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &label)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &aumid)) && wcschr(aumid, L'!')) {
+        const std::string name = U8(label);
+        if (seen.insert(Folded(name)).second) all.push_back({name, "shell:AppsFolder\\" + U8(aumid), ""});
+      }
+      CoTaskMemFree(label); CoTaskMemFree(aumid); it->Release(); it = nullptr;
+    }
+  }
+  if (items) items->Release();
+  if (folder) folder->Release();
+}
+Json SearchApps(const std::wstring& q) {
+  static std::mutex m; static std::vector<AppEntry> all; static ULONGLONG at = 0;
+  std::lock_guard<std::mutex> l(m);
+  if (all.empty() || GetTickCount64() - at > 120000) { all = ListAllApps(); AddDesktopAndStoreApps(all); at = GetTickCount64(); }
+  std::vector<std::pair<int, const AppEntry*>> hit;
+  for (auto& e : all) {
+    const std::wstring n = Folded(e.name); const size_t i = n.find(q);
+    if (i == std::wstring::npos) continue;
+    hit.push_back({i == 0 ? 0 : (n[i - 1] == L' ' ? 1 : 2), &e});
+  }
+  std::stable_sort(hit.begin(), hit.end(), [](auto& a, auto& b) { return a.first != b.first ? a.first < b.first : a.second->name.size() < b.second->name.size(); });
+  Json out = Json::array();
+  for (auto& h : hit) { if (out.size() >= 6) break; out.push_back({{"name", h.second->name}, {"target", h.second->target}, {"icon", h.second->icon.empty() ? Json() : Json(h.second->icon)}}); }
+  return out;
+}
+struct SearchJob { std::atomic<bool> done{false}; Json out; };
+void PollSearch(std::shared_ptr<SearchJob> j, Reply r) {
+  if (!j->done) { After(30, [j, r] { PollSearch(j, r); }); return; }
+  R(r, j->out);
+}
+}  // namespace
+
 struct LyricJob { std::atomic<bool> done{false}; std::string body; };
 void PollLyric(std::shared_ptr<LyricJob> j, Reply r) {   // the reply must be sent from the main thread
   if (!j->done) { After(100, [j, r] { PollLyric(j, r); }); return; }
@@ -272,8 +394,49 @@ void PollLyric(std::shared_ptr<LyricJob> j, Reply r) {   // the reply must be se
 }
 }
 
+// ---------------- update notice: a small themed window of its own, once per start at most
+namespace {
+std::unique_ptr<PageHost> g_notice;
+void HideNotice() { if (g_notice && g_notice->hwnd()) ShowWindow(g_notice->hwnd(), SW_HIDE); }
+// "View update": the General tab, scrolled to the update card, with the check already running.
+// Waits for the page to load, then (inside the page) for the card to be wired up.
+void ShowUpdateCard(int tries) {
+  if (!g_win || !g_win->hwnd() || tries > 50) return;
+  if (!g_win->loaded()) { After(200, [tries] { ShowUpdateCard(tries + 1); }); return; }
+  g_win->eval(LR"JS((()=>{let n=0;const go=()=>{
+    const tab=document.querySelector('nav button[data-p="general"]'),ver=document.getElementById('updVer'),chk=document.getElementById('updCheck');
+    if(!tab||!ver||!chk||!ver.textContent){if(++n<50)setTimeout(go,100);return;}
+    tab.click();document.querySelector('.upd').scrollIntoView({block:'center'});if(!chk.disabled)chk.click();};go();})())JS");
+}
+}
+void OpenUpdateNotice(const std::string& version) {
+  auto& S = UiService::I(); if (!S.app || g_notice) return;
+  Display d = S.app->wm.targetDisplay(); double sc = d.scale > 0 ? d.scale : 1.0;
+  HostOpts o; o.title = L"Auradesktop"; o.style = WS_POPUP | WS_CLIPCHILDREN; o.exStyle = WS_EX_NOREDIRECTIONBITMAP | WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW; o.page = "notice.html"; o.name = "notice"; o.transparentPage = true; o.composition = true;
+  const int w = (int)(380 * sc), h = (int)(180 * sc), gap = (int)(16 * sc);
+  o.px = {d.workArea.x + d.workArea.w - w - gap, d.workArea.y + (int)(40 * sc), w, h};   // top right, under the menu bar
+  g_notice = std::make_unique<PageHost>(o, S.ch);
+  g_notice->setHook([](PageHost&, UINT m, WPARAM, LPARAM, LRESULT& out) { if (m == WM_CLOSE) { HideNotice(); out = 0; return true; } return false; });
+  S.add(g_notice.get());
+  DWORD round = 2;   // DWMWCP_ROUND
+  DwmSetWindowAttribute(g_notice->hwnd(), 33 /*DWMWA_WINDOW_CORNER_PREFERENCE*/, &round, sizeof round);
+  BOOL dark = 1; DwmSetWindowAttribute(g_notice->hwnd(), DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof dark);
+  ApplySettingsBackdrop(g_notice.get(), S.app->cfg.get("uiTheme"));
+  g_notice->onLoaded([version] {
+    std::string safe; for (char c : version) if ((c >= '0' && c <= '9') || c == '.') safe += c;
+    if (!g_notice || !g_notice->hwnd()) return;
+    g_notice->eval(W("show('" + safe + "')"));
+    After(120, [] { if (!g_notice || !g_notice->hwnd()) return; SetLayeredWindowAttributes(g_notice->hwnd(), 0, 255, LWA_ALPHA); ShowWindow(g_notice->hwnd(), SW_SHOWNOACTIVATE); });
+  });
+}
+
 void RegisterSettings(App& app) {
   auto& S = UiService::I(); S.app = &app; auto& C = S.ch;
+  C.on("notice:do", [](PageHost*, const Json& a, Reply) {
+    HideNotice();
+    if (a.size() >= 2 && a[1].is_boolean() && a[1].get<bool>()) UiService::I().app->cfg.set("updateNotice", false);
+    if (a.size() && a[0] == Json("view")) { OpenSettings(); After(150, [] { ShowUpdateCard(0); }); }
+  }, false, false);
   C.on("cfg:all", [](PageHost*, const Json&, Reply r) { R(r, AllConfig(UiService::I().app->cfg)); });
   C.on("cfg:get", [](PageHost*, const Json& a, Reply r) { R(r, a.size() && a[0].is_string() ? UiService::I().app->cfg.get(a[0].get<std::string>()) : Json()); });
   C.on("cfg:set", [](PageHost*, const Json& a, Reply r) { if (a.size() >= 2 && a[0].is_string()) UiService::I().app->cfg.set(a[0].get<std::string>(), a[1]); R(r, true); });
@@ -320,6 +483,15 @@ void RegisterSettings(App& app) {
     else if (act == "fs0") SetFull(h, false);
     else if (act == "close") { SetFull(h, false); CloseSettings(); }
   }, false, false);
+  C.on("search:query", [](PageHost*, const Json& a, Reply r) {
+    if (!a.size() || !a[0].is_string()) { R(r, Json()); return; }
+    auto j = std::make_shared<SearchJob>(); const std::string q = a[0].get<std::string>().substr(0, 100);
+    std::thread([j, q] {
+      CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+      try { const std::wstring f = Folded(q); if (!f.empty()) j->out = {{"apps", SearchApps(f)}, {"files", SearchFiles(W(q))}}; } catch (...) {}
+      CoUninitialize(); j->done = true;
+    }).detach();
+    PollSearch(j, r); });
   C.on("lyrics:get", [](PageHost*, const Json& a, Reply r) {
     if (!a.size() || !a[0].is_string()) { R(r, Json()); return; }
     auto j = std::make_shared<LyricJob>(); std::string url = a[0].get<std::string>();

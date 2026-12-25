@@ -46,7 +46,7 @@ Json ConfigDefaults(const std::string& sys) {
   d["islandSize"] = "md"; d["islandWidth"] = 100; d["islandDisplay"] = "follow"; d["islandExpandMode"] = "click"; d["islandHideMax"] = true; d["islandShowFs"] = false; d["islandShowMax"] = false;
   d["islandHoverDelay"] = 0.3; d["islandSpeed"] = "normal"; d["islandBounce"] = "normal";
   d["widgetsLocked"] = false; d["widgetsPos"] = nullptr;
-  d["menubarItems"] = Json{{"logo", true}, {"app", true}, {"bat", true}, {"ime", true}, {"media", true}, {"tray", true}, {"vol", true}, {"net", true}, {"cc", true}};
+  d["menubarItems"] = Json{{"logo", true}, {"app", true}, {"bat", true}, {"ime", true}, {"media", true}, {"tray", true}, {"vol", true}, {"net", true}, {"search", true}, {"cc", true}};
   d["menubarClockFmt"] = "default";
   d["menubarPos"] = "top";
   d["menubarPins"] = Json::array();

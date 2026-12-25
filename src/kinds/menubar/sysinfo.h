@@ -14,6 +14,8 @@ struct ISys {
   virtual void pressWinKey() = 0;
   virtual void openUrl(const std::wstring& url) = 0;            // ms-settings:...
   virtual Json netInfo() = 0;                                   // {ssid, signal}
+  // {act:"list"} -> {err, list:[{ssid, signal, secure, saved, connected}]}; {act:"connect", ssid} -> {ok, needKey}
+  virtual Json wifi(const Json&) { return Json{{"err", "none"}, {"list", Json::array()}}; }
   virtual Json startupList() = 0;                               // [{name, exe, on, running, scope, valName}]
   virtual void startupOpen(const std::wstring& exe) = 0;
   virtual bool startupAction(const Json& req) = 0;

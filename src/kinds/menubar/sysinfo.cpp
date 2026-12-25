@@ -136,6 +136,95 @@ struct Sys : ISys {
     WlanCloseHandle(c, nullptr); return o;
   }
 
+  // A WLAN profile for a personal (pre-shared key) network. The key goes straight to Windows, which stores it encrypted;
+  // this app neither keeps nor logs it.
+  static std::wstring wifiProfile(const std::string& ssid, DOT11_AUTH_ALGORITHM alg, const std::string& key) {
+    auto esc = [](const std::string& in) {
+      std::string o;
+      for (char ch : in) { if (ch == '&') o += "&amp;"; else if (ch == '<') o += "&lt;"; else if (ch == '>') o += "&gt;"; else if (ch == '"') o += "&quot;"; else if (ch == '\'') o += "&apos;"; else o += ch; }
+      return o;
+    };
+    std::string hex; for (unsigned char ch : ssid) { hex += "0123456789ABCDEF"[ch >> 4]; hex += "0123456789ABCDEF"[ch & 15]; }
+    const char* auth = alg == DOT11_AUTH_ALGO_WPA3_SAE ? "WPA3SAE" : alg == DOT11_AUTH_ALGO_WPA_PSK ? "WPAPSK" : alg == DOT11_AUTH_ALGO_80211_OPEN ? "open" : "WPA2PSK";
+    const bool open = alg == DOT11_AUTH_ALGO_80211_OPEN;
+    std::string x = "<?xml version=\"1.0\"?><WLANProfile xmlns=\"http://www.microsoft.com/networking/WLAN/profile/v1\"><name>" + esc(ssid)
+      + "</name><SSIDConfig><SSID><hex>" + hex + "</hex><name>" + esc(ssid) + "</name></SSID></SSIDConfig><connectionType>ESS</connectionType><connectionMode>auto</connectionMode>"
+      + "<MSM><security><authEncryption><authentication>" + auth + "</authentication><encryption>" + (open ? "none" : "AES") + "</encryption><useOneX>false</useOneX></authEncryption>";
+    if (!open) x += "<sharedKey><keyType>passPhrase</keyType><protected>false</protected><keyMaterial>" + esc(key) + "</keyMaterial></sharedKey>";
+    x += "</security></MSM></WLANProfile>";
+    return W(x);
+  }
+
+  // Wi-Fi networks in range, like the Windows flyout: connect, disconnect, and join with a typed password.
+  Json wifi(const Json& req) override {
+    const std::string act = req.is_object() ? req.value("act", std::string("list")) : "list";
+    const std::string want = req.is_object() ? req.value("ssid", std::string()) : std::string();
+    Json out = {{"err", nullptr}, {"list", Json::array()}, {"ok", false}, {"needKey", false}};
+    HANDLE c = nullptr; DWORD ver = 0; if (WlanOpenHandle(2, nullptr, &ver, &c) != ERROR_SUCCESS) { out["err"] = "none"; return out; }
+    PWLAN_INTERFACE_INFO_LIST ifs = nullptr;
+    if (WlanEnumInterfaces(c, nullptr, &ifs) != ERROR_SUCCESS || !ifs || !ifs->dwNumberOfItems) { out["err"] = "none"; if (ifs) WlanFreeMemory(ifs); WlanCloseHandle(c, nullptr); return out; }
+    struct Net { int signal; bool secure, saved, connected; GUID itf; DOT11_BSS_TYPE bss; std::wstring profile; DOT11_AUTH_ALGORITHM alg; };
+    std::map<std::string, Net> nets; bool denied = false;
+    for (DWORD i = 0; i < ifs->dwNumberOfItems; i++) {
+      const GUID id = ifs->InterfaceInfo[i].InterfaceGuid;
+      if (act == "list") WlanScan(c, &id, nullptr, nullptr, nullptr);      // refreshes the list for the next call
+      PWLAN_AVAILABLE_NETWORK_LIST al = nullptr;
+      DWORD rc = WlanGetAvailableNetworkList(c, &id, 0, nullptr, &al);
+      if (rc == ERROR_ACCESS_DENIED) denied = true;                         // Windows 11: location services are off
+      if (rc != ERROR_SUCCESS || !al) continue;
+      for (DWORD k = 0; k < al->dwNumberOfItems; k++) {
+        const WLAN_AVAILABLE_NETWORK& n = al->Network[k];
+        if (!n.dot11Ssid.uSSIDLength) continue;                             // hidden network
+        std::string ssid((const char*)n.dot11Ssid.ucSSID, n.dot11Ssid.uSSIDLength);
+        Net v{(int)n.wlanSignalQuality, n.bSecurityEnabled != FALSE, (n.dwFlags & WLAN_AVAILABLE_NETWORK_HAS_PROFILE) != 0, (n.dwFlags & WLAN_AVAILABLE_NETWORK_CONNECTED) != 0, id, n.dot11BssType, n.strProfileName, n.dot11DefaultAuthAlgorithm};
+        auto it = nets.find(ssid);
+        if (it == nets.end()) { nets.emplace(ssid, v); continue; }
+        Net& o = it->second;
+        const bool better = (v.connected && !o.connected) || (v.connected == o.connected && v.saved && !o.saved);
+        const bool saved = o.saved || v.saved; const std::wstring prof = o.profile.empty() ? v.profile : o.profile; const int sig = std::max(o.signal, v.signal);
+        if (better) o = v;
+        o.saved = saved; if (o.profile.empty()) o.profile = prof; o.signal = sig;
+      }
+      WlanFreeMemory(al);
+    }
+    if (nets.empty() && denied) out["err"] = "location";
+    if (act == "disconnect") {
+      auto it = nets.find(want);
+      if (it != nets.end() && it->second.connected) out["ok"] = WlanDisconnect(c, &it->second.itf, nullptr) == ERROR_SUCCESS;
+    } else if (act == "forget") {                                           // a profile we just made with a wrong password
+      auto it = nets.find(want);
+      if (it != nets.end()) out["ok"] = WlanDeleteProfile(c, &it->second.itf, W(want).c_str(), nullptr) == ERROR_SUCCESS;
+    } else if (act == "connect") {
+      auto it = nets.find(want);
+      if (it != nets.end()) {
+        Net& n = it->second;
+        const std::string key = req.value("key", std::string());
+        const bool open = !n.secure, personal = n.alg == DOT11_AUTH_ALGO_RSNA_PSK || n.alg == DOT11_AUTH_ALGO_WPA3_SAE || n.alg == DOT11_AUTH_ALGO_WPA_PSK;
+        std::wstring profile = n.profile;
+        if (!key.empty() || (open && profile.empty())) {
+          if (!open && !personal) { out["needKey"] = true; out["windows"] = true; }   // company (802.1X) networks: Windows' own dialog
+          else {
+            const std::wstring xml = wifiProfile(want, open ? DOT11_AUTH_ALGO_80211_OPEN : n.alg, key);
+            DWORD reason = 0;
+            DWORD rc = WlanSetProfile(c, &n.itf, 0, xml.c_str(), nullptr, TRUE, nullptr, &reason);
+            if (rc == ERROR_ACCESS_DENIED) rc = WlanSetProfile(c, &n.itf, WLAN_PROFILE_USER, xml.c_str(), nullptr, TRUE, nullptr, &reason);
+            if (rc == ERROR_SUCCESS) profile = W(want); else { profile.clear(); out["badKey"] = true; }
+          }
+        }
+        if (!profile.empty()) {
+          WLAN_CONNECTION_PARAMETERS p{}; p.wlanConnectionMode = wlan_connection_mode_profile; p.strProfile = profile.c_str(); p.dot11BssType = n.bss;
+          out["ok"] = WlanConnect(c, &n.itf, &p, nullptr) == ERROR_SUCCESS;
+        } else if (key.empty()) out["needKey"] = true;
+      }
+    } else {
+      std::vector<std::pair<std::string, Net>> v(nets.begin(), nets.end());
+      std::sort(v.begin(), v.end(), [](const auto& a, const auto& b) { return a.second.connected != b.second.connected ? a.second.connected : a.second.signal > b.second.signal; });
+      for (auto& [ssid, n] : v) out["list"].push_back({{"ssid", ssid}, {"signal", n.signal}, {"secure", n.secure}, {"saved", n.saved}, {"connected", n.connected}});
+    }
+    WlanFreeMemory(ifs); WlanCloseHandle(c, nullptr);
+    return out;
+  }
+
   static bool HasIcon(const std::wstring& exe) {
     UINT n = ExtractIconExW(exe.c_str(), -1, nullptr, nullptr, 0);
     return n > 0;

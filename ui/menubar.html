@@ -51,7 +51,7 @@
   body.mb-hide-logo #logo, body.mb-hide-app #app, body.mb-hide-bat #bat,
   body.mb-hide-ime #im1, body.mb-hide-ime #im2, body.mb-hide-media #mdbtn,
   body.mb-hide-tray #trbtn, body.mb-hide-vol #vlbtn, body.mb-hide-net #net,
-  body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn { display: none !important; }
+  body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn, body.mb-hide-search #srchbtn { display: none !important; }
   /* control centre panel */
   #veil { position: fixed; inset: 0; display: none; } #veil.show { display: block; }
   #cc { position: fixed; top: 34px; right: 8px; width: 330px; padding: 14px; border-radius: 24px; display: none; transform-origin: top right;
@@ -214,6 +214,16 @@
   #showdt { flex: none; width: 12px; padding: 0; margin-left: -8px; height: 28px; border-radius: 0; } /* -8px undoes the bar's padding: flush with the screen edge */
   #showdt:hover { background: rgba(255,255,255,.2); }
   body.pos-left #showdt, body.pos-right #showdt { width: 100%; min-height: 12px; height: 12px; padding: 0; margin: -8px 0 0; align-self: auto; }
+  #wlist { max-height: 252px; overflow-y: auto; margin-bottom: 8px; } #wlist:empty { display: none; }
+  .wn { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; cursor: pointer; font-size: 13px; }
+  .wn:hover { background: rgba(255,255,255,.12); } .wn.on { background: rgba(10,132,255,.32); }
+  .wn svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; } .wn svg .dim { opacity: .28; }
+  .wn .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .wn .s { font-size: 11.5px; opacity: .8; flex: none; }
+  .wpw { display: flex; gap: 6px; padding: 2px 6px 8px; }
+  .wpw input { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1px solid rgba(255,255,255,.22); background: rgba(0,0,0,.28); color: #fff; font: inherit; font-size: 13px; outline: none; user-select: text; }
+  .wpw input:focus { border-color: #0a84ff; }
+  .wpw b { padding: 7px 11px; border-radius: 9px; background: #0a84ff; color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  #wmsg { font-size: 12px; margin: 0 2px 8px; } #wmsg.link { cursor: pointer; text-decoration: underline; }
 </style>
 <div id="bar" data-hit>
   <div class="grp">
@@ -231,7 +241,8 @@
     <div class="mi" id="trbtn"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></div>
     <div class="mi" id="vlbtn"><svg id="vlic" viewBox="0 0 24 24"></svg></div>
     <div class="mi" id="net"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div>
-    <div class="mi" id="ccbtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div>
+    <div class="mi" id="srchbtn" title="搜尋"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div>
+<div class="mi" id="ccbtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div>
     <div class="mi" id="clk"><span id="clkt"></span></div>
     <div class="mi" id="priv"></div>
   </div>
@@ -242,7 +253,7 @@
 <div id="tray" class="panel" data-hit><div class="ph">開機啟動的常駐程式</div><div class="tgrid" id="tgrid"></div></div>
 <div id="tmenu" data-hit></div>
 <div id="lmenu" data-hit></div>
-<div id="netp" class="panel" data-hit><div class="nrow"><div class="ic" id="nic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div><div><div class="big" id="nbig">檢查中…</div><div class="sm" id="nsm"></div></div></div><div class="btn" style="margin-top:0" id="nset">開啟網路設定…</div><div class="btn" id="nquick">快速設定（Wi-Fi、飛航模式）</div></div>
+<div id="netp" class="panel" data-hit><div class="nrow"><div class="ic" id="nic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div><div><div class="big" id="nbig">檢查中…</div><div class="sm" id="nsm"></div></div></div><div id="wlist" data-noi18n></div><div class="sm" id="wmsg"></div><div class="btn" style="margin-top:0" id="nset">開啟網路設定…</div><div class="btn" id="nquick">快速設定（Wi-Fi、飛航模式）</div></div>
 <div id="batpop" class="panel" data-hit>
   <div class="nrow"><div class="ic off" id="bpIc"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="bpFillMini" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg></div><div><div class="big" id="bpPct">--%</div><div class="sm" id="bpState">讀取中…</div></div></div>
   <div class="bbar"><i id="bpBar"></i></div>
@@ -629,7 +640,7 @@ const MB_MAX = 24;
 function mbPinMax(items, hasBat) {
   const on = (k) => (items || {})[k] !== false;
   let n = 1; // clock
-  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'cc']) if (on(k)) n++;
+  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'search', 'cc']) if (on(k)) n++;
   if (on('ime')) n += 2; // language + 中/A
   if (hasBat && on('bat')) n++;
   return Math.max(0, MB_MAX - n);
@@ -791,7 +802,7 @@ const mbVert = () => mbPos === 'left' || mbPos === 'right';
 const mbWant = (k) => mbVert() ? (44 + (PW[k] || 320) + 32) : (34 + (PH[k] || 400) + 44);
 function reportMb() { const k = Object.keys(PANELS).find((x) => $(PANELS[x][0]).classList.contains('show')); if (!k) return; PH[k] = $(PANELS[k][0]).offsetHeight; PW[k] = $(PANELS[k][0]).offsetWidth || PW[k]; dg.mbExpand(mbWant(k)); }
 { const sh = () => document.documentElement.style.setProperty('--sh', screen.height + 'px'); sh(); addEventListener('resize', sh); const ro = new ResizeObserver(reportMb); Object.values(PANELS).forEach(([p]) => ro.observe($(p))); }
-function closeCC() { hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
+function closeCC() { wifiAskEnd(); hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
 function openPanel(k, onOpen) {
   const [p, b] = PANELS[k], el = $(p), was = el.classList.contains('show'); closeCC(); if (was) return;
   clearTimeout(shrinkT); dg.mbExpand(mbWant(k)); pendingPanel = true;
@@ -858,9 +869,80 @@ $('#pfTaskmgr').onclick = () => { closeCC(); dg.launch('taskmgr.exe'); };
 setInterval(pollPerf, 2500);
 pollPerf();
 $('#mdbtn').onclick = () => openPanel('md', drawMedia);
+$('#srchbtn').onclick = () => { closeCC(); dg.openSearch(); };
 $('#snipbtn').onclick = () => { closeCC(); dg.sys('snip'); };
 $('#ccbtn').onclick = () => openPanel('cc', drawTiles);
+// Wi-Fi list; click to join a saved or open network, anything needing a password goes to the Windows flyout
+const wT = (s) => (window.dgI18n ? window.dgI18n.tr(s) : s);
+let wifiT = 0, wifiBusy = '', wifiAsk = null;   // wifiAsk: the network whose password box is open
+function wifiMsg(s, act) { const m = $('#wmsg'); m.textContent = s ? wT(s) : ''; m.style.display = s ? '' : 'none'; m.onclick = act || null; m.classList.toggle('link', !!act); }
+function wifiAskEnd() { if (!wifiAsk) return; wifiAsk = null; if (dg.mbFocus) dg.mbFocus(false); }
+async function wifiJoin(n, key) {
+  wifiAskEnd(); wifiMsg('');
+  const x = await dg.wifi(key ? { act: 'connect', ssid: n.ssid, key } : { act: 'connect', ssid: n.ssid });
+  if (x && x.windows) { closeCC(); dg.sys('wififlyout'); return; }
+  if (x && x.needKey) { wifiPassword(n); return; }
+  if (!x || !x.ok) { wifiMsg(x && x.badKey ? '密碼格式不對（至少 8 個字）' : '連線失敗'); drawWifi(); return; }
+  wifiBusy = n.ssid; drawWifi();
+  const started = Date.now();
+  const check = async () => {
+    const r = await dg.wifi({ act: 'status' }); const cur = ((r && r.list) || []).find((y) => y.ssid === n.ssid);
+    if (cur && cur.connected) { wifiBusy = ''; drawWifi(); return; }
+    if (Date.now() - started < 15000) { setTimeout(check, 1000); return; }
+    wifiBusy = '';
+    if (key && !n.saved) await dg.wifi({ act: 'forget', ssid: n.ssid });   // don't keep a profile with a wrong password
+    wifiMsg(key ? '連線失敗，請確認密碼' : '連線失敗'); drawWifi();
+  };
+  setTimeout(check, 1500);
+}
+function wifiPassword(n) { wifiAsk = n; if (dg.mbFocus) dg.mbFocus(true); drawWifi(); }
+function wifiPwRow(n) {
+  const row = document.createElement('div'); row.className = 'wpw';
+  row.innerHTML = '<input type="password" maxlength="63" spellcheck="false" autocomplete="off"><b></b>';
+  const inp = row.querySelector('input'), go = row.querySelector('b');
+  inp.placeholder = wT('輸入密碼'); go.textContent = wT('連線');
+  const send = () => { if (inp.value.length >= 8) { const k = inp.value; inp.value = ''; wifiJoin(n, k); } else { wifiMsg('密碼格式不對（至少 8 個字）'); inp.focus(); } };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') send(); else if (e.key === 'Escape') { e.stopPropagation(); wifiAskEnd(); drawWifi(); } };
+  inp.onpointerdown = () => { if (dg.mbFocus) dg.mbFocus(true); };
+  go.onclick = send; row.onclick = (e) => e.stopPropagation();
+  setTimeout(() => inp.focus(), 80); setTimeout(() => inp.focus(), 250);
+  return row;
+}
+function wifiMenu(e, n) {
+  e.preventDefault(); e.stopPropagation();
+  const m = $('#tmenu'); m.innerHTML = '';
+  const add = (label, fn) => { const d = document.createElement('div'); d.className = 'tmi'; d.textContent = wT(label); d.onclick = (ev) => { ev.stopPropagation(); hideTmenu(); fn(); }; m.appendChild(d); };
+  const head = document.createElement('div'); head.className = 'tmh'; head.textContent = n.ssid; m.appendChild(head);
+  if (n.connected) add('中斷連線', async () => { wifiAskEnd(); await dg.wifi({ act: 'disconnect', ssid: n.ssid }); setTimeout(drawWifi, 600); });
+  else add('連線', () => wifiJoin(n));
+  if (n.secure) add('輸入密碼…', () => wifiPassword(n));
+  m.style.left = '0px'; m.style.top = '0px'; m.classList.add('show');
+  m.style.left = Math.min(Math.max(8, e.clientX), innerWidth - m.offsetWidth - 8) + 'px';
+  m.style.top = Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
+}
+async function drawWifi() {
+  clearTimeout(wifiT);
+  if (!dg.wifi || !$('#netp').classList.contains('show') && !pendingPanel) return;
+  const r = await dg.wifi({ act: 'list' }); if (!r) return;
+  wifiT = setTimeout(drawWifi, 4000);
+  const box = $('#wlist');
+  if (wifiAsk && box.querySelector('.wpw')) return;   // don't rebuild the list under the password being typed
+  box.textContent = '';
+  if (r.err === 'location') wifiMsg('要列出網路，請開啟 Windows 定位服務（按這裡）', () => { closeCC(); dg.sys('ms-settings:privacy-location'); });
+  for (const n of r.list || []) {
+    const d = document.createElement('div'); d.className = 'wn' + (n.connected ? ' on' : '');
+    const bars = n.signal >= 70 ? 3 : n.signal >= 40 ? 2 : 1;
+    d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0" class="' + (bars < 3 ? 'dim' : '') + '"/><path d="M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0" class="' + (bars < 2 ? 'dim' : '') + '"/><circle cx="12" cy="19.2" r="1"/></svg><span class="n"></span><span class="s"></span>';
+    d.querySelector('.n').textContent = n.ssid;
+    d.querySelector('.s').textContent = n.connected ? wT('已連線') : wifiBusy === n.ssid ? wT('連線中…') : n.secure ? '🔒' : '';
+    d.onclick = (e) => { e.stopPropagation(); hideTmenu(); if (!n.connected) wifiJoin(n); };
+    d.oncontextmenu = (e) => wifiMenu(e, n);
+    box.appendChild(d);
+    if (wifiAsk && wifiAsk.ssid === n.ssid) box.appendChild(wifiPwRow(n));
+  }
+}
 $('#net').onclick = () => openPanel('net', async () => {
+  drawWifi();
   const on = navigator.onLine; $('#nic').classList.toggle('off', !on); $('#nbig').textContent = on ? '已連線' : '沒有網路'; $('#nsm').textContent = '';
   if (!on) return;
   const i = await dg.netInfo(); $('#nbig').textContent = i.ssid || '有線網路'; $('#nsm').textContent = i.ssid ? '無線網路' + (i.signal != null ? '・訊號 ' + i.signal + '%' : '') : '已連線';
@@ -970,8 +1052,8 @@ function _sendGR() {
   let bar = null, panel = null;
   if (document.body.classList.contains('t-glass') || document.body.classList.contains('t-glass-white') || document.body.classList.contains('t-gaussian')) {
     if (!$('#bar').classList.contains('tucked')) {
-      const br = $('#bar').getBoundingClientRect();
-      if (br.width > 0 && br.height > 0) bar = { l: Math.round(br.left), t: Math.round(br.top), w: Math.round(br.width), h: Math.round(br.height), r: 0 };
+      const b = $('#bar');   // where it will rest, not where the slide is now: the blur is there as the bar arrives, not after
+      if (b.offsetWidth > 0 && b.offsetHeight > 0) bar = { l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, r: 0 };
     }
     const p = document.querySelector('.panel.show, #lmenu.show'); if (p && p.offsetWidth > 0 && p.offsetHeight > 0) panel = { l: p.offsetLeft, t: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight, r: parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0 };
   }
@@ -983,12 +1065,12 @@ sendGR();
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCC(); });
 function applyMbItems(m) {
   m = m || {};
-  for (const k of ['logo', 'app', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'cc']) {
+  for (const k of ['logo', 'app', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'search', 'cc']) {
     document.body.classList.toggle('mb-hide-' + k, m[k] === false);
   }
   fitSoon(); // the pin limit and the notch layout depend on which items are on
 }
-const DEFAULT_MB_ORDER = ['bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
+const DEFAULT_MB_ORDER = ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
 function applyMbOrder(order) {
   const grp = $('#rgrp'), clk = $('#clk');
   if (!grp || !clk) return;
@@ -1001,9 +1083,10 @@ function applyMbOrder(order) {
     net: ['#net'],
     perf: ['#perfbtn'],
     snip: ['#snipbtn'],
+    search: ['#srchbtn'],
     cc: ['#ccbtn']
   };
-  const list = Array.isArray(order) ? order.filter((k) => map[k]) : [];
+  const list = Array.isArray(order) ? order.filter((k) => map[k]) : []; if (!list.includes('search')) list.unshift('search');
   for (const k of DEFAULT_MB_ORDER) if (!list.includes(k)) list.push(k);
   for (const k of list) {
     for (const sel of map[k]) {

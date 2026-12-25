@@ -131,12 +131,7 @@
   body.t-dark #cm { background: rgba(34,36,44,.94); color: #f3f5f8; border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(20px) saturate(1.3); box-shadow: 0 14px 36px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.12); }
   body.t-gaussian #cm { background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(22,24,30,.78); color: #f3f5f8; border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(20px) saturate(1.35); box-shadow: 0 14px 36px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.28); }
   body.t-glass #cm { background: rgba(28,30,38,.82); color: #f3f5f8; border: 1px solid rgba(255,255,255,.24); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 14px 36px rgba(0,0,0,.44), inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.10); }
-  body.t-glass-white #cm { background: rgba(245,247,252,.88); color: #111827; border: 1px solid rgba(255,255,255,.78); backdrop-filter: blur(20px) saturate(1.4); box-shadow: 0 14px 36px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.95); }
-  body.t-glass-white #cm .m:hover { background: rgba(15,23,42,.08); }
-  body.t-glass-white #cm .m:active { background: rgba(15,23,42,.14); }
-  body.t-glass-white #cm .sp { background: rgba(15,23,42,.12); }
-  body.t-glass-white #cm .m.danger { color: #dc2626; }
-  body.t-glass-white #cm .m.danger:hover { background: rgba(220,38,38,.12); }
+  body.t-glass-white #cm { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.68); color: #f3f5f8; border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(18px) saturate(1.45); box-shadow: 0 14px 36px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.28); }
   #pv .hd, .wc .tt { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
   #pv .hd { font-size: 12px; margin: 0 4px 8px; opacity: .95; white-space: nowrap; } #pv .hd b { font-weight: 650; opacity: 1; }
   #pv .row { display: flex; gap: 8px; } /* many windows: the cards shrink to fit the screen instead of running off it */
@@ -177,6 +172,7 @@
   body[data-pos="left"] .badge { transform: translate3d(var(--mo, 0px), calc(-1 * var(--mox, 0px)), 0); }
   body[data-pos="right"] .badge { transform: translate3d(0, calc(-1 * var(--mox, 0px)), 0); }
   .badge.on { display: block; }
+  body .badge.on.dot { width: 13px; min-width: 13px; height: 13px; padding: 0; border-radius: 50%; background: #ff3b30; border: 1px solid rgba(255,255,255,.6); }
   .sep { width: 1px; align-self: stretch; margin: 6px 8px; background: rgba(255,255,255,.2); flex: none; }
   body[data-pos="left"] .sep, body[data-pos="right"] .sep { width: auto; height: 1px; margin: 8px 6px; }
 </style>
@@ -361,7 +357,7 @@ function sync(el, d) {
   el.classList.toggle('run', !!d.running);
   el.classList.toggle('open', !!(d.running && d.open));
   const bg = el.querySelector('.badge');
-  if (bg) { const b = +d.badge || 0, prev = el._prevBadge || 0; el._prevBadge = b; bg.textContent = b > 99 ? '99+' : (b > 0 ? String(b) : ''); bg.classList.toggle('on', b > 0); el.classList.toggle('notif-alert', notifAlertOn && b > 0 && !d.open); if (notifAlertOn && b > prev && !first && !d.open) { try { el.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-10px,0)' }, { transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-6px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: 620, easing: 'cubic-bezier(.28,.84,.42,1)' }); } catch {} } }
+  if (bg) { const b = +d.badge || 0, prev = el._prevBadge || 0; el._prevBadge = b; bg.textContent = b > 99 ? '99+' : (b > 0 ? String(b) : ''); bg.classList.toggle('on', b > 0); const dot = !!d.dot && b === 0; bg.classList.toggle('dot', dot); if (dot) bg.classList.add('on');   /* unread without a count */ const fl = !!d.flash || !!d.dot, wasFl = !!el._prevFlash; el._prevFlash = fl; el.classList.toggle('notif-alert', notifAlertOn && (b > 0 || fl));   /* glow and count go together; a flashing taskbar button glows without a count */ if (notifAlertOn && (b > prev || (fl && !wasFl)) && !first && !d.open) { try { el.animate([{ transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-10px,0)' }, { transform: 'translate3d(0,0,0)' }, { transform: 'translate3d(0,-6px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: 620, easing: 'cubic-bezier(.28,.84,.42,1)' }); } catch {} } }
   const tip = el.querySelector('.tip'); if (tip && d.label && tip.textContent !== d.label) tip.textContent = d.label;
 }
 
@@ -370,6 +366,13 @@ function sameExeName(running, pin) {
   const a = (running || '').toLowerCase(), b = (pin || '').toLowerCase(), name = b.split('\\').pop();
   if (!name || a.split('\\').pop() !== name) return false;
   return !/^(launcher.*|update|setup|app|start)\.exe$/.test(name) || a.startsWith(b.slice(0, -name.length));
+}
+// A Store app's pin names its package (Name_hash!App); the running exe sits in ...\WindowsApps\Name_version_arch__hash\ .
+// Matching on that needs no lookup of the installed package, and survives the app updating itself.
+function sameStoreApp(exe, target) {
+  const m = /^shell:appsfolder\\(.+)_([a-z0-9]+)!/i.exec(target || ''); if (!m) return false;
+  const a = (exe || '').toLowerCase();
+  return a.includes('\\windowsapps\\' + m[1].toLowerCase() + '_') && a.includes('__' + m[2].toLowerCase() + '\\');
 }
 async function desiredList() {
   const pinned = await dg.cfg.get('pinned') || [];
@@ -380,15 +383,15 @@ async function desiredList() {
   if (list.length) list.push({ id: 'sep1', type: 'sep' });
   for (const p of pinned) {
     const exe = state.pins[p.target];
-    const g = byExe.get(exe) || state.running.find((r) => sameExeName(r.exe, exe));
-    list.push({ id: 'p:' + p.target, type: 'pin', target: p.target, name: p.name, label: p.name, key: g && g.key, n: g ? g.n : 0, running: !!g, open: !!(g && g.open), badge: g ? (g.badge || 0) : 0, icon: await iconFor(p.target) });
+    const g = byExe.get(exe) || state.running.find((r) => sameExeName(r.exe, exe)) || state.running.find((r) => sameStoreApp(r.exe, p.target));
+    list.push({ id: 'p:' + p.target, type: 'pin', target: p.target, name: p.name, label: p.name, key: g && g.key, n: g ? g.n : 0, running: !!g, open: !!(g && g.open), badge: g ? (g.badge || 0) : ((state.tray || {})[p.target] || 0), flash: !!(g && g.flash), dot: !!(g && g.dot), icon: await iconFor(p.target) });
   }
   // programs that are open but not pinned: a separate group to the right of the pinned ones
   const pinnedExe = new Set(pinned.map((p) => state.pins[p.target]));
-  const extra = state.running.filter((g) => !pinnedExe.has(g.exe.toLowerCase()) && ![...pinnedExe].some((e) => sameExeName(g.exe, e)));
+  const extra = state.running.filter((g) => !pinnedExe.has(g.exe.toLowerCase()) && ![...pinnedExe].some((e) => sameExeName(g.exe, e)) && !pinned.some((p) => sameStoreApp(g.exe, p.target)));
   if (extra.length) {
     list.push({ id: 'sep2', type: 'sep' });
-    for (const g of extra) list.push({ id: 'r:' + g.exe.toLowerCase(), type: 'app', exe: g.exe, name: g.name, label: g.name, key: g.key, n: g.n, running: true, open: !!g.open, badge: g.badge || 0, icon: await iconFor(g.exe) });
+    for (const g of extra) list.push({ id: 'r:' + g.exe.toLowerCase(), type: 'app', exe: g.exe, name: g.name, label: g.name, key: g.key, n: g.n, running: true, open: !!g.open, badge: g.badge || 0, flash: !!g.flash, dot: !!g.dot, icon: await iconFor(g.exe) });
   }
   if (DOCK_EXTRAS) {
     list.push({ id: 'sep3', type: 'sep' });
@@ -719,7 +722,8 @@ addEventListener('drop', async (e) => {
 // slide in / out when the dock is shown or hidden (startup, fullscreen apps, toggles)
 let autoHide = true;
 function playIn() { dock.style.transition = 'none'; dock.classList.add('out'); void dock.offsetWidth; dock.style.transition = ''; requestAnimationFrame(() => dock.classList.remove('out')); }
-dg.onPeek((on) => { dock.classList.toggle('tucked', !on); sendGR(); });
+let peeked = false;   // a peek that arrives while the page is still starting must survive the start-up tuck
+dg.onPeek((on) => { peeked = on; dock.classList.toggle('tucked', !on); sendGR(); });
 dg.onOverlay((mode) => { if (mode === 'in') playIn(); else { dock.classList.add('out'); sendGR(); } });
 
 function hexRgb(hex) {
@@ -792,7 +796,7 @@ new MutationObserver(() => { restDirty = true; bumpGR(); }).observe(document.bod
   state = await dg.running();
   await render();
   autoHide = all.dockAutoHide !== false;
-  if (autoHide) dock.classList.add('tucked');
+  if (autoHide && !peeked) dock.classList.add('tucked');
   playIn();
 })();
 </script>
