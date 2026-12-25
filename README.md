@@ -34,6 +34,8 @@
 
 <img src="docs/images/player.webp" alt="Full-screen player with synced lyrics" width="100%">
 
+<img src="docs/images/player-vinyl.webp" alt="Full-screen player with the vinyl cover style" width="100%">
+
 Lyrics are looked up in this order: QQ Music, NetEase Cloud Music, Kugou, LRCLIB. Only the song title, artist and length are sent. QQ Music, NetEase and Kugou are accessed through unofficial interfaces and may stop working at any time.
 
 ## Screenshots
