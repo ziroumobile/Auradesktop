@@ -66,7 +66,8 @@ Lyrics are looked up in this order: QQ Music, NetEase Cloud Music, Kugou, LRCLIB
 
 ## Known limitations
 
-- The Notification Center may miss notifications or show different content from Windows. Treat the Windows Notification Center as the source of truth.
+- Notifications may behave incorrectly: the Notification Center can miss some or show different content from Windows. Treat the Windows Notification Center as the source of truth.
+- Lyrics for some songs may fail to load in the Player.
 
 ## License
 
