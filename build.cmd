@@ -1,15 +1,22 @@
 @echo off
 rem Builds integrated dist\Auradesktop.exe (Steps 1-6) and dist\selftest_step1.exe (Step 1 core only).
 setlocal
-set VS=C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools
+rem ---- find any Visual Studio (Community / Professional / BuildTools) that has the C++ tools
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" echo Visual Studio not found. Install it with "Desktop development with C++". && exit /b 1
+set "VS="
+for /f "usebackq delims=" %%i in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS=%%i"
+if not defined VS echo No Visual Studio with the C++ x64 tools found. && exit /b 1
 call "%VS%\VC\Auxiliary\Build\vcvars64.bat" >nul || exit /b 1
-set WV=%USERPROFILE%\.nuget\packages\microsoft.web.webview2\1.0.3485.44\build\native
-set SDKV=10.0.26100.0
+rem ---- vcvars picks the newest installed Windows SDK
+if not defined WindowsSDKVersion echo Windows SDK not found. Add it in the Visual Studio Installer. && exit /b 1
+set "WV=%USERPROFILE%\.nuget\packages\microsoft.web.webview2\1.0.3485.44\build\native"
+if not exist "%WV%\include\WebView2.h" echo WebView2 SDK missing: install NuGet package Microsoft.Web.WebView2 1.0.3485.44 && exit /b 1
 set ROOT=%~dp0
 for %%d in (obj obj\core obj\plat obj\dock obj\mb obj\isl obj\wall obj\wd obj\set obj\lp obj\auto obj\upd dist) do if not exist "%ROOT%%%d" mkdir "%ROOT%%%d"
 
 set CF=/nologo /std:c++20 /EHsc /O1 /Os /MT /DNDEBUG /DUNICODE /D_UNICODE /DNOMINMAX /utf-8 /permissive- /Zc:__cplusplus /Zc:char8_t- /DDGN_INTEGRATED
-set INC=/I"%ROOT%third_party" /I"%ROOT%src" /I"%WV%\include" /I"C:\Program Files (x86)\Windows Kits\10\Include\%SDKV%\cppwinrt"
+set INC=/I"%ROOT%third_party" /I"%ROOT%src" /I"%WV%\include" /I"%WindowsSdkDir%Include\%WindowsSDKVersion%cppwinrt"
 set LIBS="%WV%\x64\WebView2LoaderStatic.lib" user32.lib gdi32.lib dwmapi.lib shlwapi.lib ole32.lib windowscodecs.lib shell32.lib CoreMessaging.lib runtimeobject.lib advapi32.lib oleaut32.lib version.lib wtsapi32.lib shcore.lib wlanapi.lib wbemuuid.lib imm32.lib dbghelp.lib winhttp.lib pdh.lib dxgi.lib bcrypt.lib
 
 rem ---- pack UI and compile resources (manifest + version + icon + UIPACK)
