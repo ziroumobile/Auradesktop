@@ -2,7 +2,7 @@
 
 # Auradesktop
 
-**A macOS-style desktop for Windows: Menu Bar, Dynamic Island, Dock, Search, Widgets and a music Player.**
+**A macOS-style desktop for Windows: Menu Bar, Dynamic Island, Dock, Start panel, Search, Widgets, Live wallpaper and a music Player.**
 
 [**Download the latest release**](https://github.com/ziroumobile/Auradesktop/releases/tag/latest) · [Report an issue](https://github.com/ziroumobile/Auradesktop/issues)
 
@@ -15,18 +15,45 @@
 | | |
 |---|---|
 | **Menu Bar** | Active app name, media, volume, network, battery, performance, screenshot, privacy indicator and Notification Center. A show-desktop corner sits at the far left. |
-| **Dynamic Island / Notch** | Now playing with controls and pull-down search, as a floating island or an iPhone-style notch. |
+| **Dynamic Island / Notch** | Now playing with controls, search, and a running timer or stopwatch, as a floating island or an iPhone-style notch. Music and timer can show side by side as two bubbles. |
 | **Dock** | Follows your taskbar pins, keeps your own order, optional auto-hide and full-screen behaviour. |
+| **Start panel** | Pinned, recent and all apps with search, in place of the Windows Start menu. |
 | **Search** | Apps, system settings, files and the web, from the Menu Bar or the Dynamic Island. |
 | **Player** | Spinning cover, synced lyrics, playback and volume controls, full-screen view. |
-| **Widgets** | Clock, weather, performance rings, music, calendar, to-do list and countdowns. |
+| **Widgets** | Clock, weather, performance rings, music, calendar, to-do list, countdowns, timer and stopwatch. |
+| **Live wallpaper** | Video wallpapers on one or all displays, with speed, volume and per-display brightness. |
+| **Alt+Tab** | Optional window switcher that follows the current theme. |
 | **Themes** | Dark, Gaussian Blur, Liquid Glass (dark and white). |
+
+## Start panel
+
+<img src="docs/images/start.webp" alt="Auradesktop Start panel" width="100%">
+
+- Turn it on in Settings: open it with the **Win** key alone, or from the Start button on the Dock.
+- Win key combinations keep working, and games and full-screen apps keep the Windows Start menu.
+
+## Live wallpaper
+
+<img src="docs/images/release-0.2.8.webp" alt="Live wallpaper settings with the desktop widgets" width="100%">
+
+- Import MP4, WebM, MKV, MOV, AVI or M4V files, or Wallpaper Engine video folders, in **Settings → Live wallpaper**.
+- Choose the displays, fit mode, playback speed, volume and the brightness of each display.
+- It can pause by itself in full screen or when a window is maximised.
+
+## Timer and stopwatch
+
+<img src="docs/images/timer.webp" alt="A finished timer on the Dynamic Island and the timer widget" width="100%">
+
+- Start them from the timer widget; the Dynamic Island shows the one that is running.
+- Press and hold the island to open its card and pause or stop it.
+- When a timer ends, it keeps ringing until you dismiss it.
 
 ## Search
 
 <img src="docs/images/search.webp" alt="Search results under the Dynamic Island" width="100%">
 
 - Open it with the magnifier on the Menu Bar, or swipe or scroll down on the Dynamic Island / notch.
+- With the island turned off or hidden, the search box appears right under the magnifier.
 - Type to find apps, system settings, files and folders, or search the web.
 - **↑ / ↓** to choose, **Enter** to open, **Esc** to close.
 
@@ -82,6 +109,7 @@ Lyrics are looked up in this order: QQ Music, NetEase Cloud Music, Kugou, LRCLIB
 
 - Click to expand it and control what is playing.
 - Swipe or scroll down to search.
+- While a timer or stopwatch runs during music, it gets its own bubble. Click the bubble to swap the two.
 - Switch between the floating island and the notch style in Settings.
 
 ### Dock
