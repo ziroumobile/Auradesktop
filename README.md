@@ -106,6 +106,10 @@ Lyrics are looked up in this order: QQ Music, NetEase Cloud Music, Kugou, LRCLIB
 
 <img src="docs/images/theme-dark.jpg" alt="Dark theme with Settings" width="100%">
 
+**高斯模糊主題 · Gaussian Blur theme**
+
+<img src="docs/images/theme-blur.webp" alt="Gaussian Blur theme with Settings and widgets" width="100%">
+
 | 液態玻璃（深色）· Liquid Glass (dark) | 液態玻璃（白色）· Liquid Glass (white) |
 |---|---|
 | <img src="docs/images/theme-glass-dark.jpg" alt="Liquid Glass dark theme"> | <img src="docs/images/theme-glass-white.jpg" alt="Liquid Glass white theme"> |
