@@ -86,6 +86,7 @@ struct PlatformBackend {
   virtual void reserveTop(HWND, Rect rc, int heightPx) = 0;
   virtual void releaseBar(HWND) = 0;
   virtual void sendToBottom(HWND) = 0;
+  virtual void followDesktop(HWND) {}
   virtual void excludeFromCapture(HWND, bool) = 0;
   virtual uint32_t captureAffinity(HWND) = 0;
   virtual void keepThroughPeek(HWND) = 0;

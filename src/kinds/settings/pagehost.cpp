@@ -230,7 +230,7 @@ void PageHost::attach(ICoreWebView2Controller* c) {
     if (SUCCEEDED(hr) && c2) hr = c2->put_DefaultBackgroundColor(COREWEBVIEW2_COLOR{0, 0, 0, 0});
     Log::d("[%s] put_DefaultBackgroundColor hr=0x%08x", o_.name.c_str(), (unsigned)hr);
   }
-  resize(); ctl_->put_IsVisible(TRUE);
+  resize(); ctl_->put_IsVisible(IsWindowVisible(hwnd_) && !IsIconic(hwnd_) ? TRUE : FALSE);
   ComPtr<ICoreWebView2Settings> st; web_->get_Settings(&st);
   st->put_AreDefaultContextMenusEnabled(FALSE); st->put_IsStatusBarEnabled(FALSE); st->put_IsZoomControlEnabled(FALSE);
   st->put_AreDevToolsEnabled(TRUE); st->put_IsBuiltInErrorPageEnabled(FALSE);
@@ -240,6 +240,23 @@ void PageHost::attach(ICoreWebView2Controller* c) {
     if (!*alive) return S_OK;
     LPWSTR s = nullptr; if (FAILED(a->TryGetWebMessageAsString(&s)) || !s) return S_OK;
     std::string m = U8(s); CoTaskMemFree(s); msgCount++;
+    if (m == "dg:drop") {
+      Json paths = Json::array();
+      ComPtr<ICoreWebView2WebMessageReceivedEventArgs2> a2;
+      if (SUCCEEDED(a->QueryInterface(IID_PPV_ARGS(&a2))) && a2) {
+        ComPtr<ICoreWebView2ObjectCollectionView> objs;
+        if (SUCCEEDED(a2->get_AdditionalObjects(&objs)) && objs) {
+          UINT32 cnt = 0; objs->get_Count(&cnt);
+          for (UINT32 idx = 0; idx < cnt; idx++) {
+            ComPtr<IUnknown> u; if (FAILED(objs->GetValueAtIndex(idx, &u)) || !u) continue;
+            ComPtr<ICoreWebView2File> f; if (FAILED(u.As(&f)) || !f) continue;
+            LPWSTR fp = nullptr; if (SUCCEEDED(f->get_Path(&fp)) && fp) { paths.push_back(U8(fp)); CoTaskMemFree(fp); }
+          }
+        }
+      }
+      if (web_) web_->PostWebMessageAsJson(W(std::string("{\"t\":\"drop\",\"paths\":") + paths.dump() + "}").c_str());
+      return S_OK;
+    }
     size_t p1 = m.find('\n'), p2 = p1 == std::string::npos ? p1 : m.find('\n', p1 + 1); if (p2 == std::string::npos) return S_OK;
     std::string chn = m.substr(0, p1); long id = atol(m.substr(p1 + 1, p2 - p1 - 1).c_str());
     Json args = Json::parse(m.substr(p2 + 1), nullptr, false); if (args.is_discarded() || !args.is_array()) args = Json::array();
@@ -284,6 +301,8 @@ LRESULT CALLBACK PageHost::Proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
   if (m == WM_NCCREATE) SetWindowLongPtrW(h, GWLP_USERDATA, (LONG_PTR)((CREATESTRUCTW*)lp)->lpCreateParams);
   auto* self = (PageHost*)GetWindowLongPtrW(h, GWLP_USERDATA);
   if (self) {
+    // WebView2 keeps its own helper window on screen (and clickable) while "visible", even when this host is hidden: follow the host
+    if (m == WM_WINDOWPOSCHANGED && self->ctl_) self->ctl_->put_IsVisible(IsWindowVisible(h) && !IsIconic(h) ? TRUE : FALSE);
     LRESULT r = 0; if (self->hook_ && self->hook_(*self, m, wp, lp, r)) return r;
     switch (m) {
       case WM_SIZE: self->resize(); break;

@@ -1,5 +1,7 @@
 #include <cstring>
 #include "dock_controller.h"
+#include "../launchpad/startpanel.h"
+#include "jumplist.h"
 #include "../../platform/game.h"
 #include "../menubar/mbctl.h"
 #include "../../core/registry.h"
@@ -56,9 +58,32 @@ void DockController::onFlash(int64_t hwnd) {
 int64_t DockController::after(int ms, std::function<void()> fn) { int64_t id = ++timerSeq_; timers_.push_back({id, now() + ms, std::move(fn)}); return id; }
 void DockController::cancel(int64_t id) { if (!id) return; timers_.erase(std::remove_if(timers_.begin(), timers_.end(), [&](const Timer& t) { return t.id == id; }), timers_.end()); }
 void DockController::every(int ms, std::function<void()> fn) { after(ms, [this, ms, fn] { try { fn(); } catch (...) {} every(ms, fn); }); }
+static int64_t g_menuOpenAt = 0;
+static bool g_menuWasL = false, g_menuWasR = false, g_menuWasM = false;
 void DockController::tick() {
   os_.pump();
   int64_t n = now();
+  // Fast 15ms outside-click dismissal while a Dock context menu is open (never misses quick clicks or right-clicks)
+  bool anyMenu = false;
+  for (auto& d : docks) if (!d->dead && d->menuOpen) { anyMenu = true; break; }
+  if (anyMenu) {
+    SHORT sl = GetAsyncKeyState(VK_LBUTTON), sr = GetAsyncKeyState(VK_RBUTTON), sm = GetAsyncKeyState(VK_MBUTTON);
+    bool lDown = (sl & 0x8000) != 0, rDown = (sr & 0x8000) != 0, mDown = (sm & 0x8000) != 0;
+    bool clicked = (lDown && !g_menuWasL) || (rDown && !g_menuWasR) || (mDown && !g_menuWasM)
+                || ((sl & 1) != 0) || ((sr & 1) != 0) || ((sm & 1) != 0);
+    g_menuWasL = lDown; g_menuWasR = rDown; g_menuWasM = mDown;
+    if (clicked && n - g_menuOpenAt > 150) {
+      POINT p = os_.cursor();
+      for (auto& d : std::vector<shared_ptr<DockWin>>(docks)) {
+        if (!d->dead && d->menuOpen && !overHit(*d, p)) {
+          d->menuOpen = false;
+          if (d->w && d->w->alive()) d->w->send("pv:dismiss", Json::array());
+        }
+      }
+    }
+  } else {
+    g_menuWasL = g_menuWasR = g_menuWasM = false;
+  }
   for (;;) {
     auto it = std::min_element(timers_.begin(), timers_.end(), [](const Timer& a, const Timer& b) { return a.due < b.due; });
     if (it == timers_.end() || it->due > n) break;
@@ -81,19 +106,15 @@ bool DockController::overHit(const DockWin& dw, POINT p) const {
 }
 
 // ---------------------------------------------------------------- windows (one dock per display)
+static bool g_posAnim = false;
+static string g_posOverride;
+static string g_lastPos;
+static int g_posGen = 0;
+static string NormDockPos(const string& p) { return (p == "left" || p == "right") ? p : "bottom"; }
 Rect DockController::dockRect(const Display& d) const {
-  double sc = d.scale > 0 ? d.scale : 1.0; const Rect& wa = d.workArea;
-  string pos = Str(app_.cfg.get("dockPos"));
-  if (pos == "left") {
-    int w = std::min(Lround(kDockSideW * sc), wa.w), dh = std::min(Lround(kDockMaxW * sc), wa.h);
-    return Rect{wa.x, wa.y + Lround((wa.h - dh) / 2.0), w, dh};
-  }
-  if (pos == "right") {
-    int w = std::min(Lround(kDockSideW * sc), wa.w), dh = std::min(Lround(kDockMaxW * sc), wa.h);
-    return Rect{wa.x + wa.w - w, wa.y + Lround((wa.h - dh) / 2.0), w, dh};
-  }
-  int dw = std::min(Lround(kDockMaxW * sc), wa.w), h = Lround(kDockH * sc);
-  return Rect{wa.x + Lround((wa.w - dw) / 2.0), wa.y + wa.h - h, dw, h};
+  // Cover the full workArea persistently (empty area is click-through via hitRects) so switching dockPos
+  // never resizes the HWND or recreates the DirectComposition swapchain (zero flicker).
+  return d.workArea;
 }
 void DockController::makeDock(const Display& d) {
   Window* w = app_.wm.create("dock", d.id, dockRect(d), "dock.html");
@@ -115,7 +136,16 @@ void DockController::dropDock(const shared_ptr<DockWin>& dw) {
   docks.erase(std::remove(docks.begin(), docks.end(), dw), docks.end());
 }
 void DockController::layout() {
+  if (g_lastPos.empty()) g_lastPos = NormDockPos(Str(app_.cfg.get("dockPos")));
+  if (g_posAnim) return;
   Display target = app_.wm.targetDisplay(); auto ds = app_.wm.displays();
+  {
+    Json ddCfg = app_.cfg.get("dockDisplay");
+    if (ddCfg.is_number_integer()) {
+      int64_t wantId = ddCfg.get<int64_t>();
+      for (auto& d : ds) if (d.id == wantId) { target = d; break; }
+    }
+  }
   std::set<int64_t> want{target.id};
   if (!cfgFalse("dockAll")) for (auto& d : ds) want.insert(d.id);
   for (auto& d : std::vector<shared_ptr<DockWin>>(docks)) if (d->dead || !d->w->alive() || !want.count(d->display)) dropDock(d);
@@ -125,14 +155,14 @@ void DockController::layout() {
     if (!have) { makeDock(d); continue; }
     if (!have->parked) have->w->setBoundsPx(dockRect(d));
     std::weak_ptr<DockWin> wk = have; Display dd = d;
-    after(250, [this, wk, dd] { auto s = wk.lock(); if (s && !s->dead && !s->parked && s->w->alive()) s->w->setBoundsPx(dockRect(dd)); }); // a window moved across displays of different scale needs its bounds set again
+    after(250, [this, wk, dd] { if (g_posAnim) return; auto s = wk.lock(); if (s && !s->dead && !s->parked && s->w->alive()) s->w->setBoundsPx(dockRect(dd)); }); // a window moved across displays of different scale needs its bounds set again
   }
   reconcileGlass();
 }
 void DockController::relayoutSoon() { cancel(relayoutTimer_); relayoutTimer_ = after(400, [this] { layout(); }); }
 
 // The dock slides away / back instead of popping.
-void DockController::setDock(bool on) { for (auto& d : std::vector<shared_ptr<DockWin>>(docks)) if (!d->dead) setOneDock(*d, on && (!fsDisplays.count(d->display) || d->fsPeek)); }
+void DockController::setDock(bool on) { for (auto& d : std::vector<shared_ptr<DockWin>>(docks)) if (!d->dead) setOneDock(*d, on && (!fsDisplays.count(d->display) || d->fsPeek || d->menuOpen || d->pv)); }
 void DockController::setOneDock(DockWin& dw, bool on) {
   if (dw.shownState && *dw.shownState == on) return;
   dw.shownState = on; cancel(dw.hideTimer);
@@ -151,7 +181,7 @@ void DockController::edgeZone(const DockWin& dw, POINT p, bool& atEdge, bool& in
   Display d; if (!displayOf(dw.display, d)) return;
   double sf = d.scale > 0 ? d.scale : 1.0; const Rect& b = d.bounds;
   bool inScreen = p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h;
-  double dockSize = std::max(36.0, std::min(54.0, Num(app_.cfg.get("dockSize"), 52))), bottom = Num(app_.cfg.get("dockBottom"), 6);
+  double dockSize = std::max(24.0, std::min(50.0, Num(app_.cfg.get("dockSize"), 42))), bottom = Num(app_.cfg.get("dockBottom"), 6);
   int zone = Lround((dockSize * 1.8 + 44 + bottom) * sf);    // visible dock plus magnified icons
   int edgeTol = 6 + (int)std::ceil(3 * sf);
   string pos = Str(app_.cfg.get("dockPos"));
@@ -170,7 +200,8 @@ static bool ShotToolActive(App& app) {
 }
 void DockController::checkFullscreen() {
   if (ShotToolActive(app_)) return;                              // screenshot overlay active: never fight its z-order or show/hide Dock
-  for (auto& d : docks) if (d->pv) return;                       // the preview card is open: everything stays until it is used or left
+  for (auto& d : docks) if (d->pv || d->menuOpen) return;        // preview card or context menu is open: keep Dock visible until dismissed
+  if (GetHooks().startPanelVisible && GetHooks().startPanelVisible()) return;  // Start Panel is open: never hide Dock underneath it
   POINT p = os_.cursor();
   std::set<int64_t> now_;                                        // displays whose Dock steps aside: fullscreen, or (dockShowMax off) a maximised window
   Json sf = app_.cfg.get("dockShowFs");
@@ -212,7 +243,49 @@ void DockController::checkFullscreen() {
 // ---------------------------------------------------------------- config
 void DockController::onCfg(const string& k, const Json& v) {
   if (k == "showDock") setDock(!(v.is_boolean() && !v.get<bool>()));
-  else if (k == "display" || k == "dockAll" || k == "dockPos") layout();
+  else if (k == "display" || k == "dockDisplay" || k == "dockAll") layout();
+  else if (k == "dockPos") {
+    string nextPos = NormDockPos(Str(v));
+    string oldPos = g_lastPos.empty() ? "bottom" : g_lastPos;
+    g_lastPos = nextPos;
+    cancel(posAnimTimer_); posAnimTimer_ = 0;
+    int gen = ++g_posGen;
+    g_posOverride.clear();
+    if (oldPos == nextPos || cfgFalse("showDock") || !cfgFalse("dockAutoHide") || docks.empty()) {
+      g_posAnim = false;
+      layout();
+      sendAll("overlay", "pos:set:" + nextPos);
+      reconcileGlass();
+      return;
+    }
+    g_posAnim = true;
+    reconcileGlass();
+    bool sentAny = false;
+    for (auto& d : docks) {
+      if (d->dead || !d->w || !d->w->alive()) continue;
+      Display disp; if (!displayOf(d->display, disp)) continue;
+      if (d->parked) {
+        d->parked = false; d->peek = true;
+        d->w->setBoundsPx(disp.workArea);
+      }
+      if (!d->visible) { d->w->show(true); d->visible = true; }
+      Json payload = {
+        {"type", "pos-anim"},
+        {"gen", gen},
+        {"from", oldPos},
+        {"to", nextPos}
+      };
+      d->w->send("overlay", payload);
+      sentAny = true;
+    }
+    if (!sentAny) {
+      g_posAnim = false;
+      layout();
+      sendAll("overlay", "pos:set:" + nextPos);
+      return;
+    }
+    posAnimTimer_ = after(1450, [this, gen] { finishPosAnim(gen); });
+  }
   else if (k == "dockRunning" || k == "dockBadges") pollRunning(true);
   else if (k == "dockPreview") { if (v.is_boolean() && !v.get<bool>()) sendAll("pv:dismiss", Json::array()); }
   else if (k == "uiTheme" || k == "dockMaterial" || k == "dockRadius") reconcileGlass();
@@ -223,6 +296,15 @@ void DockController::onCfg(const string& k, const Json& v) {
   else if (k == "dockShowFs" || k == "dockShowMax") checkFullscreen();
   else if (k == "dockFromTaskbar") syncTaskbarPins();
   else if (k == "pinned") onPinnedChanged(v);
+}
+void DockController::finishPosAnim(int gen) {
+  if (gen != g_posGen) return;
+  cancel(posAnimTimer_); posAnimTimer_ = 0;
+  if (!g_posAnim) return;
+  g_posAnim = false;
+  g_posOverride.clear();
+  reconcileGlass();
+  after(60, [this, gen] { if (gen == g_posGen && !g_posAnim) reconcileGlass(); });
 }
 static std::vector<string> Targets(const Json& list) {
   std::vector<string> out; if (list.is_array()) for (auto& p : list) out.push_back(Str(Get(p, "target")));
@@ -760,7 +842,7 @@ const DockMenuText& MenuStrings(const std::string& lang) {
 }  // namespace
 
 void DockController::dockMenu(DockWin* from, const Json& info, const Json& pos) {
-  struct Item { string label; bool sep = false, enabled = true, danger = false; std::function<void()> click; };
+  struct Item { string label; bool sep = false, enabled = true, danger = false; std::function<void()> click; bool raw = false; };
   std::vector<Item> t; string kind = Str(Get(info, "kind")), name = Str(Get(info, "name")), key = Str(Get(info, "key")), target = Str(Get(info, "target")), exe = Str(Get(info, "exe"));
   const auto& tx = MenuStrings(app_.cfg.getStr("language", "en"));
   if (kind == "extra") {
@@ -773,29 +855,67 @@ void DockController::dockMenu(DockWin* from, const Json& info, const Json& pos) 
   }
   else if (kind == "lp") t = {{tx.openLp, false, true, false, [] { if (hooks().launchpad) hooks().launchpad(true); }}, {"", true, true, false, nullptr}, {tx.settings, false, true, false, [] { if (hooks().openSettings) hooks().openSettings(); }}};
   else {
-    bool run = !key.empty(), pinned = !target.empty();
+    bool run = !key.empty();
     auto hw = [this, key] { auto i = hwndByKey.find(key); return i == hwndByKey.end() ? std::vector<int64_t>{} : i->second; };
     t.push_back({name, false, false, false, nullptr}); t.push_back({"", true, true, false, nullptr});
-    if (run) t.push_back({tx.switchTo, false, true, false, [this, hw] { os_.activate(hw(), false); }});
     string aumid;   // a running Store app is pinned (and opened) by its app id: its exe under WindowsApps cannot be started directly
     if (target.empty()) for (int64_t h : hw()) { aumid = os_.aumidOfWindow(h); if (aumid.find('!') != string::npos) break; aumid.clear(); }
     string launchT = !target.empty() ? target : !aumid.empty() ? "shell:AppsFolder\\" + aumid : exe;
+    // Windows native Jump List items ordered 3 (top: recent) -> 2 (middle: tasks) -> 1 (bottom: core actions)
+    std::string jlExe = exe;
+    std::string jlAumid = aumid;
+    if (!target.empty() && EndsWithI(target, ".lnk")) {
+      ShortcutInfo sc = os_.readShortcut(target);
+      if (sc.ok) {
+        if (jlExe.empty() && !sc.target.empty()) jlExe = sc.target;
+        if (jlAumid.empty() && !sc.aumid.empty()) jlAumid = sc.aumid;
+      }
+    } else if (jlExe.empty() && !target.empty() && EndsWithI(target, ".exe")) {
+      jlExe = target;
+    }
+    if (jlAumid.empty()) {
+      for (int64_t h : hw()) {
+        string wa = os_.aumidOfWindow(h);
+        if (!wa.empty()) { jlAumid = wa; break; }
+      }
+    }
+    auto jl = ReadJumpList(jlAumid, jlExe, 10, 6);
+    std::vector<JumpItem> jlRecent, jlTasks;
+    for (const auto& ji : jl) (ji.isTask ? jlTasks : jlRecent).push_back(ji);
+    if (!jlRecent.empty()) {
+      for (const auto& ji : jlRecent) t.push_back({ji.title, false, true, false, [ji] { LaunchJumpItem(ji); }, true});
+      t.push_back({"", true, true, false, nullptr});
+    }
+    if (!jlTasks.empty()) {
+      for (const auto& ji : jlTasks) t.push_back({ji.title, false, true, false, [ji] { LaunchJumpItem(ji); }, true});
+      t.push_back({"", true, true, false, nullptr});
+    }
+    // 1 (bottom): core actions
+    if (run) t.push_back({tx.switchTo, false, true, false, [this, hw] { os_.activate(hw(), false); }});
     t.push_back({run ? tx.openNew : tx.open, false, true, false, [this, launchT] { launchTarget(launchT); }});
     if (run) {
       t.push_back({tx.forceQuit, false, true, false, [this, hw] { os_.forceClose(hw()); after(300, [this] { pollRunning(true); }); }});
       t.push_back({hw().size() > 1 ? string(tx.closeAll) + " (" + std::to_string(hw().size()) + ")" : tx.closeWin, false, true, false, [this, hw] { os_.closeWindows(hw()); after(500, [this] { pollRunning(true); }); }});
     }
     t.push_back({"", true, true, false, nullptr});
-    // Keep in Dock / Remove from Dock: only the Dock changes (Windows has no API to pin to its taskbar)
     if (!launchT.empty()) {
       if (isPinned(launchT)) t.push_back({tx.unpinDock, false, true, true, [this, launchT] { unpinItem(launchT); }});
       else { string x = aumid.empty() ? string() : exe; t.push_back({tx.pinDock, false, true, false, [this, launchT, name, x] { pinItem(name, launchT, x); }}); }
     }
   }
   menuClicks_.clear(); Json items = Json::array();
-  for (auto& it : t) { menuClicks_.push_back(it.click); items.push_back({{"label", it.label}, {"sep", it.sep}, {"off", !it.enabled}, {"danger", it.danger}}); }
-  if (from) { from->menuOpen = true;        // the dock window never takes the keyboard focus: an outside click closes the menu instead of a blur (see edgeStep)
-    from->w->sendArgs("dock:menu:show", {items, pos}); }
+  for (auto& it : t) { menuClicks_.push_back(it.click); items.push_back({{"label", it.label}, {"sep", it.sep}, {"off", !it.enabled}, {"danger", it.danger}, {"raw", it.raw}}); }
+  if (from) {
+    from->menuOpen = true;
+    from->leaveTicks = 0;
+    if (fsDisplays.count(from->display)) { from->fsPeek = true; from->fsLeave = 0; }
+    g_menuOpenAt = now();
+    // Clear any latched low-bit click flags from opening the menu
+    g_menuWasL = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
+    g_menuWasR = (GetAsyncKeyState(VK_RBUTTON) & 0x8000) != 0;
+    g_menuWasM = (GetAsyncKeyState(VK_MBUTTON) & 0x8000) != 0;
+    from->w->sendArgs("dock:menu:show", {items, pos});
+  }
 }
 
 // ---------------------------------------------------------------- Aero peek / preview card
@@ -962,6 +1082,7 @@ void DockController::edgeStep() {
 
 // ---------------------------------------------------------------- glass backers
 bool DockController::backerWanted(const DockWin& dw) const {
+  if (g_posAnim) return false;
   if (dw.dead || !dw.w->alive() || !dw.visible || dw.parked || !dw.w->visible()) return false;
   if (dw.shownState && !*dw.shownState) return false;
   if (fsDisplays.count(dw.display) && !dw.fsPeek) return false;
@@ -1093,7 +1214,7 @@ void DockController::registerHandlers() {
   b.onSend("activate", [this](Window&, const Json& a) { auto i = hwndByKey.find(Str(Arg(a, 0))); os_.activate(i == hwndByKey.end() ? std::vector<int64_t>{} : i->second, true); });
   b.on("pin", [this](Window&, const Json& a, Reply r) { Json item = Arg(a, 0); pinItem(Str(Get(item, "name")), Str(Get(item, "target"))); r(true); });
   b.on("unpin", [this](Window&, const Json& a, Reply r) { unpinItem(Str(Arg(a, 0))); r(true); });
-  b.onSend("dock:extra", [this](Window&, const Json& a) { string k = Str(Arg(a, 0)); if (k == "dl") os_.openDownloads(); else if (k == "trash") os_.openRecycleBin(); });
+  b.onSend("dock:extra", [this](Window&, const Json& a) { string k = Str(Arg(a, 0)); if (k == "dl") os_.openDownloads(); else if (k == "trash") os_.openRecycleBin(); else if (k == "start") ToggleStartPanel(); else if (k.rfind("pos-done:", 0) == 0) finishPosAnim(atoi(k.c_str() + 9)); });
   b.onSend("dock:menu", [this](Window& w, const Json& a) { dockMenu(find(&w).get(), Arg(a, 0), Arg(a, 1)); });
   b.onSend("dock:menu:do", [this](Window&, const Json& a) {
     int i = (int)Num(Arg(a, 0), -1); std::function<void()> f; if (i >= 0 && i < (int)menuClicks_.size()) f = menuClicks_[i];
@@ -1114,7 +1235,7 @@ void DockController::registerHandlers() {
     Json o = Arg(a, 0); bool on = o.is_boolean() ? o.get<bool>() : false; auto dw = find(&w);
     if (dw) {
       if (dw->pv && !on) { dw->pvGrace = true; cancel(dw->graceTimer); std::weak_ptr<DockWin> wk = dw; dw->graceTimer = after(600, [wk] { if (auto s = wk.lock()) s->pvGrace = false; }); }
-      dw->pv = on; w.flags.pv = on; if (!on) dw->menuOpen = false;
+      dw->pv = on; w.flags.pv = on; if (!on && now() - g_menuOpenAt > 250) dw->menuOpen = false;
     }
     if (!on) { if (pvCards && pvCards->dw == dw) pvCards.reset(); peekEnd("card closed"); releaseThumbs(); }
   });

@@ -48,7 +48,7 @@
   #bat { display: none; } #bat.show { display: flex; }
   #net.off svg { opacity: .45; }
   /* user-customizable visibility (clock & privacy lights stay always visible) */
-  body.mb-hide-logo #logo, body.mb-hide-app #app, body.mb-hide-bat #bat,
+  body.mb-hide-logo #logo, body.mb-hide-app #app, body.mb-hide-bat #bat, body.mb-hide-weather #wxbtn, body.mb-hide-bt #btbtn,
   body.mb-hide-ime #im1, body.mb-hide-ime #im2, body.mb-hide-media #mdbtn,
   body.mb-hide-tray #trbtn, body.mb-hide-vol #vlbtn, body.mb-hide-net #net,
   body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn, body.mb-hide-search #srchbtn { display: none !important; }
@@ -96,8 +96,9 @@
   #notifp .nc-clr.off { opacity: .4; pointer-events: none; }
   #ncList { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 8px 8px 4px 2px; overscroll-behavior: contain; }
   #ncList::-webkit-scrollbar { width: 5px; } #ncList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.24); border-radius: 3px; } #ncList::-webkit-scrollbar-button { display: none; }
-  .nc-card { position: relative; overflow: visible; padding: 10px 12px; border-radius: 15px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); transition: background .12s, transform .12s; }
-  .nc-card:hover { background: rgba(255,255,255,.15); }
+  .nc-card { position: relative; overflow: visible; padding: 10px 12px; border-radius: 15px; background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.14); cursor: pointer; transition: background .12s, transform .12s; }
+  .nc-card:hover { background: rgba(255,255,255,.16); }
+  .nc-card:active { transform: scale(.985); }
   body.t-gaussian .nc-card { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.18); }
   body.t-glass .nc-card { background: rgba(255,255,255,.09); border-color: rgba(255,255,255,.18); box-shadow: inset 0 1px 0 rgba(255,255,255,.22); }
   body.t-glass-white .nc-card { background: rgba(255,255,255,.13); border-color: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.32); }
@@ -138,12 +139,17 @@
   #lmenu .lmh { padding: 7px 11px 5px; font-size: 11.5px; font-weight: 600; opacity: .76; max-width: 248px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #lmenu .lmi { display: flex; align-items: center; gap: 9px; padding: 7px 11px; border-radius: 9px; font-size: 13px; cursor: pointer; white-space: nowrap; transition: background .1s; }
   #lmenu .lmi svg { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .88; }
+  #lmenu .lmi .lmk { margin-left: auto; padding-left: 18px; font-size: 12px; opacity: .48; letter-spacing: .3px; }
   #lmenu .lmi:hover { background: rgba(255,255,255,.17); } #lmenu .lmi:active { background: rgba(255,255,255,.26); }
   #lmenu .lmi.danger { color: #ff6b61; } #lmenu .lmi.danger:hover { background: rgba(255,69,58,.20); }
   #lmenu .lms { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
   #mdp .mt { font-size: 15px; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #mdp .ma { font-size: 12.5px; opacity: .8; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #mdp .mh { display: flex; align-items: center; gap: 12px; } #mdp .mtx { min-width: 0; flex: 1; } #mdp .mart { width: 58px; height: 58px; border-radius: 12px; object-fit: cover; flex: none; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-  #mdp .mb { height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); margin: 14px 0 6px; overflow: hidden; } #mdp .mb i { display: block; height: 100%; background: #fff; border-radius: 3px; }
+  #mdp .mb { height: 14px; display: flex; align-items: center; margin: 10px 0 2px; cursor: pointer; touch-action: none; position: relative; }
+  #mdp .mb::before { content: ""; display: block; width: 100%; height: 5px; border-radius: 3px; background: rgba(255,255,255,.2); transition: height .12s ease; }
+  #mdp .mb:hover::before, #mdp .mb.dragging::before { height: 7px; }
+  #mdp .mb i { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: block; height: 5px; background: #fff; border-radius: 3px; pointer-events: none; transition: height .12s ease; }
+  #mdp .mb:hover i, #mdp .mb.dragging i { height: 7px; }
   #mdp .mtm { display: flex; justify-content: space-between; font-size: 11px; opacity: .78; font-variant-numeric: tabular-nums; }
   #mdp .mc { display: flex; justify-content: center; gap: 22px; margin-top: 10px; } #mdp .mc div { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; transition: background .12s, transform .1s; } #mdp .mc div:hover { background: rgba(255,255,255,.16); } #mdp .mc div:active { transform: scale(.92); }
   #mdp .mc svg { width: 22px; height: 22px; fill: #fff; stroke: none; } #mdp .mc .pp svg { width: 28px; height: 28px; }
@@ -155,11 +161,9 @@
   .empty { font-size: 12.5px; opacity: .78; padding: 10px 4px; }
   .nrow { display: flex; align-items: center; gap: 12px; padding: 4px 2px 12px; } .nrow .big { font-size: 15px; font-weight: 650; } .nrow .sm { font-size: 12px; opacity: .8; margin-top: 2px; }
   .nrow .ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #0a84ff; flex: none; } .nrow .ic.off { background: rgba(255,255,255,.18); } .nrow .ic svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-  body.t-gaussian #cc { background: var(--glass-top), var(--glass-base); }
-  body.t-gaussian #cc, body.t-gaussian .panel { border-radius: 24px; border-color: rgba(255,255,255,.2); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
-  body.t-glass #cc { background: rgba(40,42,50,.56); }
-  body.t-glass #cc, body.t-glass .panel { border-radius: 26px; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); }
-  body.t-glass-white #cc, body.t-glass-white .panel { border-radius: 26px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
+  body.t-gaussian #cc, body.t-gaussian .panel, body.t-gaussian #lmenu { background: var(--glass-top), var(--glass-base); border-radius: 24px; border-color: rgba(255,255,255,.2); box-shadow: 0 10px 28px rgba(0,0,0,.16); }
+  body.t-glass #cc, body.t-glass .panel, body.t-glass #lmenu { background: rgba(40,42,50,.56); border-radius: 26px; border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), inset 0 -1px 0 rgba(255,255,255,.12), 0 12px 32px rgba(0,0,0,.32); }
+  body.t-glass-white #cc, body.t-glass-white .panel, body.t-glass-white #lmenu { border-radius: 26px; background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
   #cc.show { display: block; animation: pop .14s cubic-bezier(.2,1.1,.3,1); }
   @keyframes pop { from { opacity: 0; transform: scale(.97) translateY(-2px); } }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 10px; }
@@ -224,6 +228,96 @@
   .wpw input:focus { border-color: #0a84ff; }
   .wpw b { padding: 7px 11px; border-radius: 9px; background: #0a84ff; color: #fff; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
   #wmsg { font-size: 12px; margin: 0 2px 8px; } #wmsg.link { cursor: pointer; text-decoration: underline; }
+  /* Menu bar Weather item & panel */
+  #wxbtn { gap: 5px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
+  #wxbtn svg { width: 17px; height: 17px; flex: none; fill: currentColor; stroke: none; }
+  body.pos-left #wxbtn #wxt, body.pos-right #wxbtn #wxt { display: none; }
+  #wxp { width: 268px; }
+  .wx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+  .wx-city { font-size: 13px; font-weight: 650; opacity: .92; }
+  .wx-desc { font-size: 12px; opacity: .74; margin-top: 2px; }
+  .wx-temp { font-size: 36px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
+  .wx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
+  .wx-cell { padding: 8px 6px; border-radius: 12px; background: var(--tile); border: 1px solid var(--tile-line); text-align: center; }
+  .wx-cell small { display: block; font-size: 10.5px; opacity: .66; margin-bottom: 3px; }
+  .wx-cell b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  /* macOS-style Wi-Fi panel */
+  #netp { width: 308px; padding: 12px 14px 10px; border-radius: 20px; }
+  .wf-hd { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 10px; }
+  .wf-hd b { font-size: 14.5px; font-weight: 700; }
+  .wf-sw { position: relative; width: 42px; height: 24px; border-radius: 999px; background: rgba(255,255,255,.22); cursor: pointer; transition: background .2s ease; flex: none; }
+  .wf-sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.32); transition: transform .22s cubic-bezier(.22,1,.36,1); }
+  .wf-sw.on { background: #0a84ff; }
+  .wf-sw.on::after { transform: translateX(18px); }
+  .wf-sw.off { opacity: .45; pointer-events: none; }
+  .wf-sep { height: 1px; background: rgba(255,255,255,.12); margin: 8px -2px; }
+  .wf-sec { font-size: 12px; font-weight: 600; opacity: .56; padding: 2px 2px 6px; }
+  .wf-row { display: flex; align-items: center; gap: 10px; padding: 6px 8px; margin: 0; border-radius: 10px; cursor: pointer; font-size: 13.5px; transition: background .12s; }
+  .wf-row:hover { background: rgba(255,255,255,.13); }
+  .wf-ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.16); color: #fff; }
+  .wf-ic.on { background: #1e7cff; }
+  .wf-ic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wf-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .wf-sub { font-size: 11px; opacity: .66; flex: none; }
+  .wf-lk { width: 14px; height: 14px; flex: none; opacity: .55; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .wf-other-hd { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px; margin: 0 -6px; border-radius: 10px; cursor: pointer; font-size: 13px; font-weight: 600; color: rgba(255,255,255,.72); transition: background .12s, color .12s; }
+  .wf-other-hd:hover { background: rgba(255,255,255,.11); color: #fff; }
+  .wf-other-hd svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s ease; }
+  .wf-other-hd.open svg { transform: rotate(90deg); }
+  #wKnown { margin: 0 -6px; }
+  #wOtherList { max-height: 196px; overflow-y: auto; overflow-x: hidden; display: none; padding-top: 2px; margin: 0 -6px; }
+  #wOtherList::-webkit-scrollbar { width: 4px; height: 0; } #wOtherList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 4px; }
+  #wOtherList.open { display: block; }
+  .wf-link { padding: 7px 6px; margin: 0 -6px; border-radius: 10px; cursor: pointer; font-size: 13.5px; font-weight: 500; transition: background .12s; }
+  .wf-link:hover { background: rgba(255,255,255,.13); }
+  /* macOS-style Bluetooth panel */
+  #btbtn { cursor: pointer; }
+  #btbtn.off svg { opacity: .45; }
+  #btp { width: 308px; padding: 12px 14px 10px; border-radius: 20px; }
+  #btList { max-height: 360px; overflow-y: auto; overflow-x: hidden; padding: 2px 0; margin: 0 -6px; }
+  #btList::-webkit-scrollbar { width: 4px; height: 0; } #btList::-webkit-scrollbar-thumb { background: rgba(255,255,255,.22); border-radius: 4px; }
+  .bt-row { display: flex; align-items: center; gap: 11px; padding: 6px 8px; margin: 0; border-radius: 10px; cursor: pointer; font-size: 13.5px; transition: background .12s; }
+  .bt-row:hover { background: rgba(255,255,255,.13); }
+  .bt-row.dim { opacity: .55; }
+  .bt-ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; flex: none; background: rgba(255,255,255,.16); color: #fff; }
+  .bt-ic.on { background: #1e7cff; }
+  .bt-ic svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .bt-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .bt-sub { font-size: 11px; opacity: .66; flex: none; }
+  /* IME menu bar text items (#im2 中/A + #im1 繁/ENG) & macOS dropdown card */
+  #im1, #im2 { cursor: pointer; }
+  #imep { width: 264px; padding: 6px; border-radius: 16px; }
+  .im-row { display: flex; align-items: center; gap: 9px; padding: 6px 10px; border-radius: 9px; cursor: pointer; font-size: 13.5px; transition: background .1s; }
+  .im-row:hover { background: rgba(255,255,255,.16); }
+  .im-ck { width: 14px; flex: none; font-size: 13px; font-weight: 700; text-align: center; opacity: 0; }
+  .im-row.on .im-ck { opacity: 1; }
+  .im-bdg { min-width: 24px; height: 18px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.88); color: #16181e; font-size: 11.5px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; text-shadow: none; }
+  .im-ic { width: 24px; height: 18px; display: inline-flex; align-items: center; justify-content: center; flex: none; opacity: .9; }
+  .im-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .im-nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .im-sep { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
+  /* Dynamic-Island-style Spotlight search panel under menu bar icon (when Island is off) */
+  #srchp { width: 440px; padding: 0; border-radius: 24px; overflow: hidden; }
+  .mb-sbox { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px 0 18px; }
+  .mb-sbox svg { width: 18px; height: 18px; flex: none; fill: none; stroke: rgba(255,255,255,.68); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .mb-sbox input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: 15px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; user-select: text; }
+  .mb-sbox input::placeholder { color: rgba(255,255,255,.46); }
+  #mbSrchClose { width: 26px; height: 26px; border-radius: 50%; flex: none; background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: background .12s; }
+  #mbSrchClose:hover { background: rgba(255,255,255,.22); color: #fff; }
+  #mbSres { display: none; max-height: 410px; overflow-y: auto; padding: 6px 8px 8px; border-top: 1px solid rgba(255,255,255,.10); text-align: left; }
+  #mbSres.on { display: block; }
+  #mbSres::-webkit-scrollbar { width: 0; }
+  #mbSres .sh { font-size: 11px; font-weight: 600; opacity: .52; padding: 7px 10px 3px; }
+  #mbSres .sr { display: flex; align-items: center; gap: 11px; padding: 6px 10px; border-radius: 11px; cursor: pointer; }
+  #mbSres .sr.on { background: #0a84ff; }
+  #mbSres .si { width: 26px; height: 26px; flex: none; display: grid; place-items: center; }
+  #mbSres .si img { width: 26px; height: 26px; object-fit: contain; }
+  #mbSres .si svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  #mbSres .st { min-width: 0; display: flex; flex-direction: column; }
+  #mbSres .st b { font-weight: 500; font-size: 13.5px; }
+  #mbSres .st b, #mbSres .st small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #mbSres .st small { font-size: 11px; opacity: .62; }
+  #mbSres .st small:empty { display: none; }
 </style>
 <div id="bar" data-hit>
   <div class="grp">
@@ -233,6 +327,7 @@
     <div id="lpins"></div>
   </div>
   <div class="grp" id="rgrp">
+    <div class="mi" id="wxbtn" title="天氣"><svg id="wxic" viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/></svg><span id="wxt">--°C</span></div>
     <div class="mi" id="bat"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="batfill" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg><span id="batp"></span></div>
     <div class="mi" id="perfbtn" title="效能監視"><svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21"/></svg><span id="perft">--%</span></div>
     <div class="mi" id="snipbtn" title="截圖 (Win+Shift+S)"><svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.8"/></svg></div>
@@ -240,6 +335,7 @@
     <div class="mi" id="mdbtn"><svg id="mdic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/></svg></div>
     <div class="mi" id="trbtn"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></div>
     <div class="mi" id="vlbtn"><svg id="vlic" viewBox="0 0 24 24"></svg></div>
+    <div class="mi" id="btbtn" title="藍牙"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></div>
     <div class="mi" id="net"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div>
     <div class="mi" id="srchbtn" title="搜尋"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div>
 <div class="mi" id="ccbtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div>
@@ -253,7 +349,52 @@
 <div id="tray" class="panel" data-hit><div class="ph">開機啟動的常駐程式</div><div class="tgrid" id="tgrid"></div></div>
 <div id="tmenu" data-hit></div>
 <div id="lmenu" data-hit></div>
-<div id="netp" class="panel" data-hit><div class="nrow"><div class="ic" id="nic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div><div><div class="big" id="nbig">檢查中…</div><div class="sm" id="nsm"></div></div></div><div id="wlist" data-noi18n></div><div class="sm" id="wmsg"></div><div class="btn" style="margin-top:0" id="nset">開啟網路設定…</div><div class="btn" id="nquick">快速設定（Wi-Fi、飛航模式）</div></div>
+<div id="srchp" class="panel" data-hit>
+  <div class="mb-sbox">
+    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="mbSrchIn" type="text" placeholder="搜尋應用程式、設定或網頁…" autocomplete="off" spellcheck="false">
+    <button id="mbSrchClose" type="button" title="關閉">×</button>
+  </div>
+  <div id="mbSres" data-noi18n></div>
+</div>
+<div id="wxp" class="panel" data-hit>
+  <div class="wx-top"><div><div class="wx-city" id="wxCity">天氣</div><div class="wx-desc" id="wxDesc">載入中…</div></div><div class="wx-temp" id="wxTemp">--°</div></div>
+  <div class="wx-grid">
+    <div class="wx-cell"><small>體感</small><b id="wxFeel">--°</b></div>
+    <div class="wx-cell"><small>濕度</small><b id="wxHum">--%</b></div>
+    <div class="wx-cell"><small>風速</small><b id="wxWind">--</b></div>
+  </div>
+  <div class="btn" id="wxRef">重新整理天氣</div>
+</div>
+<div id="imep" class="panel" data-hit>
+  <div id="imeList" data-noi18n></div>
+  <div class="im-sep"></div>
+  <div class="im-row" id="imEmoji"><span class="im-ck"></span><span class="im-ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M6 9.5h2M10 9.5h2M14 9.5h4M6 13h4M12 13h6M8 16h8"/></svg></span><span class="im-nm">顯示表情符號與符號</span></div>
+  <div class="im-row" id="imOsk"><span class="im-ck"></span><span class="im-ic"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M6 9h.01M9 9h.01M12 9h.01M15 9h.01M18 9h.01M6 12h.01M9 12h.01M12 12h.01M15 12h.01M18 12h.01M7.5 15.5h9"/></svg></span><span class="im-nm">顯示螢幕小鍵盤</span></div>
+  <div class="im-sep"></div>
+  <div class="im-row" id="imShowNm"><span class="im-ck">✓</span><span class="im-nm">顯示輸入來源名稱</span></div>
+  <div class="im-sep"></div>
+  <div class="im-row" id="imSet"><span class="im-ck"></span><span class="im-nm">開啟鍵盤設定…</span></div>
+</div>
+<div id="btp" class="panel" data-hit>
+  <div class="wf-hd"><b>藍牙</b><div class="wf-sw on" id="btSw" title="開啟 / 關閉藍牙"></div></div>
+  <div class="wf-sep"></div>
+  <div id="btList" data-noi18n></div>
+  <div class="wf-sep"></div>
+  <div class="wf-link" id="btSet">藍牙設定…</div>
+</div>
+<div id="netp" class="panel" data-hit>
+  <div class="wf-hd"><b>Wi-Fi</b><div class="wf-sw on" id="wifiSw" title="開啟 / 關閉 Wi-Fi"></div></div>
+  <div class="wf-sep"></div>
+  <div class="wf-sec" id="wfKnownLbl">已知網路</div>
+  <div id="wKnown" data-noi18n></div>
+  <div class="sm" id="wmsg"></div>
+  <div class="wf-sep"></div>
+  <div class="wf-other-hd" id="wfOtherToggle"><span>其他網路</span><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></div>
+  <div id="wOtherList" data-noi18n></div>
+  <div class="wf-sep"></div>
+  <div class="wf-link" id="nset">Wi-Fi 設定…</div>
+</div>
 <div id="batpop" class="panel" data-hit>
   <div class="nrow"><div class="ic off" id="bpIc"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect id="bpFillMini" x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg></div><div><div class="big" id="bpPct">--%</div><div class="sm" id="bpState">讀取中…</div></div></div>
   <div class="bbar"><i id="bpBar"></i></div>
@@ -301,7 +442,6 @@
 <div id="cc" class="panel" data-hit>
   <div class="links" id="links"></div>
   <div class="sl" id="brwrap" style="display:none"><div class="h">螢幕亮度 <span id="brv"></span></div><input type="range" id="br" min="5" max="100"></div>
-  <div class="sl"><div class="h">Dock 圖示大小 <span id="szv"></span></div><input type="range" id="sz" min="36" max="54" step="2"></div>
   <div class="tiles" id="tiles"></div>
   <div class="btn" id="open">開啟控制介面…</div>
 </div>
@@ -399,8 +539,13 @@ const LM_IC = {
   shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   close: '<path d="M18 6 6 18M6 6l12 12"/>',
-  kill: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>'
+  kill: '<circle cx="12" cy="12" r="9"/><path d="M9 9l6 6M15 9l-6 6"/>',
+  sleep: '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>'
 };
+let sysUserName = '';
+if (window.dg && dg.sysUser) dg.sysUser().then((u) => { if (u) sysUserName = u; }).catch(() => {});
 let lmenuKey = '';
 function hideLmenu() {
   const m = $('#lmenu'); if (m) m.classList.remove('show');
@@ -417,8 +562,9 @@ function openLmenu(key, anchorEl, header, items) {
   for (const it of items) {
     if (it.sep) { const s = document.createElement('div'); s.className = 'lms'; m.appendChild(s); continue; }
     const d = document.createElement('div'); d.className = 'lmi' + (it.danger ? ' danger' : '');
-    d.innerHTML = (it.ic ? `<svg viewBox="0 0 24 24">${LM_IC[it.ic] || ''}</svg>` : '') + '<span></span>';
-    d.lastChild.textContent = it.label;
+    d.innerHTML = (it.ic ? `<svg viewBox="0 0 24 24">${LM_IC[it.ic] || ''}</svg>` : '') + '<span></span>' + (it.kb ? '<small class="lmk"></small>' : '');
+    d.querySelector('span').textContent = it.label;
+    if (it.kb) d.querySelector('.lmk').textContent = it.kb;
     d.onclick = (ev) => { ev.stopPropagation(); closeCC(); it.fn(); };
     m.appendChild(d);
   }
@@ -441,12 +587,17 @@ function openLmenu(key, anchorEl, header, items) {
   }, 16);
 }
 const openAuraMenu = (anchor, key = 'logo') => openLmenu(key, anchor, 'Auradesktop', [
-  { label: '開啟啟動台', ic: 'lp', fn: () => dg.menubarMenuDo('launchpad') },
   { label: 'Windows 開始選單', ic: 'win', fn: () => dg.menubarMenuDo('start') },
   { label: 'Auradesktop 控制介面…', ic: 'gear', fn: () => dg.menubarMenuDo('settings') },
-  { sep: true },
   { label: '重新啟動 Auradesktop', ic: 'restart', fn: () => dg.menubarMenuDo('restart') },
   { label: '離開 Auradesktop', ic: 'power', danger: true, fn: () => dg.menubarMenuDo('quit') },
+  { sep: true },
+  { label: '睡眠', ic: 'sleep', fn: () => dg.menubarMenuDo('sleep') },
+  { label: '重新啟動…', ic: 'restart', fn: () => dg.menubarMenuDo('sys-restart') },
+  { label: '關機…', ic: 'power', fn: () => dg.menubarMenuDo('sys-shutdown') },
+  { sep: true },
+  { label: '鎖定螢幕', ic: 'lock', kb: 'Win+L', fn: () => dg.menubarMenuDo('lock') },
+  { label: sysUserName ? ('登出 ' + sysUserName + '…') : '登出…', ic: 'logout', fn: () => dg.menubarMenuDo('logout') },
 ]);
 $('#logo').onclick = () => openAuraMenu($('#logo'), 'logo');
 $('#showdt').onclick = () => dg.sys('desktop');
@@ -552,19 +703,63 @@ const TILES = [
 let cfg = {};
 function drawTiles() {
   $('#tiles').innerHTML = TILES.map(([k, l, ic, inv]) => { const on = inv ? cfg[k] === false : !!cfg[k]; return `<div class="tile ${on ? 'on' : ''}" data-k="${k}"><div class="ic"><svg viewBox="0 0 24 24">${SVG[ic]}</svg></div><div><div class="l">${l}</div><div class="s">${on ? (inv ? '已鎖定' : '開啟') : (inv ? '可放大' : '關閉')}</div></div></div>`; }).join('');
-  $('#sz').value = cfg.dockSize || 52; $('#szv').textContent = (cfg.dockSize || 52) + 'px';
 }
 $('#tiles').onclick = (e) => { const t = e.target.closest('.tile'); if (!t) return; const k = t.dataset.k; cfg[k] = cfg[k] === undefined && k === 'dockMagnify' ? false : !cfg[k]; dg.cfg.set(k, cfg[k]); drawTiles(); };
-$('#sz').oninput = (e) => { cfg.dockSize = +e.target.value; $('#szv').textContent = cfg.dockSize + 'px'; dg.cfg.set('dockSize', cfg.dockSize); };
 // ---- Windows controls: volume, brightness (laptops), shortcuts into Windows panels
 const SPK = (muted, v) => muted || v === 0 ? '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9z"/>' + (v > .5 ? '<path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9a4 4 0 0 1 0 6"/>');
 let vol = { v: 0.5, m: false }, dragging = false;
 function drawVol() { $('#vlic').innerHTML = SPK(vol.m, vol.v); if (!dragging) $('#vol').value = Math.round(vol.v * 100); $('#volv').textContent = vol.m ? '靜音' : Math.round(vol.v * 100) + '%'; $('#muteic').innerHTML = SPK(vol.m, vol.v); }
 $('#vol').oninput = (e) => { dragging = true; vol = { v: +e.target.value / 100, m: false }; drawVol(); dg.vol.set(vol.v); };
 $('#vol').onchange = () => { setTimeout(() => { dragging = false; }, 400); };
-// ---- per-application volume
+// ---- per-application volume (with persistent history matching Windows Volume Mixer)
+const APP_VOL_KEY = 'dgAppVolHist';
+function loadAppVolHist() {
+  try { const o = JSON.parse(localStorage.getItem(APP_VOL_KEY) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch { return {}; }
+}
+function saveAppVolHist(h) {
+  try { localStorage.setItem(APP_VOL_KEY, JSON.stringify(h)); } catch {}
+}
+let appVolHist = loadAppVolHist();
 let appList = [], appKeys = '', appDrag = false;
 const appKey = (a) => a.path || a.name;
+const appAppliedSess = new Set();
+function mergeAppSessions(raw) {
+  const live = Array.isArray(raw) ? raw : [];
+  const liveKeys = new Set();
+  for (const a of live) {
+    const k = appKey(a); if (!k) continue;
+    liveKeys.add(k);
+    const saved = appVolHist[k];
+    if (saved && saved.userSet && !appAppliedSess.has(k)) {
+      appAppliedSess.add(k);
+      if (Math.abs(a.vol - saved.vol) > 0.01) { a.vol = saved.vol; dg.apps.vol(k, saved.vol); }
+      if (a.mute !== saved.mute) { a.mute = saved.mute; dg.apps.mute(k, saved.mute); }
+    }
+    appVolHist[k] = {
+      name: a.name, path: a.path || '', vol: a.vol, mute: !!a.mute,
+      ts: Date.now(), userSet: saved ? !!saved.userSet : false,
+    };
+  }
+  for (const k of [...appAppliedSess]) if (!liveKeys.has(k)) appAppliedSess.delete(k);
+  const histEntries = Object.entries(appVolHist)
+    .filter(([k, h]) => !liveKeys.has(k) && h && h.name && h.userSet)
+    .sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0))
+    .slice(0, 8)
+    .map(([, h]) => ({ name: h.name, path: h.path || '', vol: h.vol ?? 1, mute: !!h.mute, active: false, hist: true }));
+  // Keep history capped at 24 entries
+  const allKeys = Object.keys(appVolHist);
+  if (allKeys.length > 24) {
+    allKeys.sort((a, b) => (appVolHist[a].ts || 0) - (appVolHist[b].ts || 0))
+      .slice(0, allKeys.length - 24).forEach((k) => delete appVolHist[k]);
+  }
+  saveAppVolHist(appVolHist);
+  return [...live, ...histEntries];
+}
+function rememberAppVol(a, userSet) {
+  const k = appKey(a); if (!k) return;
+  appVolHist[k] = { name: a.name, path: a.path || '', vol: a.vol, mute: !!a.mute, ts: Date.now(), userSet: !!userSet };
+  saveAppVolHist(appVolHist);
+}
 // range sliders: fill + hollow thumb at zero, kept in step with every value change
 function fillRange(el) { const mn = +el.min || 0, mx = +el.max || 100, p = (el.value - mn) / (mx - mn); el.style.setProperty('--p', p); el.classList.toggle('z', p <= 0); }
 { const d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
@@ -584,10 +779,10 @@ function drawApps() {
       if (a.name === '@system') r.querySelector('img').src = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2.5" width="14" height="19" rx="3"/><circle cx="12" cy="15" r="3"/><circle cx="12" cy="7" r="1"/></svg>');
       else if (a.path) dg.icon(a.path).then((u) => { if (u) r.querySelector('img').src = u; else r.querySelector('img').style.visibility = 'hidden'; }); else r.querySelector('img').style.visibility = 'hidden';
       const sl = r.querySelector('input');
-      sl.oninput = () => { appDrag = true; a.vol = sl.value / 100; a.mute = false; dg.apps.vol(appKey(a), a.vol); paintApp(r, a); };
+      sl.oninput = () => { appDrag = true; a.vol = sl.value / 100; a.mute = false; rememberAppVol(a, true); if (!a.hist) dg.apps.vol(appKey(a), a.vol); paintApp(r, a); };
       // the command file is polled: a value written mid-read can be lost, so the final one is sent again after release
-      sl.onchange = () => { const v = sl.value / 100; for (const ms of [0, 120, 350]) setTimeout(() => dg.apps.vol(appKey(a), v), ms); setTimeout(() => { appDrag = false; }, 600); };
-      r.querySelector('.mu').onclick = () => { a.mute = !a.mute; dg.apps.mute(appKey(a), a.mute); paintApp(r, a); };
+      sl.onchange = () => { const v = sl.value / 100; rememberAppVol(a, true); if (!a.hist) for (const ms of [0, 120, 350]) setTimeout(() => dg.apps.vol(appKey(a), v), ms); setTimeout(() => { appDrag = false; }, 600); };
+      r.querySelector('.mu').onclick = () => { a.mute = !a.mute; rememberAppVol(a, true); if (!a.hist) dg.apps.mute(appKey(a), a.mute); paintApp(r, a); };
       box.appendChild(r);
     }
   }
@@ -605,7 +800,7 @@ const loadOuts = async () => { const l = await dg.outDev.list(); if (l && l.leng
 $('#vlbtn').onclick = () => openPanel('vol', () => { appKeys = ''; drawApps(); loadOuts(); });
 $('#vset').onclick = () => { closeCC(); dg.sys('ms-settings:sound'); };
 const sysFirst = (x) => [...x].sort((a, b) => (b.name === '@system') - (a.name === '@system'));
-dg.apps.on((x) => { appList = sysFirst(x); drawApps(); }); dg.apps.get().then((x) => { appList = sysFirst(x); });
+dg.apps.on((x) => { appList = sysFirst(mergeAppSessions(x)); drawApps(); }); dg.apps.get().then((x) => { appList = sysFirst(mergeAppSessions(x)); });
 $('#mute').onclick = () => { vol.m = !vol.m; drawVol(); dg.vol.mute(vol.m); };
 dg.vol.on((x) => { if (!dragging) { vol = x; drawVol(); } }); dg.vol.get().then((x) => { vol = x; drawVol(); });
 dg.bright.get().then((b) => { if (b === null) return; $('#brwrap').style.display = ''; $('#br').value = b; $('#brv').textContent = b + '%'; });
@@ -640,8 +835,8 @@ const MB_MAX = 24;
 function mbPinMax(items, hasBat) {
   const on = (k) => (items || {})[k] !== false;
   let n = 1; // clock
-  for (const k of ['perf', 'snip', 'media', 'tray', 'vol', 'net', 'search', 'cc']) if (on(k)) n++;
-  if (on('ime')) n += 2; // language + 中/A
+  for (const k of ['weather', 'bt', 'perf', 'snip', 'media', 'tray', 'vol', 'net', 'search', 'cc']) if (on(k)) n++;
+  if (on('ime')) n += 2;
   if (hasBat && on('bat')) n++;
   return Math.max(0, MB_MAX - n);
 }
@@ -701,15 +896,60 @@ let fitObs = null, fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitNotch(); }); };
 let wantTucked = false;
 let pendingPanel = false;
-const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show'));
+const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show, #lmenu.show, #tmenu.show'));
 dg.onMbTuck((on) => { wantTucked = on; applyTuck(); });
-// input method: the layout's language, and whether its IME is typing native text (中/あ/한) or Latin (A)
-const IME_LANG = { 0x0404: '繁', 0x0804: '简', 0x0c04: '繁', 0x0411: 'あ', 0x0412: '한', 0x0409: 'ENG', 0x0809: 'ENG' }, IME_NATIVE = { 0x0404: '中', 0x0804: '中', 0x0c04: '中', 0x0411: 'あ', 0x0412: '한' };
-dg.ime.on((v) => {
-  const l = IME_LANG[v.lang] || 'ENG', a = $('#im1'), b = $('#im2'); // any other layout is shown by its tag too, so it can always be switched back
-  a.style.display = ''; a.textContent = l;
-  b.style.display = IME_NATIVE[v.lang] ? '' : 'none'; b.textContent = v.native ? IME_NATIVE[v.lang] : 'A';
-});
+// Original two-item menu bar indicator (#im2 中/A + #im1 繁/ENG) with macOS-style dropdown card
+const IME_LANG = { 0x0404: '繁', 0x0804: '简', 0x0c04: '繁', 0x0411: 'あ', 0x0412: '한', 0x0409: 'ENG', 0x0809: 'ENG' };
+const IME_NATIVE = { 0x0404: '中', 0x0804: '中', 0x0c04: '中', 0x0411: 'あ', 0x0412: '한' };
+const IME_BADGE = { 0x0404: '注', 0x0804: '拼', 0x0c04: '繁', 0x0411: 'あ', 0x0412: '한', 0x0409: 'A', 0x0809: 'A' };
+const IME_NAME = { 0x0404: '注音 — 繁體', 0x0804: '拼音 — 簡體', 0x0c04: '中文 — 香港', 0x0411: '日文', 0x0412: '韓文', 0x0409: 'ABC', 0x0809: 'ABC' };
+let curIme = { lang: 0x0404, native: true };
+function drawImeBtn() {
+  const a = $('#im1'), b = $('#im2');
+  if (!a || !b) return;
+  const l = IME_LANG[curIme.lang] || 'ENG';
+  const lbl = IME_NAME[curIme.lang] || 'ABC';
+  a.style.display = '';
+  a.textContent = cfg.menubarImeShowName ? (l + ' · ' + lbl) : l;
+  a.title = lbl;
+  b.style.display = IME_NATIVE[curIme.lang] ? '' : 'none';
+  b.textContent = curIme.native ? IME_NATIVE[curIme.lang] : 'A';
+  b.title = curIme.native ? '切換為英文模式' : '切換為中文模式';
+}
+dg.ime.on((v) => { curIme = v || curIme; drawImeBtn(); });
+async function drawImePanel() {
+  const box = $('#imeList'); if (!box) return;
+  const sn = $('#imShowNm'); if (sn) sn.classList.toggle('on', !!cfg.menubarImeShowName);
+  let list = [];
+  try { list = (window.dg && dg.ime && dg.ime.list) ? (await dg.ime.list()) : []; } catch {}
+  if (!Array.isArray(list) || !list.length) {
+    list = [{ hkl: '', badge: IME_BADGE[curIme.lang] || 'A', name: IME_NAME[curIme.lang] || 'ABC', active: true, wantNative: -1 }];
+  }
+  box.innerHTML = '';
+  for (const it of list) {
+    const row = document.createElement('div');
+    row.className = 'im-row' + (it.active ? ' on' : '');
+    row.innerHTML = '<span class="im-ck">✓</span><span class="im-bdg"></span><span class="im-nm"></span>';
+    row.querySelector('.im-bdg').textContent = it.badge || 'A';
+    row.querySelector('.im-nm').textContent = it.name || 'ABC';
+    row.onclick = (e) => {
+      e.stopPropagation();
+      closeCC();
+      if (window.dg && dg.ime && dg.ime.select) dg.ime.select(it.hkl || '', typeof it.wantNative === 'number' ? it.wantNative : -1);
+    };
+    box.appendChild(row);
+  }
+}
+$('#imEmoji').onclick = (e) => { e.stopPropagation(); closeCC(); dg.sys('emoji'); };
+$('#imOsk').onclick = (e) => { e.stopPropagation(); closeCC(); dg.sys('osk'); };
+$('#imShowNm').onclick = (e) => {
+  e.stopPropagation();
+  cfg.menubarImeShowName = !cfg.menubarImeShowName;
+  dg.cfg.set('menubarImeShowName', cfg.menubarImeShowName);
+  drawImeBtn();
+  $('#imShowNm').classList.toggle('on', !!cfg.menubarImeShowName);
+};
+$('#imSet').onclick = (e) => { e.stopPropagation(); closeCC(); dg.sys('keyboard'); };
 const NC_DISMISS_KEY = 'dgDismissedNotifs';
 function getDismissedNotifs() {
   try { const a = JSON.parse(localStorage.getItem(NC_DISMISS_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch { return []; }
@@ -740,6 +980,12 @@ function renderNotifs(items) {
   for (const n of items) {
     const card = document.createElement('div');
     card.className = 'nc-card';
+    card.onclick = () => {
+      closeCC();
+      if (window.dg && dg.media && dg.media.open) {
+        dg.media.open({ title: n.title || '', app: n.appId || n.app || '' });
+      }
+    };
     const x = document.createElement('div');
     x.className = 'nc-x';
     x.textContent = '×';
@@ -792,17 +1038,19 @@ $('#ncClear').onclick = () => {
   renderNotifs([]);
 };
 $('#ncWin').onclick = () => { closeCC(); dg.sys('notify'); };
-$('#clk').onclick = () => openPanel('notif', loadNotifs); $('#im1').onclick = () => dg.ime.toggle('lang'); $('#im2').onclick = () => dg.ime.toggle('mode');
-const PANELS = { cc: ['#cc', '#ccbtn'], vol: ['#volp', '#vlbtn'], md: ['#mdp', '#mdbtn'], tray: ['#tray', '#trbtn'], priv: ['#privp', '#priv'], net: ['#netp', '#net'], bat: ['#batpop', '#bat'], notif: ['#notifp', '#clk'], perf: ['#perfp', '#perfbtn'] };
+$('#clk').onclick = () => openPanel('notif', loadNotifs);
+$('#im1').onclick = () => openPanel('ime', drawImePanel);
+$('#im2').onclick = () => dg.ime.toggle('mode');
+const PANELS = { cc: ['#cc', '#ccbtn'], vol: ['#volp', '#vlbtn'], md: ['#mdp', '#mdbtn'], tray: ['#tray', '#trbtn'], priv: ['#privp', '#priv'], net: ['#netp', '#net'], bt: ['#btp', '#btbtn'], bat: ['#batpop', '#bat'], notif: ['#notifp', '#clk'], perf: ['#perfp', '#perfbtn'], wx: ['#wxp', '#wxbtn'], ime: ['#imep', '#im1'], srch: ['#srchp', '#srchbtn'] };
 let shrinkT;
 // the window is exactly as tall as the bar until a panel opens, then as tall as that panel (top gap + panel + shadow); the real height follows the content
-const PH = { cc: 560, vol: 200, md: 260, tray: 220, priv: 160, net: 130, bat: 185, notif: 540, perf: 320 };
-const PW = { cc: 330, vol: 410, md: 300, tray: 292, priv: 280, net: 280, bat: 272, notif: 350, perf: 288 };
+const PH = { cc: 560, vol: 200, md: 260, tray: 220, priv: 160, net: 240, bt: 300, bat: 185, notif: 540, perf: 320, wx: 210, ime: 280, srch: 480 };
+const PW = { cc: 330, vol: 410, md: 300, tray: 292, priv: 280, net: 316, bt: 316, bat: 272, notif: 350, perf: 288, wx: 276, ime: 272, srch: 448 };
 const mbVert = () => mbPos === 'left' || mbPos === 'right';
 const mbWant = (k) => mbVert() ? (44 + (PW[k] || 320) + 32) : (34 + (PH[k] || 400) + 44);
 function reportMb() { const k = Object.keys(PANELS).find((x) => $(PANELS[x][0]).classList.contains('show')); if (!k) return; PH[k] = $(PANELS[k][0]).offsetHeight; PW[k] = $(PANELS[k][0]).offsetWidth || PW[k]; dg.mbExpand(mbWant(k)); }
 { const sh = () => document.documentElement.style.setProperty('--sh', screen.height + 'px'); sh(); addEventListener('resize', sh); const ro = new ResizeObserver(reportMb); Object.values(PANELS).forEach(([p]) => ro.observe($(p))); }
-function closeCC() { wifiAskEnd(); hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
+function closeCC() { wifiAskEnd(); if (typeof mbSrchEnd === 'function') mbSrchEnd(); hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
 function openPanel(k, onOpen) {
   const [p, b] = PANELS[k], el = $(p), was = el.classList.contains('show'); closeCC(); if (was) return;
   clearTimeout(shrinkT); dg.mbExpand(mbWant(k)); pendingPanel = true;
@@ -813,6 +1061,10 @@ function openPanel(k, onOpen) {
   } else if (mbVert()) {
     const estH = Math.min(PH[k] || 300, innerHeight - 16);
     el.style.top = Math.max(8, Math.min(innerHeight - estH - 8, Math.round(r.bottom - estH))) + 'px';
+  } else if (k === 'srch') {
+    const sw = 440;
+    const leftX = Math.max(10, Math.min(innerWidth - sw - 10, Math.round(r.left + r.width / 2 - sw / 2)));
+    el.style.left = leftX + 'px';
   } else {
     el.style.right = Math.max(8, Math.round(innerWidth - r.right - 4)) + 'px';
   }
@@ -823,6 +1075,7 @@ let md = { none: true }, mdBase = { pos: 0, at: 0 };
 const fmtT = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const MD_ICON = { prev: '<path d="M6 5h2v14H6zM20 5v14L9 12z"/>', next: '<path d="M16 5h2v14h-2zM4 5v14l11-7z"/>', play: '<path d="M7 4.5v15l13-7.5z"/>', pause: '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>' };
 const mdPos = () => Math.min(md.dur || 1e9, (mdBase.pos || 0) + (md.playing ? (Date.now() - mdBase.at) / 1000 : 0));
+let mdSeeking = false;
 function drawMedia() {
   const has = !md.none && md.title;
   const mb = $('#mdbtn'); mb.style.display = ''; mb.style.opacity = has ? '1' : '0.52'; if (!$('#mdic path')) $('#mdic').innerHTML = '<circle cx="12" cy="12" r="9"/><path d="M10.2 8.6v6.8l5.6-3.4z" fill="currentColor" stroke="none"/>';
@@ -832,12 +1085,57 @@ function drawMedia() {
   if (!$('#mdp .mt')) $('#mdp').innerHTML = '<div class="mh"><img class="mart"><div class="mtx"><div class="mt"></div><div class="ma"></div></div></div><div class="mb"><i></i></div><div class="mtm"><span class="t1"></span><span class="t2"></span></div><div class="mc"><div data-c="prev"><svg viewBox="0 0 24 24">' + MD_ICON.prev + '</svg></div><div class="pp" data-c="playpause"><svg viewBox="0 0 24 24"></svg></div><div data-c="next"><svg viewBox="0 0 24 24">' + MD_ICON.next + '</svg></div></div>';
   { const im = $('#mdp .mart'); im.onerror = () => { im.style.display = 'none'; }; if (md.art) { if (im.dataset.k !== md.art.length + md.title) { im.dataset.k = md.art.length + md.title; im.src = md.art; im.style.display = ''; } else if (!im.complete || im.naturalWidth) im.style.display = ''; } else im.style.display = 'none'; }
   $('#mdp .mt').textContent = md.title; $('#mdp .ma').textContent = md.artist || md.app || '';
-  $('#mdp .mb i').style.width = pct + '%'; $('#mdp .t1').textContent = fmtT(p); $('#mdp .t2').textContent = fmtT(md.dur);
+  if (!mdSeeking) { $('#mdp .mb i').style.width = pct + '%'; $('#mdp .t1').textContent = fmtT(p); $('#mdp .t2').textContent = fmtT(md.dur); }
   $('#mdp .pp svg').innerHTML = md.playing ? MD_ICON.pause : MD_ICON.play;
 }
 const onMedia = (x) => { const ch = x.pos !== md.pos || x.title !== md.title || x.playing !== md.playing; mdBase = { pos: x.pos, at: x.upd > 1e12 ? x.upd : (ch ? Date.now() : mdBase.at) }; md = x; drawMedia(); };
 dg.media.on(onMedia); dg.media.last().then((x) => { if (x) onMedia(x); }); setInterval(drawMedia, 500);
-$('#mdp').onclick = (e) => { if (e.target.closest('.mt, .ma')) { closeCC(); return dg.media.open({ title: md.title, app: md.app }); } const b = e.target.closest('[data-c]'); if (b) dg.media.cmd(b.dataset.c); };
+$('#mdp').onclick = (e) => { if (e.target.closest('.mb')) return; if (e.target.closest('.mt, .ma')) { closeCC(); return dg.media.open({ title: md.title, app: md.app }); } const b = e.target.closest('[data-c]'); if (b) dg.media.cmd(b.dataset.c); };
+(() => {
+  const mdp = $('#mdp');
+  let dragPct = 0, barEl = null;
+  const pctAt = (el, clientX) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 ? Math.max(0, Math.min(1, (clientX - r.left) / r.width)) : 0;
+  };
+  const preview = (pct) => {
+    const fill = $('#mdp .mb i'), t1 = $('#mdp .t1'), t2 = $('#mdp .t2');
+    if (fill) fill.style.width = (pct * 100).toFixed(2) + '%';
+    if (md.dur > 0 && t1) t1.textContent = fmtT(pct * md.dur);
+    if (md.dur > 0 && t2) t2.textContent = fmtT(md.dur);
+  };
+  mdp.addEventListener('pointerdown', (e) => {
+    const b = e.target.closest('.mb');
+    if (!b || e.button !== 0 || md.none || !(md.dur > 0)) return;
+    e.stopPropagation();
+    mdSeeking = true; barEl = b;
+    b.classList.add('dragging');
+    try { b.setPointerCapture(e.pointerId); } catch {}
+    dragPct = pctAt(b, e.clientX);
+    preview(dragPct);
+  });
+  mdp.addEventListener('pointermove', (e) => {
+    if (!mdSeeking || !barEl) return;
+    e.stopPropagation();
+    dragPct = pctAt(barEl, e.clientX);
+    preview(dragPct);
+  });
+  const endSeek = (e, commit) => {
+    if (!mdSeeking || !barEl) return;
+    if (e) e.stopPropagation();
+    const b = barEl; barEl = null; mdSeeking = false;
+    b.classList.remove('dragging');
+    try { if (e && b.hasPointerCapture(e.pointerId)) b.releasePointerCapture(e.pointerId); } catch {}
+    if (commit && !md.none && md.dur > 0) {
+      const sec = Math.max(0, Math.min(md.dur, Math.round(dragPct * md.dur)));
+      md.pos = sec; mdBase = { pos: sec, at: Date.now() };
+      preview(dragPct);
+      dg.media.cmd('seek:' + sec);
+    }
+  };
+  mdp.addEventListener('pointerup', (e) => endSeek(e, true));
+  mdp.addEventListener('pointercancel', (e) => endSeek(e, false));
+})();
 function pfColor(p) { return p >= 90 ? '#ff453a' : p >= 70 ? '#ff9f0a' : '#0a84ff'; }
 function paintPerfBar(valEl, barEl, pct) {
   const v = Math.max(0, Math.min(100, Math.round(pct || 0)));
@@ -869,7 +1167,105 @@ $('#pfTaskmgr').onclick = () => { closeCC(); dg.launch('taskmgr.exe'); };
 setInterval(pollPerf, 2500);
 pollPerf();
 $('#mdbtn').onclick = () => openPanel('md', drawMedia);
-$('#srchbtn').onclick = () => { closeCC(); dg.openSearch(); };
+// ---- Menu bar Dynamic-Island-style search (used directly under #srchbtn when Dynamic Island is off)
+const MB_SETTINGS = [['顯示器','Display','display 螢幕 解析度 resolution','display'],['音效','Sound','sound audio volume 音量 喇叭','sound'],['通知','Notifications','notification','notifications'],['專注','Focus','focus 勿擾','quiethours'],['電源與電池','Power & battery','power battery sleep 睡眠','powersleep'],['儲存空間','Storage','storage disk 磁碟','storagesense'],['多工','Multitasking','multitasking snap','multitasking'],['系統資訊','About this PC','about system 關於','about'],['藍牙與裝置','Bluetooth & devices','bluetooth device','bluetooth'],['印表機與掃描器','Printers & scanners','printer scanner','printers'],['滑鼠','Mouse','mouse cursor 游標','mousetouchpad'],['觸控板','Touchpad','touchpad','devices-touchpad'],['鍵盤','Typing','keyboard typing 輸入','typing'],['網路和網際網路','Network & internet','network internet','network'],['Wi-Fi','Wi-Fi','wifi wlan 無線','network-wifi'],['乙太網路','Ethernet','ethernet lan','network-ethernet'],['VPN','VPN','vpn','network-vpn'],['個人化','Personalization','personalize theme 佈景','personalization'],['背景','Background','wallpaper background 桌布','personalization-background'],['色彩','Colors','color dark light 深色','colors'],['鎖定畫面','Lock screen','lock screen','lockscreen'],['工作列','Taskbar','taskbar','taskbar'],['已安裝的應用程式','Installed apps','apps uninstall 解除安裝 移除','appsfeatures'],['預設應用程式','Default apps','default 預設','defaultapps'],['啟動應用程式','Startup apps','startup 開機','startupapps'],['帳戶','Accounts','account 使用者','yourinfo'],['登入選項','Sign-in options','password pin 密碼 指紋','signinoptions'],['日期和時間','Date & time','date time 時間 時區','dateandtime'],['語言與地區','Language & region','language region 語言','regionlanguage'],['協助工具','Accessibility','accessibility','easeofaccess'],['隱私權與安全性','Privacy & security','privacy security','privacy'],['位置','Location','location gps 定位','privacy-location'],['Windows Update','Windows Update','update 更新','windowsupdate']];
+const MB_GEAR = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>';
+const MB_GLOBE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 2.6 15.2 0 18M12 3c-2.6 2.8-2.6 15.2 0 18"/></svg>';
+const MB_DOC = '<svg viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5"/></svg>';
+let mbSitems = [], mbSsel = 0, mbSseq = 0, mbSdeb = 0, mbSrchActive = false;
+function mbWebTarget(q) {
+  if (/^https?:\/\//i.test(q) || /^ms-settings:/i.test(q)) return q;
+  if (/^[a-z0-9-]+(\.[a-z]{2,})(\/.*)?$/i.test(q)) return 'https://' + q;
+  return 'https://www.google.com/search?q=' + encodeURIComponent(q);
+}
+function mbHideSres() {
+  clearTimeout(mbSdeb); mbSseq++; mbSitems = [];
+  const box = $('#mbSres');
+  if (box) { box.classList.remove('on'); box.textContent = ''; }
+  reportMb();
+}
+function mbSrchEnd() {
+  if (!mbSrchActive) return;
+  mbSrchActive = false;
+  mbHideSres();
+  const inp = $('#mbSrchIn'); if (inp) inp.value = '';
+  if (dg.mbFocus) dg.mbFocus(false);
+}
+function mbSelectRow(i) {
+  mbSsel = Math.max(0, Math.min(mbSitems.length - 1, i));
+  const rows = $('#mbSres').querySelectorAll('.sr');
+  rows.forEach((r, j) => r.classList.toggle('on', j === mbSsel));
+  if (rows[mbSsel]) rows[mbSsel].scrollIntoView({ block: 'nearest' });
+}
+function mbOpenRow(i) {
+  const it = mbSitems[i]; if (!it) return;
+  dg.launch(it.target);
+  closeCC();
+}
+function mbDrawResults(q, data) {
+  const low = q.toLowerCase();
+  const lang = cfg.language || 'zh-TW';
+  const sT = (zh, en) => String(lang).startsWith('zh') ? zh : en;
+  const sets = MB_SETTINGS.filter((s) => (s[0] + ' ' + s[1] + ' ' + s[2] + ' 設定 settings').toLowerCase().includes(low) && !['設定', 'settings'].includes(low)).slice(0, 4)
+    .map((s) => ({ name: sT(s[0], s[1]), sub: sT('系統設定', 'System settings'), target: 'ms-settings:' + s[3], svg: MB_GEAR }));
+  if (['設定', 'settings', 'setting'].includes(low)) sets.unshift({ name: sT('設定', 'Settings'), sub: sT('系統設定', 'System settings'), target: 'ms-settings:', svg: MB_GEAR });
+  const apps = ((data && data.apps) || []).map((a) => ({ name: a.name, sub: sT('應用程式', 'App'), target: a.target, icon: a.icon, ask: a.target, svg: MB_DOC }));
+  const files = ((data && data.files) || []).map((f) => ({ name: f.name, sub: f.path, target: f.path, ask: f.path, svg: MB_DOC }));
+  const best = apps[0] || sets[0] || files[0];
+  const groups = [[sT('最佳比對', 'Top hit'), best ? [best] : []], [sT('應用程式', 'Apps'), apps.filter((x) => x !== best)], [sT('設定', 'Settings'), sets.filter((x) => x !== best)],
+    [sT('檔案與資料夾', 'Files & folders'), files.filter((x) => x !== best)], [sT('網頁', 'Web'), [{ name: sT('在網路上搜尋「', 'Search the web for “') + q + sT('」', '”'), sub: '', target: mbWebTarget(q), svg: MB_GLOBE }]]];
+  const box = $('#mbSres'); box.textContent = ''; mbSitems = [];
+  for (const [title, rows] of groups) {
+    if (!rows.length) continue;
+    const h = document.createElement('div'); h.className = 'sh'; h.textContent = title; box.appendChild(h);
+    for (const it of rows) {
+      const idx = mbSitems.push(it) - 1, r = document.createElement('div'); r.className = 'sr';
+      r.innerHTML = '<span class="si">' + it.svg + '</span><span class="st"><b></b><small></small></span>';
+      r.querySelector('b').textContent = it.name; r.querySelector('small').textContent = it.sub;
+      const setIc = (url) => { if (url) { const im = new Image(); im.src = url; const c = r.querySelector('.si'); c.textContent = ''; c.appendChild(im); } };
+      if (it.icon) setIc(it.icon); else if (it.ask && dg.icon) dg.icon(it.ask).then(setIc);
+      r.onmousemove = () => mbSelectRow(idx);
+      r.onclick = (e) => { e.stopPropagation(); mbOpenRow(idx); };
+      box.appendChild(r);
+    }
+  }
+  box.classList.add('on'); box.scrollTop = 0; mbSelectRow(0);
+  reportMb(); sendGR();
+}
+function mbQueryResults(q) {
+  q = q.trim(); clearTimeout(mbSdeb);
+  if (!q) return mbHideSres();
+  const seq = ++mbSseq;
+  mbSdeb = setTimeout(async () => {
+    const data = dg.search ? await dg.search(q) : null;
+    if (seq === mbSseq && mbSrchActive) mbDrawResults(q, data);
+  }, 110);
+}
+const _mbSin = $('#mbSrchIn'), _mbSclose = $('#mbSrchClose');
+if (_mbSin) {
+  _mbSin.addEventListener('pointerdown', () => { if (dg.mbFocus) dg.mbFocus(true); });
+  _mbSin.addEventListener('input', () => mbQueryResults(_mbSin.value));
+  _mbSin.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); if (mbSitems.length) mbOpenRow(mbSsel); else if (_mbSin.value.trim()) { dg.launch(mbWebTarget(_mbSin.value.trim())); closeCC(); } }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (mbSitems.length) mbSelectRow(mbSsel + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Escape') { e.preventDefault(); closeCC(); }
+  });
+}
+if (_mbSclose) _mbSclose.onclick = (e) => {
+  e.stopPropagation();
+  if (_mbSin && _mbSin.value) { _mbSin.value = ''; mbHideSres(); _mbSin.focus(); }
+  else closeCC();
+};
+$('#srchbtn').onclick = () => {
+  if (dg.openSearch) { const r = $('#srchbtn').getBoundingClientRect(); closeCC(); dg.openSearch(r.left + r.width / 2); return; }
+  openPanel('srch', () => {
+    mbSrchActive = true;
+    mbHideSres();
+    if (_mbSin) _mbSin.value = '';
+    if (dg.mbFocus) dg.mbFocus(true);
+    for (const ms of [30, 120, 260]) setTimeout(() => { if (mbSrchActive && _mbSin) _mbSin.focus(); }, ms);
+  });
+};
 $('#snipbtn').onclick = () => { closeCC(); dg.sys('snip'); };
 $('#ccbtn').onclick = () => openPanel('cc', drawTiles);
 // Wi-Fi list; click to join a saved or open network, anything needing a password goes to the Windows flyout
@@ -920,35 +1316,234 @@ function wifiMenu(e, n) {
   m.style.left = Math.min(Math.max(8, e.clientX), innerWidth - m.offsetWidth - 8) + 'px';
   m.style.top = Math.max(8, Math.min(e.clientY, innerHeight - m.offsetHeight - 8)) + 'px';
 }
+// ---- Menu bar Weather (reuses native weather cache)
+function wxSvgPath(code) {
+  if (code === 0) return '<circle cx="12" cy="12" r="4.8"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  if (code >= 95) return '<path d="M7.2 15.8h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.8z"/><path d="M12.8 15.5 10.4 19.6h2.2l-1.2 3.2 3.8-4.7h-2.3l1.1-2.6z"/>';
+  if (code >= 71 && code <= 77) return '<path d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><circle cx="8.8" cy="18.8" r="1.1"/><circle cx="12.2" cy="20" r="1.1"/><circle cx="15.5" cy="18.8" r="1.1"/>';
+  if (code >= 51 && code <= 86) return '<path d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><path d="M9 17.4 8 20.6M12.4 17.4l-1 3.2M15.8 17.4l-1 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+  if (code === 1 || code === 2) return '<circle cx="15.8" cy="8.2" r="3.4" opacity=".92"/><path d="M7.2 18.5h9.2a4 4 0 0 0 .7-7.93 5.3 5.3 0 0 0-10.2-.9A4.4 4.4 0 0 0 7.2 18.5z"/>';
+  return '<path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/>';
+}
+function wxCodeText(code) {
+  if (code === 0) return '晴朗';
+  if (code <= 2) return '晴時多雲';
+  if (code === 3) return '多雲陰天';
+  if (code === 45 || code === 48) return '起霧';
+  if (code >= 51 && code <= 67) return '降雨';
+  if (code >= 71 && code <= 77) return '降雪';
+  if (code >= 80 && code <= 82) return '陣雨';
+  if (code >= 95) return '雷雨';
+  return '多雲';
+}
+let lastWx = null, wxRetryT = 0, wxRetryN = 0;
+function paintWeather(w, save) {
+  if (!w || w.temp == null) return;
+  lastWx = w;
+  if (save) { try { localStorage.setItem('dgLastWeather', JSON.stringify(w)); } catch {} }
+  const t = Math.round(Number(w.temp));
+  $('#wxt').textContent = t + '°C';
+  $('#wxic').innerHTML = wxSvgPath(Number(w.code));
+  $('#wxbtn').title = (w.city ? w.city + ' · ' : '') + wxCodeText(Number(w.code)) + ' ' + t + '°C';
+  $('#wxCity').textContent = w.city || '目前位置';
+  $('#wxDesc').textContent = w.desc || wxCodeText(Number(w.code));
+  $('#wxTemp').textContent = t + '°';
+  const feelVal = w.feels != null ? w.feels : w.feel;
+  const humVal = w.humidity != null ? w.humidity : w.hum;
+  $('#wxFeel').textContent = (feelVal != null ? Math.round(Number(feelVal)) : t) + '°';
+  $('#wxHum').textContent = (humVal != null ? Math.round(Number(humVal)) : '--') + '%';
+  $('#wxWind').textContent = (w.wind != null ? Math.round(Number(w.wind)) + ' km/h' : '--');
+}
+try { const cached = JSON.parse(localStorage.getItem('dgLastWeather') || 'null'); if (cached && cached.temp != null) paintWeather(cached, false); } catch {}
+async function pollWeather(force) {
+  clearTimeout(wxRetryT); wxRetryT = 0;
+  if (!window.dg || !dg.wdWeather) return;
+  try {
+    const w = await dg.wdWeather(!!force);
+    if (w && w.temp != null) { wxRetryN = 0; paintWeather(w, true); return; }
+  } catch {}
+  const delays = [2500, 5000, 10000, 20000, 30000];
+  const ms = delays[Math.min(wxRetryN++, delays.length - 1)];
+  wxRetryT = setTimeout(() => pollWeather(false), ms);
+}
+$('#wxbtn').onclick = () => openPanel('wx', () => { if (lastWx) paintWeather(lastWx, false); pollWeather(false); });
+$('#wxRef').onclick = () => pollWeather(true);
+pollWeather(false);
+setInterval(() => pollWeather(false), 5 * 60 * 1000);
+
+// ---- macOS-style Wi-Fi panel
+let wfOtherOpen = false, wfRadioOn = true, wfHasWifi = true;
+const WF_LOCK_SVG = '<svg class="wf-lk" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const WF_ICO_SVG = '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r="1" fill="currentColor" stroke="none"/></svg>';
+const WF_ETH_SVG = '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="12" rx="2"/><path d="M8 21h8M12 17v4"/></svg>';
+function mkWifiRow(n) {
+  const row = document.createElement('div');
+  row.className = 'wf-row';
+  row.innerHTML = '<div class="wf-ic' + (n.connected ? ' on' : '') + '">' + WF_ICO_SVG + '</div><span class="wf-nm"></span>'
+    + (wifiBusy === n.ssid ? '<span class="wf-sub">連線中…</span>' : '')
+    + (n.secure ? WF_LOCK_SVG : '');
+  row.querySelector('.wf-nm').textContent = n.ssid;
+  row.onclick = (e) => { e.stopPropagation(); hideTmenu(); if (!n.connected) wifiJoin(n); };
+  row.oncontextmenu = (e) => wifiMenu(e, n);
+  return row;
+}
 async function drawWifi() {
   clearTimeout(wifiT);
-  if (!dg.wifi || !$('#netp').classList.contains('show') && !pendingPanel) return;
+  if (!dg.wifi || (!$('#netp').classList.contains('show') && !pendingPanel)) return;
   const r = await dg.wifi({ act: 'list' }); if (!r) return;
   wifiT = setTimeout(drawWifi, 4000);
-  const box = $('#wlist');
-  if (wifiAsk && box.querySelector('.wpw')) return;   // don't rebuild the list under the password being typed
-  box.textContent = '';
-  if (r.err === 'location') wifiMsg('要列出網路，請開啟 Windows 定位服務（按這裡）', () => { closeCC(); dg.sys('ms-settings:privacy-location'); });
-  for (const n of r.list || []) {
-    const d = document.createElement('div'); d.className = 'wn' + (n.connected ? ' on' : '');
-    const bars = n.signal >= 70 ? 3 : n.signal >= 40 ? 2 : 1;
-    d.innerHTML = '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0" class="' + (bars < 3 ? 'dim' : '') + '"/><path d="M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0" class="' + (bars < 2 ? 'dim' : '') + '"/><circle cx="12" cy="19.2" r="1"/></svg><span class="n"></span><span class="s"></span>';
-    d.querySelector('.n').textContent = n.ssid;
-    d.querySelector('.s').textContent = n.connected ? wT('已連線') : wifiBusy === n.ssid ? wT('連線中…') : n.secure ? '🔒' : '';
-    d.onclick = (e) => { e.stopPropagation(); hideTmenu(); if (!n.connected) wifiJoin(n); };
-    d.oncontextmenu = (e) => wifiMenu(e, n);
-    box.appendChild(d);
-    if (wifiAsk && wifiAsk.ssid === n.ssid) box.appendChild(wifiPwRow(n));
+  wfHasWifi = r.hasWifi !== false && r.err !== 'none';
+  wfRadioOn = r.radioOn !== false && wfHasWifi;
+  const sw = $('#wifiSw');
+  if (sw) {
+    sw.classList.toggle('on', wfRadioOn);
+    sw.classList.toggle('off', !wfHasWifi);
   }
+  const knownBox = $('#wKnown'), otherBox = $('#wOtherList');
+  if (wifiAsk && (knownBox.querySelector('.wpw') || otherBox.querySelector('.wpw'))) return;
+  knownBox.textContent = ''; otherBox.textContent = '';
+  if (r.err === 'location') wifiMsg('要列出網路，請開啟 Windows 定位服務（按這裡）', () => { closeCC(); dg.sys('ms-settings:privacy-location'); });
+  else wifiMsg('');
+  const list = Array.isArray(r.list) ? r.list : [];
+  const known = list.filter((n) => n.connected || n.saved);
+  const others = list.filter((n) => !n.connected && !n.saved);
+  if (!wfHasWifi) {
+    const on = navigator.onLine;
+    const row = document.createElement('div'); row.className = 'wf-row';
+    row.innerHTML = '<div class="wf-ic' + (on ? ' on' : '') + '">' + WF_ETH_SVG + '</div><span class="wf-nm"></span><span class="wf-sub"></span>';
+    row.querySelector('.wf-nm').textContent = on ? '有線網路' : '無 Wi-Fi 介面';
+    row.querySelector('.wf-sub').textContent = on ? '已連線' : '未連線';
+    knownBox.appendChild(row);
+  } else if (!wfRadioOn) {
+    const row = document.createElement('div'); row.className = 'wf-row'; row.style.opacity = '.6';
+    row.innerHTML = '<div class="wf-ic">' + WF_ICO_SVG + '</div><span class="wf-nm">Wi-Fi 已關閉</span>';
+    knownBox.appendChild(row);
+  } else if (!known.length) {
+    const row = document.createElement('div'); row.className = 'wf-row'; row.style.opacity = '.68';
+    row.innerHTML = '<div class="wf-ic">' + WF_ICO_SVG + '</div><span class="wf-nm">未連線至已知網路</span>';
+    knownBox.appendChild(row);
+  } else {
+    for (const n of known) {
+      knownBox.appendChild(mkWifiRow(n));
+      if (wifiAsk && wifiAsk.ssid === n.ssid) knownBox.appendChild(wifiPwRow(n));
+    }
+  }
+  if (!others.length) {
+    const empty = document.createElement('div'); empty.className = 'sm'; empty.style.padding = '4px 2px'; empty.style.opacity = '.62';
+    empty.textContent = wfRadioOn ? '找不到其他網路' : '開啟 Wi-Fi 以掃描其他網路';
+    otherBox.appendChild(empty);
+  } else {
+    for (const n of others) {
+      otherBox.appendChild(mkWifiRow(n));
+      if (wifiAsk && wifiAsk.ssid === n.ssid) otherBox.appendChild(wifiPwRow(n));
+    }
+  }
+  reportMb();
 }
-$('#net').onclick = () => openPanel('net', async () => {
-  drawWifi();
-  const on = navigator.onLine; $('#nic').classList.toggle('off', !on); $('#nbig').textContent = on ? '已連線' : '沒有網路'; $('#nsm').textContent = '';
-  if (!on) return;
-  const i = await dg.netInfo(); $('#nbig').textContent = i.ssid || '有線網路'; $('#nsm').textContent = i.ssid ? '無線網路' + (i.signal != null ? '・訊號 ' + i.signal + '%' : '') : '已連線';
-});
-$('#nset').onclick = () => { closeCC(); dg.sys('ms-settings:network'); };
-$('#nquick').onclick = () => { closeCC(); dg.sys('quick'); };
+$('#wifiSw').onclick = async (e) => {
+  e.stopPropagation();
+  if (!wfHasWifi) return;
+  const next = !wfRadioOn;
+  wfRadioOn = next;
+  $('#wifiSw').classList.toggle('on', next);
+  const res = await dg.wifi({ act: 'radio', on: next });
+  if (!res || !res.ok) {
+    // Fallback if Windows requires elevated/quick-settings toggle
+    closeCC(); dg.sys('quick'); return;
+  }
+  setTimeout(drawWifi, 500);
+};
+$('#wfOtherToggle').onclick = (e) => {
+  e.stopPropagation();
+  wfOtherOpen = !wfOtherOpen;
+  $('#wfOtherToggle').classList.toggle('open', wfOtherOpen);
+  $('#wOtherList').classList.toggle('open', wfOtherOpen);
+  reportMb();
+};
+$('#net').onclick = () => openPanel('net', () => drawWifi());
+$('#nset').onclick = () => { closeCC(); dg.sys('ms-settings:network-wifi'); };
+
+// ---- macOS-style Bluetooth panel (native Windows Radio + paired devices)
+const BT_IC = {
+  headphone: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="6" rx="1.8"/><rect x="17" y="14" width="4" height="6" rx="1.8"/>',
+  speaker: '<rect x="5" y="3" width="14" height="18" rx="2.5"/><circle cx="12" cy="14" r="3"/><circle cx="12" cy="7.5" r="1"/>',
+  gamepad: '<path d="M6.5 9h11a3.5 3.5 0 0 1 3.4 4.3l-.7 3a2.4 2.4 0 0 1-4.1 1l-1.5-1.5H9.4l-1.5 1.5a2.4 2.4 0 0 1-4.1-1l-.7-3A3.5 3.5 0 0 1 6.5 9z"/><path d="M8 12v3M6.5 13.5h3M15.8 12.6h.01M17.4 14.2h.01"/>',
+  mouse: '<rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/>',
+  keyboard: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7 14h10"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/>',
+  computer: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+  bt: '<path d="m7 7 10 10-5 4V3l5 4L7 17"/>'
+};
+let btRadioOn = true, btHasBt = true, btBusyAddr = '', btBusyWant = null, btPollTimers = [];
+function clearBtPolls() { while (btPollTimers.length) clearTimeout(btPollTimers.pop()); }
+async function drawBt() {
+  if (!window.dg || !dg.bt) return;
+  const r = await dg.bt({ act: 'list' });
+  if (!r) return;
+  btHasBt = r.hasBt !== false;
+  btRadioOn = !!r.radioOn && btHasBt;
+  $('#btbtn').classList.toggle('off', !btRadioOn);
+  const sw = $('#btSw');
+  if (sw) { sw.classList.toggle('on', btRadioOn); sw.classList.toggle('off', !btHasBt); }
+  const box = $('#btList');
+  if (!box) return;
+  box.textContent = '';
+  if (!btHasBt) {
+    box.innerHTML = '<div class="sm" style="padding:8px 8px;opacity:.65">找不到藍牙介面</div>';
+    reportMb(); return;
+  }
+  const list = Array.isArray(r.list) ? r.list : [];
+  if (btBusyAddr) {
+    const cur = list.find((x) => x.addr === btBusyAddr);
+    if (cur && cur.connected === btBusyWant) { btBusyAddr = ''; btBusyWant = null; clearBtPolls(); }
+  }
+  if (!list.length) {
+    box.innerHTML = '<div class="sm" style="padding:8px 8px;opacity:.65">' + (btRadioOn ? '尚無已配對的藍牙裝置' : '藍牙已關閉') + '</div>';
+    reportMb(); return;
+  }
+  for (const d of list) {
+    const row = document.createElement('div');
+    row.className = 'bt-row' + (!btRadioOn ? ' dim' : '');
+    const ic = BT_IC[d.kind] || BT_IC.bt;
+    const busy = btBusyAddr === d.addr;
+    const sub = busy ? (btBusyWant ? '連線中…' : '中斷中…') : (d.connected && btRadioOn ? '已連線' : '');
+    row.innerHTML = '<div class="bt-ic' + (d.connected && btRadioOn ? ' on' : '') + '"><svg viewBox="0 0 24 24">' + ic + '</svg></div>'
+      + '<span class="bt-nm"></span>'
+      + (sub ? '<span class="bt-sub">' + sub + '</span>' : '');
+    row.querySelector('.bt-nm').textContent = d.name;
+    row.onclick = async (e) => {
+      e.stopPropagation();
+      if (!btRadioOn) return;
+      const want = !d.connected;
+      clearBtPolls();
+      btBusyAddr = d.addr;
+      btBusyWant = want;
+      drawBt();
+      await dg.bt({ act: 'toggle', addr: d.addr, connect: want });
+      for (const ms of [900, 2000, 3500, 5200]) {
+        btPollTimers.push(setTimeout(() => {
+          if (ms === 5200) { btBusyAddr = ''; btBusyWant = null; }
+          if ($('#btp').classList.contains('show')) drawBt();
+        }, ms));
+      }
+    };
+    box.appendChild(row);
+  }
+  reportMb(); sendGR();
+}
+$('#btSw').onclick = async (e) => {
+  e.stopPropagation();
+  if (!btHasBt) return;
+  const next = !btRadioOn;
+  btRadioOn = next;
+  $('#btSw').classList.toggle('on', next);
+  $('#btbtn').classList.toggle('off', !next);
+  await dg.bt({ act: 'radio', on: next });
+  setTimeout(drawBt, 600);
+};
+$('#btbtn').onclick = () => openPanel('bt', drawBt);
+$('#btSet').onclick = () => { closeCC(); dg.sys('ms-settings:bluetooth'); };
+if (window.dg && dg.bt) dg.bt({ act: 'list' }).then((r) => { if (r) $('#btbtn').classList.toggle('off', !r.radioOn); }).catch(() => {});
 function hideTmenu() { const m = $('#tmenu'); if (m) m.classList.remove('show'); }
 function showTmenu(e, s) {
   e.preventDefault(); e.stopPropagation();
@@ -1065,16 +1660,18 @@ sendGR();
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCC(); });
 function applyMbItems(m) {
   m = m || {};
-  for (const k of ['logo', 'app', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'search', 'cc']) {
+  for (const k of ['logo', 'app', 'weather', 'bt', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'search', 'cc']) {
     document.body.classList.toggle('mb-hide-' + k, m[k] === false);
   }
   fitSoon(); // the pin limit and the notch layout depend on which items are on
 }
-const DEFAULT_MB_ORDER = ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
+const DEFAULT_MB_ORDER = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'];
 function applyMbOrder(order) {
   const grp = $('#rgrp'), clk = $('#clk');
   if (!grp || !clk) return;
   const map = {
+    weather: ['#wxbtn'],
+    bt: ['#btbtn'],
     bat: ['#bat'],
     ime: ['#im2', '#im1'],
     media: ['#mdbtn'],
@@ -1167,9 +1764,10 @@ dg.cfg.onChange((k, v) => {
   else if (k === 'menubarOrder') { applyMbOrder(v); closeCC(); }
   else if (k === 'menubarPins') { applyMbPins(v); }
   else if (k === 'menubarClockFmt') { clockFmt = v || 'default'; restartClock(); }
+  else if (k === 'menubarImeShowName') { drawImeBtn(); }
   else if (k === 'language') { setTimeout(tickClock, 20); }
   if (k === 'islandNotch' || k === 'showIsland' || k === 'islandSize' || k === 'islandWidth') applyNotch();
   if ($('#cc').classList.contains('show')) drawTiles();
 });
-dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); });
+dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); drawImeBtn(); });
 </script>

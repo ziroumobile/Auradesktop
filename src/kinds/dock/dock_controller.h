@@ -6,9 +6,9 @@
 #include <array>
 #include <set>
 namespace dgn::dock {
-constexpr int kDockH = 340;          // DIP: tall enough for window previews above the bar
+constexpr int kDockH = 560;          // DIP: tall enough for window previews and Jump List menus above the bar
 constexpr int kDockSideW = 720;      // DIP: wide enough for multi-window previews on left/right docks
-constexpr int kDockMaxW = 2200;      // DIP
+constexpr int kDockMaxW = 3840;      // DIP
 constexpr size_t kIconMax = 64;
 
 class DockController {
@@ -77,6 +77,7 @@ class DockController {
   void dropDock(const std::shared_ptr<DockWin>& dw);
   void relayoutSoon();
   void onCfg(const std::string& k, const Json& v);
+  void finishPosAnim(int gen);
   void peekSet(DockWin& dw, bool on);
   void peekEnd(const char* why);
   void peekStart(int64_t id);
@@ -111,7 +112,7 @@ class DockController {
   App& app_; DockOs& os_; std::function<int64_t()> nowMs_;
   std::vector<Timer> timers_; int64_t timerSeq_ = 0;
   int cfgToken_ = 0;
-  bool started_ = false, relayoutPending_ = false; int64_t relayoutTimer_ = 0; std::string layoutSig_;
+  bool started_ = false, relayoutPending_ = false; int64_t relayoutTimer_ = 0, posAnimTimer_ = 0; std::string layoutSig_;
   // running
   std::map<std::string, int> runOrder_; int runSeq_ = 0; std::string runSig_;
   std::set<int64_t> flashing_; void* flashWnd_ = nullptr;

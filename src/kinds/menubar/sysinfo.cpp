@@ -10,6 +10,18 @@
 #include <tlhelp32.h>
 #include <imm.h>
 #include <dwmapi.h>
+#include <winioctl.h>
+#include <bluetoothapis.h>
+#include <bthioctl.h>
+#include <mmdeviceapi.h>
+#include <devicetopology.h>
+#include <ks.h>
+#include <winrt/Windows.Foundation.h>
+#include <winrt/Windows.Foundation.Collections.h>
+#include <winrt/Windows.Devices.Radios.h>
+#include <winrt/Windows.Devices.Bluetooth.h>
+#include <winrt/Windows.Devices.Bluetooth.Rfcomm.h>
+#include <thread>
 #include <set>
 #include <map>
 #include <regex>
@@ -60,21 +72,132 @@ void Activate(HWND h) {
 
 struct Sys : ISys {
   std::map<std::wstring, std::wstring> lnkCache;
+  HWND lastFgHwnd_ = nullptr;
   std::optional<FgInfo> foreground() override {
     HWND h = GetForegroundWindow(); if (!h) return std::nullopt;
     DWORD pid = 0; GetWindowThreadProcessId(h, &pid); if (pid == GetCurrentProcessId()) return std::nullopt;
+    lastFgHwnd_ = h;
     std::wstring exe = ExeOfPid(pid); if (exe.empty()) return std::nullopt;
     wchar_t t[512]; int n = GetWindowTextW(h, t, 512); return FgInfo{exe, std::wstring(t, n)};
   }
+  HWND targetFg() const {
+    HWND h = GetForegroundWindow();
+    if (h) {
+      DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
+      if (pid != GetCurrentProcessId()) return h;
+    }
+    return (lastFgHwnd_ && IsWindow(lastFgHwnd_)) ? lastFgHwnd_ : nullptr;
+  }
   std::optional<ImeState> inputMethod() override {
-    HWND h = GetForegroundWindow(); if (!h) return std::nullopt;
+    HWND h = targetFg(); if (!h) return std::nullopt;
     DWORD tid = GetWindowThreadProcessId(h, nullptr); ImeState s; s.lang = (int)((UINT_PTR)GetKeyboardLayout(tid) & 0xffff);
     HWND iw = ImmGetDefaultIMEWnd(h);
     if (iw) { DWORD_PTR r = 0; if (SendMessageTimeoutW(iw, 0x283, 1, 0, SMTO_ABORTIFHUNG, 100, &r)) s.native = (r & 1) == 1; }
     return s;
   }
+  static std::string ImeBadge(int lang) {
+    switch (lang) {
+      case 0x0404: case 0x0c04: case 0x1404: return "\xe6\xb3\xa8"; // 注
+      case 0x0804: case 0x1004: return "\xe6\x8b\xbc";              // 拼
+      case 0x0411: return "\xe3\x81\x82";                           // あ
+      case 0x0412: return "\xed\x95\x9c";                           // 한
+      case 0x0409: case 0x0809: case 0x0c09: case 0x1009: return "A";
+      default: {
+        wchar_t iso[16]{};
+        if (GetLocaleInfoW((LCID)lang, LOCALE_SISO639LANGNAME, iso, 16) > 0) {
+          std::wstring s(iso);
+          for (auto& c : s) c = (wchar_t)towupper(c);
+          if (s.size() > 2) s.resize(2);
+          return U8(s);
+        }
+        return "A";
+      }
+    }
+  }
+  static std::string ImeDisplayName(int lang) {
+    switch (lang) {
+      case 0x0404: return "\xe6\xb3\xa8\xe9\x9f\xb3 \xe2\x80\x94 \xe7\xb9\x81\xe9\xab\x94"; // 注音 — 繁體
+      case 0x0c04: return "\xe4\xb8\xad\xe6\x96\x87 \xe2\x80\x94 \xe9\xa6\x99\xe6\xb8\xaf"; // 中文 — 香港
+      case 0x0804: return "\xe6\x8b\xbc\xe9\x9f\xb3 \xe2\x80\x94 \xe7\xb0\xa1\xe9\xab\x94"; // 拼音 — 簡體
+      case 0x0409: case 0x0809: case 0x0c09: case 0x1009: return "ABC";
+      case 0x0411: return "\xe6\x97\xa5\xe6\x96\x87";                                         // 日文
+      case 0x0412: return "\xe9\x9f\x93\xe6\x96\x87";                                         // 韓文
+      default: {
+        wchar_t nm[128]{};
+        if (GetLocaleInfoW((LCID)lang, LOCALE_SLOCALIZEDDISPLAYNAME, nm, 128) > 0 && nm[0]) return U8(nm);
+        return "ABC";
+      }
+    }
+  }
+  Json imeList() override {
+    Json arr = Json::array();
+    int cnt = GetKeyboardLayoutList(0, nullptr);
+    if (cnt <= 0) return arr;
+    std::vector<HKL> hkls((size_t)cnt);
+    cnt = GetKeyboardLayoutList(cnt, hkls.data());
+    HWND fg = targetFg();
+    HKL curHkl = fg ? GetKeyboardLayout(GetWindowThreadProcessId(fg, nullptr)) : GetKeyboardLayout(0);
+    auto st = inputMethod();
+    bool curNative = st ? st->native : false;
+    bool hasEn = false;
+    for (int i = 0; i < cnt; i++) if (((int)((UINT_PTR)hkls[i] & 0xffff) & 0x3ff) == 0x09) hasEn = true;
+    for (int i = 0; i < cnt; i++) {
+      HKL h = hkls[i];
+      int lang = (int)((UINT_PTR)h & 0xffff);
+      wchar_t hex[24]{};
+      wsprintfW(hex, L"%I64x", (unsigned long long)(uintptr_t)h);
+      bool isCur = (h == curHkl) || (lang == (int)((UINT_PTR)curHkl & 0xffff));
+      bool isCjk = (lang == 0x0404 || lang == 0x0804 || lang == 0x0c04 || lang == 0x0411 || lang == 0x0412);
+      if (cnt == 1 && isCjk && !hasEn) {
+        // Single CJK layout installed: present both Native (注/拼/あ) and ABC (English mode) cleanly
+        arr.push_back({{"hkl", U8(hex)}, {"lang", lang}, {"badge", ImeBadge(lang)}, {"name", ImeDisplayName(lang)}, {"active", isCur && curNative}, {"wantNative", 1}});
+        arr.push_back({{"hkl", U8(hex)}, {"lang", lang}, {"badge", "A"}, {"name", "ABC"}, {"active", isCur && !curNative}, {"wantNative", 0}});
+      } else {
+        arr.push_back({{"hkl", U8(hex)}, {"lang", lang}, {"badge", ImeBadge(lang)}, {"name", ImeDisplayName(lang)}, {"active", isCur}, {"wantNative", isCjk ? 1 : -1}});
+      }
+    }
+    return arr;
+  }
+  void imeSelect(const std::string& hklHex, int wantNative) override {
+    HWND fg = targetFg(); if (!fg) return;
+    unsigned long long raw = 0;
+    if (!hklHex.empty()) raw = strtoull(hklHex.c_str(), nullptr, 16);
+    HKL target = (HKL)(uintptr_t)raw;
+    DWORD tid = GetWindowThreadProcessId(fg, nullptr);
+    HKL cur = GetKeyboardLayout(tid);
+    if (target && target != cur) {
+      PostMessageW(fg, WM_INPUTLANGCHANGEREQUEST, 0, (LPARAM)target);
+      Sleep(40);
+    }
+    if (wantNative == 0 || wantNative == 1) {
+      auto st = inputMethod();
+      if (st && st->native != (wantNative == 1)) toggleImeMode();
+    }
+  }
+  std::string userName() override {
+    using GetNameExFn = BOOLEAN(WINAPI*)(int, LPWSTR, PULONG);
+    HMODULE m = LoadLibraryW(L"secur32.dll");
+    if (m) {
+      if (auto fn = (GetNameExFn)GetProcAddress(m, "GetUserNameExW")) {
+        wchar_t buf[256]{}; ULONG sz = 256;
+        if (fn(3 /*NameDisplay*/, buf, &sz) && buf[0]) { FreeLibrary(m); return U8(buf); }
+      }
+      FreeLibrary(m);
+    }
+    wchar_t u[256]{}; DWORD sz = 256;
+    if (GetUserNameW(u, &sz) && u[0]) return U8(u);
+    return {};
+  }
+  void openOsk() override {
+    std::wstring tabTip = L"C:\\Program Files\\Common Files\\microsoft shared\\ink\\TabTip.exe";
+    if (Exists(tabTip)) {
+      ShellExecuteW(nullptr, L"open", tabTip.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+      return;
+    }
+    ShellExecuteW(nullptr, L"open", L"osk.exe", nullptr, nullptr, SW_SHOWNORMAL);
+  }
   void toggleImeMode() override {
-    HWND h = GetForegroundWindow(); if (!h) return;
+    HWND h = targetFg(); if (!h) return;
     DWORD tid = GetWindowThreadProcessId(h, nullptr);
     int lang = (int)((UINT_PTR)GetKeyboardLayout(tid) & 0xffff);
     HWND iw = ImmGetDefaultIMEWnd(h);
@@ -159,10 +282,50 @@ struct Sys : ISys {
   Json wifi(const Json& req) override {
     const std::string act = req.is_object() ? req.value("act", std::string("list")) : "list";
     const std::string want = req.is_object() ? req.value("ssid", std::string()) : std::string();
-    Json out = {{"err", nullptr}, {"list", Json::array()}, {"ok", false}, {"needKey", false}};
+    Json out = {{"err", nullptr}, {"list", Json::array()}, {"ok", false}, {"needKey", false}, {"hasWifi", false}, {"radioOn", false}};
     HANDLE c = nullptr; DWORD ver = 0; if (WlanOpenHandle(2, nullptr, &ver, &c) != ERROR_SUCCESS) { out["err"] = "none"; return out; }
     PWLAN_INTERFACE_INFO_LIST ifs = nullptr;
     if (WlanEnumInterfaces(c, nullptr, &ifs) != ERROR_SUCCESS || !ifs || !ifs->dwNumberOfItems) { out["err"] = "none"; if (ifs) WlanFreeMemory(ifs); WlanCloseHandle(c, nullptr); return out; }
+    out["hasWifi"] = true;
+    auto queryRadio = [&](const GUID& id) -> bool {
+      PWLAN_RADIO_STATE rs = nullptr; DWORD sz = 0;
+      bool on = true;
+      if (WlanQueryInterface(c, &id, wlan_intf_opcode_radio_state, nullptr, &sz, (PVOID*)&rs, nullptr) == ERROR_SUCCESS && rs) {
+        on = false;
+        for (DWORD p = 0; p < rs->dwNumberOfPhys; p++) {
+          if (rs->PhyRadioState[p].dot11SoftwareRadioState == dot11_radio_state_on &&
+              rs->PhyRadioState[p].dot11HardwareRadioState == dot11_radio_state_on) { on = true; break; }
+        }
+        WlanFreeMemory(rs);
+      }
+      return on;
+    };
+    if (act == "radio") {
+      bool wantOn = req.is_object() && req.value("on", true);
+      bool anyOk = false;
+      for (DWORD i = 0; i < ifs->dwNumberOfItems; i++) {
+        const GUID id = ifs->InterfaceInfo[i].InterfaceGuid;
+        PWLAN_RADIO_STATE rs = nullptr; DWORD sz = 0;
+        DWORD phys = 1;
+        if (WlanQueryInterface(c, &id, wlan_intf_opcode_radio_state, nullptr, &sz, (PVOID*)&rs, nullptr) == ERROR_SUCCESS && rs) {
+          phys = std::max<DWORD>(1, rs->dwNumberOfPhys);
+          WlanFreeMemory(rs);
+        }
+        for (DWORD p = 0; p < phys; p++) {
+          WLAN_PHY_RADIO_STATE prs{};
+          prs.dwPhyIndex = p;
+          prs.dot11SoftwareRadioState = wantOn ? dot11_radio_state_on : dot11_radio_state_off;
+          if (WlanSetInterface(c, &id, wlan_intf_opcode_radio_state, sizeof(prs), &prs, nullptr) == ERROR_SUCCESS) anyOk = true;
+        }
+      }
+      out["ok"] = anyOk;
+      out["radioOn"] = queryRadio(ifs->InterfaceInfo[0].InterfaceGuid);
+      WlanFreeMemory(ifs); WlanCloseHandle(c, nullptr);
+      return out;
+    }
+    bool anyRadioOn = false;
+    for (DWORD i = 0; i < ifs->dwNumberOfItems; i++) if (queryRadio(ifs->InterfaceInfo[i].InterfaceGuid)) anyRadioOn = true;
+    out["radioOn"] = anyRadioOn;
     struct Net { int signal; bool secure, saved, connected; GUID itf; DOT11_BSS_TYPE bss; std::wstring profile; DOT11_AUTH_ALGORITHM alg; };
     std::map<std::string, Net> nets; bool denied = false;
     for (DWORD i = 0; i < ifs->dwNumberOfItems; i++) {
@@ -222,6 +385,237 @@ struct Sys : ISys {
       for (auto& [ssid, n] : v) out["list"].push_back({{"ssid", ssid}, {"signal", n.signal}, {"secure", n.secure}, {"saved", n.saved}, {"connected", n.connected}});
     }
     WlanFreeMemory(ifs); WlanCloseHandle(c, nullptr);
+    return out;
+  }
+
+  static std::string BtKindFromCod(ULONG cod) {
+    ULONG major = (cod >> 8) & 0x1F;
+    ULONG minor = (cod >> 2) & 0x3F;
+    if (major == 4) { // Audio/Video
+      if (minor == 5 || minor == 8 || minor == 10) return "speaker";
+      return "headphone";
+    }
+    if (major == 5) { // Peripheral
+      ULONG low = minor & 0x0F, hi = minor & 0x30;
+      if (low == 1 || low == 2) return "gamepad";
+      if (hi == 0x20) return "mouse";
+      if (hi == 0x10 || hi == 0x30) return "keyboard";
+      return "bt";
+    }
+    if (major == 2) return "phone";
+    if (major == 1) return "computer";
+    return "bt";
+  }
+  static void QueryBtRadio(bool& hasBt, bool& radioOn) {
+    hasBt = false; radioOn = false;
+    std::thread([&] {
+      try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+        auto radios = winrt::Windows::Devices::Radios::Radio::GetRadiosAsync().get();
+        for (auto const& r : radios) {
+          if (r.Kind() == winrt::Windows::Devices::Radios::RadioKind::Bluetooth) {
+            hasBt = true;
+            if (r.State() == winrt::Windows::Devices::Radios::RadioState::On) radioOn = true;
+          }
+        }
+      } catch (...) {}
+    }).join();
+  }
+  static bool SetBtRadio(bool on, bool& curOn) {
+    bool ok = false; curOn = on;
+    std::thread([&] {
+      try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+        auto radios = winrt::Windows::Devices::Radios::Radio::GetRadiosAsync().get();
+        for (auto const& r : radios) {
+          if (r.Kind() == winrt::Windows::Devices::Radios::RadioKind::Bluetooth) {
+            auto res = r.SetStateAsync(on ? winrt::Windows::Devices::Radios::RadioState::On
+                                          : winrt::Windows::Devices::Radios::RadioState::Off).get();
+            if (res == winrt::Windows::Devices::Radios::RadioAccessStatus::Allowed) ok = true;
+            curOn = (r.State() == winrt::Windows::Devices::Radios::RadioState::On);
+          }
+        }
+      } catch (...) {}
+    }).join();
+    return ok;
+  }
+  static bool ToggleBtAudioKs(const std::wstring& addrLower, bool wantConn) {
+    static const GUID kBtAudioPropSet = {0x7FA06C40, 0xB8F6, 0x4C7E, {0x85, 0x56, 0xE8, 0xC3, 0x3A, 0x12, 0xE5, 0x4D}};
+    bool anyOk = false;
+    ComPtr<IMMDeviceEnumerator> en;
+    if (FAILED(CoCreateInstance(__uuidof(MMDeviceEnumerator), nullptr, CLSCTX_ALL, IID_PPV_ARGS(&en))) || !en) return false;
+    ComPtr<IMMDeviceCollection> col;
+    if (FAILED(en->EnumAudioEndpoints(eAll, DEVICE_STATE_ACTIVE | DEVICE_STATE_UNPLUGGED, &col)) || !col) return false;
+    UINT cnt = 0; col->GetCount(&cnt);
+    std::set<std::wstring> tried;
+    for (UINT i = 0; i < cnt; ++i) {
+      ComPtr<IMMDevice> dev;
+      if (FAILED(col->Item(i, &dev)) || !dev) continue;
+      ComPtr<IDeviceTopology> topo;
+      if (FAILED(dev->Activate(__uuidof(IDeviceTopology), CLSCTX_ALL, nullptr, &topo)) || !topo) continue;
+      ComPtr<IConnector> conn, conTo;
+      if (FAILED(topo->GetConnector(0, &conn)) || !conn) continue;
+      if (FAILED(conn->GetConnectedTo(&conTo)) || !conTo) continue;
+      ComPtr<IPart> part;
+      if (FAILED(conTo.As(&part)) || !part) continue;
+      ComPtr<IDeviceTopology> btTopo;
+      if (FAILED(part->GetTopologyObject(&btTopo)) || !btTopo) continue;
+      LPWSTR btDevId = nullptr;
+      if (FAILED(btTopo->GetDeviceId(&btDevId)) || !btDevId) continue;
+      std::wstring idW(btDevId);
+      CoTaskMemFree(btDevId);
+      std::wstring idLow = Lower(idW);
+      if (idLow.find(addrLower) == std::wstring::npos) continue;
+      if (!tried.insert(idLow).second) continue;
+      ComPtr<IMMDevice> btDev;
+      if (FAILED(en->GetDevice(idW.c_str(), &btDev)) || !btDev) continue;
+      ComPtr<IKsControl> ks;
+      if (FAILED(btDev->Activate(__uuidof(IKsControl), CLSCTX_ALL, nullptr, &ks)) || !ks) continue;
+      KSPROPERTY prop{};
+      prop.Set = kBtAudioPropSet;
+      prop.Id = wantConn ? 0u : 1u;  // KSPROPERTY_ONESHOT_RECONNECT / KSPROPERTY_ONESHOT_DISCONNECT
+      prop.Flags = KSPROPERTY_TYPE_GET;
+      ULONG bytes = 0;
+      if (SUCCEEDED(ks->KsProperty(&prop, sizeof(prop), nullptr, 0, &bytes))) anyOk = true;
+    }
+    return anyOk;
+  }
+  static void ToggleBtDeviceAsync(ULONGLONG ullAddr, std::wstring addrLower, BLUETOOTH_DEVICE_INFO di, bool wantConn) {
+    std::thread([ullAddr, addrLower = std::move(addrLower), di, wantConn]() mutable {
+      try {
+        winrt::init_apartment(winrt::apartment_type::multi_threaded);
+      } catch (...) {}
+
+      // 1. Primary path for Bluetooth Audio (A2DP/HFP headsets, AirPods, speakers): Windows native KSPROPSETID_BtAudio
+      bool audioOk = ToggleBtAudioKs(addrLower, wantConn);
+
+      using FindFirstRadioFn = HBLUETOOTH_RADIO_FIND(WINAPI*)(const BLUETOOTH_FIND_RADIO_PARAMS*, HANDLE*);
+      using FindCloseRadioFn = BOOL(WINAPI*)(HBLUETOOTH_RADIO_FIND);
+      using EnumSvcFn = DWORD(WINAPI*)(HANDLE, const BLUETOOTH_DEVICE_INFO*, DWORD*, GUID*);
+      using SetSvcFn = DWORD(WINAPI*)(HANDLE, const BLUETOOTH_DEVICE_INFO*, const GUID*, DWORD);
+      HMODULE btm = LoadLibraryW(L"BluetoothApis.dll");
+      auto fnFirstRadio = btm ? (FindFirstRadioFn)GetProcAddress(btm, "BluetoothFindFirstRadio") : nullptr;
+      auto fnCloseRadio = btm ? (FindCloseRadioFn)GetProcAddress(btm, "BluetoothFindRadioClose") : nullptr;
+      auto fnEnumSvc = btm ? (EnumSvcFn)GetProcAddress(btm, "BluetoothEnumerateInstalledServices") : nullptr;
+      auto fnSetSvc = btm ? (SetSvcFn)GetProcAddress(btm, "BluetoothSetServiceState") : nullptr;
+
+      HANDLE hRadio = nullptr;
+      if (fnFirstRadio && fnCloseRadio) {
+        BLUETOOTH_FIND_RADIO_PARAMS rp{sizeof(rp)};
+        if (HBLUETOOTH_RADIO_FIND rf = fnFirstRadio(&rp, &hRadio)) fnCloseRadio(rf);
+      }
+
+      if (!wantConn) {
+        // 2a. Disconnect fallback for any Classic BT device (phone, controller, HID, or stubborn headset): HCI ACL disconnect
+        if (hRadio) {
+          BTH_ADDR ba = ullAddr;
+          DWORD bytes = 0;
+          DeviceIoControl(hRadio, IOCTL_BTH_DISCONNECT_DEVICE, &ba, sizeof(ba), nullptr, 0, &bytes, nullptr);
+        }
+      } else if (!audioOk) {
+        // 2b. Connect fallback for non-audio Classic BT devices (controllers, phones, HID, RFCOMM)
+        bool svcTried = false;
+        if (fnEnumSvc && fnSetSvc) {
+          DWORD n = 32;
+          std::vector<GUID> guids(n);
+          if (fnEnumSvc(hRadio, &di, &n, guids.data()) == ERROR_SUCCESS && n > 0) {
+            svcTried = true;
+            for (DWORD i = 0; i < n; ++i) fnSetSvc(hRadio, &di, &guids[i], BLUETOOTH_SERVICE_ENABLE);
+          }
+        }
+        if (!svcTried && fnSetSvc) {
+          static const GUID kAudioSink = {0x0000110B, 0x0000, 0x1000, {0x80,0x00,0x00,0x80,0x5F,0x9B,0x34,0xFB}};
+          static const GUID kHandsfree = {0x0000111E, 0x0000, 0x1000, {0x80,0x00,0x00,0x80,0x5F,0x9B,0x34,0xFB}};
+          static const GUID kHid = {0x00001124, 0x0000, 0x1000, {0x80,0x00,0x00,0x80,0x5F,0x9B,0x34,0xFB}};
+          fnSetSvc(hRadio, &di, &kAudioSink, BLUETOOTH_SERVICE_ENABLE);
+          fnSetSvc(hRadio, &di, &kHandsfree, BLUETOOTH_SERVICE_ENABLE);
+          fnSetSvc(hRadio, &di, &kHid, BLUETOOTH_SERVICE_ENABLE);
+        }
+        try {
+          auto dev = winrt::Windows::Devices::Bluetooth::BluetoothDevice::FromBluetoothAddressAsync(ullAddr).get();
+          if (dev) dev.GetRfcommServicesAsync(winrt::Windows::Devices::Bluetooth::BluetoothCacheMode::Uncached).get();
+        } catch (...) {}
+      }
+
+      if (hRadio) CloseHandle(hRadio);
+    }).detach();
+  }
+  Json bluetooth(const Json& req) override {
+    const std::string act = req.is_object() ? req.value("act", std::string("list")) : "list";
+    Json out = {{"hasBt", false}, {"radioOn", false}, {"ok", false}, {"list", Json::array()}};
+    bool hasBt = false, radioOn = false;
+    if (act == "radio") {
+      bool wantOn = req.is_object() && req.value("on", true);
+      bool curOn = false;
+      bool ok = SetBtRadio(wantOn, curOn);
+      out["hasBt"] = true;
+      out["radioOn"] = curOn;
+      out["ok"] = ok;
+      return out;
+    }
+    QueryBtRadio(hasBt, radioOn);
+    out["hasBt"] = hasBt;
+    out["radioOn"] = radioOn;
+
+    using FindFirstDevFn = HBLUETOOTH_DEVICE_FIND(WINAPI*)(const BLUETOOTH_DEVICE_SEARCH_PARAMS*, BLUETOOTH_DEVICE_INFO*);
+    using FindNextDevFn = BOOL(WINAPI*)(HBLUETOOTH_DEVICE_FIND, BLUETOOTH_DEVICE_INFO*);
+    using FindCloseDevFn = BOOL(WINAPI*)(HBLUETOOTH_DEVICE_FIND);
+    static HMODULE btm = LoadLibraryW(L"BluetoothApis.dll");
+    static auto fnFirst = btm ? (FindFirstDevFn)GetProcAddress(btm, "BluetoothFindFirstDevice") : nullptr;
+    static auto fnNext = btm ? (FindNextDevFn)GetProcAddress(btm, "BluetoothFindNextDevice") : nullptr;
+    static auto fnClose = btm ? (FindCloseDevFn)GetProcAddress(btm, "BluetoothFindDeviceClose") : nullptr;
+    if (!fnFirst || !fnNext || !fnClose) return out;
+
+    BLUETOOTH_DEVICE_SEARCH_PARAMS sp{};
+    sp.dwSize = sizeof(sp);
+    sp.fReturnAuthenticated = TRUE;
+    sp.fReturnRemembered = TRUE;
+    sp.fReturnConnected = TRUE;
+    sp.fReturnUnknown = FALSE;
+    sp.fIssueInquiry = FALSE;
+    sp.cTimeoutMultiplier = 0;
+
+    BLUETOOTH_DEVICE_INFO di{};
+    di.dwSize = sizeof(di);
+    HBLUETOOTH_DEVICE_FIND h = fnFirst(&sp, &di);
+    if (!h) return out;
+
+    if (act == "toggle") {
+      std::string wantAddr = req.is_object() ? req.value("addr", std::string()) : std::string();
+      bool wantConn = req.is_object() ? req.value("connect", true) : true;
+      bool found = false;
+      do {
+        wchar_t ab[32]{};
+        wsprintfW(ab, L"%012I64x", di.Address.ullLong);
+        if (U8(ab) == wantAddr) {
+          ToggleBtDeviceAsync(di.Address.ullLong, Lower(ab), di, wantConn);
+          found = true;
+          break;
+        }
+      } while (fnNext(h, &di));
+      fnClose(h);
+      out["ok"] = found;
+      return out;
+    }
+
+    struct BtItem { std::string name, addr, kind; bool connected; };
+    std::vector<BtItem> items;
+    do {
+      std::string nm = U8(di.szName);
+      if (nm.empty()) continue;
+      wchar_t ab[32]{};
+      wsprintfW(ab, L"%012I64x", di.Address.ullLong);
+      items.push_back({nm, U8(ab), BtKindFromCod(di.ulClassofDevice), di.fConnected != FALSE});
+    } while (fnNext(h, &di));
+    fnClose(h);
+    std::sort(items.begin(), items.end(), [](const BtItem& a, const BtItem& b) {
+      if (a.connected != b.connected) return a.connected;
+      return _stricmp(a.name.c_str(), b.name.c_str()) < 0;
+    });
+    for (auto& it : items) {
+      out["list"].push_back({{"name", it.name}, {"addr", it.addr}, {"kind", it.kind}, {"connected", it.connected}});
+    }
+    out["ok"] = true;
     return out;
   }
 
@@ -558,7 +952,11 @@ struct Sys : ISys {
       Activate(sameApp[0].second.h);
       return;
     }
-    if (id.find(L'!') != std::wstring::npos) launchPackaged(W(app));
+    if (id.find(L'!') != std::wstring::npos) { launchPackaged(W(app)); return; }
+    std::wstring rawW = W(app);
+    if (!rawW.empty() && GetFileAttributesW(rawW.c_str()) != INVALID_FILE_ATTRIBUTES) {
+      ShellExecuteW(nullptr, L"open", rawW.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    }
   }
   void launchPackaged(const std::wstring& aumid) override { ShellExecuteW(nullptr, L"open", L"explorer.exe", (L"shell:AppsFolder\\" + aumid).c_str(), nullptr, SW_SHOWNORMAL); }
 };

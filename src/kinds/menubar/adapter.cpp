@@ -1,3 +1,5 @@
+#include <thread>
+#include <cstdio>
 #include "adapter.h"
 #include "sysinfo.h"
 #include "../../core/registry.h"
@@ -106,8 +108,24 @@ static void RestartSelf() {
   // Wait until this exact PID finishes exiting (up to 15s) before launching the new instance,
   // avoiding the single-instance mutex race that previously aborted restarts.
   std::wstring ps = L"-NoProfile -WindowStyle Hidden -Command \"Wait-Process -Id " + std::to_wstring(pid) +
-                    L" -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '" + target + L"'\"";
+                    L" -Timeout 60 -ErrorAction SilentlyContinue; Start-Sleep -Milliseconds 300; Start-Process -FilePath '" + target + L"'; " +
+                    // the new one did not come up (or died at once): try once more
+                    L"Start-Sleep -Seconds 4; if (-not (Get-Process Auradesktop -ErrorAction SilentlyContinue)) { Start-Process -FilePath '" + target + L"' }\"";
   ShellExecuteW(nullptr, L"open", L"powershell.exe", ps.c_str(), dir.c_str(), SW_HIDE);
+  // A shutdown that hangs would leave the restart waiting for ever: end this process after 8 s. (A clean exit gets
+  // there first.)
+  std::thread([] {
+    Sleep(8000);
+    TerminateProcess(GetCurrentProcess(), 0);
+  }).detach();
+}
+
+static void DoSystemSleep() {
+  using SuspendFn = BOOLEAN(WINAPI*)(BOOLEAN, BOOLEAN, BOOLEAN);
+  HMODULE m = LoadLibraryW(L"powrprof.dll");
+  if (!m) return;
+  if (auto fn = (SuspendFn)GetProcAddress(m, "SetSuspendState")) fn(FALSE, FALSE, FALSE);
+  FreeLibrary(m);
 }
 
 static void DoBarMenu(const std::string& act) {
@@ -117,20 +135,31 @@ static void DoBarMenu(const std::string& act) {
   else if (act == "settings") { if (g.openSettings) g.openSettings(); else if (hk.openSettings) hk.openSettings(); }
   else if (act == "restart") { RestartSelf(); if (g.quit) g.quit(); else if (hk.quit) hk.quit(); else PostQuitMessage(0); }
   else if (act == "quit") { if (g.quit) g.quit(); else if (hk.quit) hk.quit(); else PostQuitMessage(0); }
+  else if (act == "sleep") { DoSystemSleep(); }
+  else if (act == "lock") { LockWorkStation(); }
+  else if (act == "sys-restart") {
+    if (MessageBoxW(nullptr, L"\u78ba\u5b9a\u8981\u91cd\u65b0\u555f\u52d5\u96fb\u8166\u55ce\uff1f", L"Auradesktop", MB_OKCANCEL | MB_ICONQUESTION | MB_TOPMOST) == IDOK)
+      ShellExecuteW(nullptr, L"open", L"shutdown.exe", L"/r /t 0", nullptr, SW_HIDE);
+  }
+  else if (act == "sys-shutdown") {
+    if (MessageBoxW(nullptr, L"\u78ba\u5b9a\u8981\u95dc\u9589\u96fb\u8166\u55ce\uff1f", L"Auradesktop", MB_OKCANCEL | MB_ICONQUESTION | MB_TOPMOST) == IDOK)
+      ShellExecuteW(nullptr, L"open", L"shutdown.exe", L"/s /t 0", nullptr, SW_HIDE);
+  }
+  else if (act == "logout") {
+    if (MessageBoxW(nullptr, L"\u78ba\u5b9a\u8981\u767b\u51fa\u76ee\u524d\u4f7f\u7528\u8005\u55ce\uff1f", L"Auradesktop", MB_OKCANCEL | MB_ICONQUESTION | MB_TOPMOST) == IDOK)
+      ExitWindowsEx(EWX_LOGOFF, 0);
+  }
 }
 
 static void PopupBarMenu(HWND owner) {
   HMENU m = CreatePopupMenu();
-  AppendMenuW(m, MF_STRING, 1, L"\u958b\u555f\u555f\u52d5\u53f0");          // 開啟啟動台
   AppendMenuW(m, MF_STRING, 2, L"Windows \u958b\u59cb\u9078\u55ae");        // Windows 開始選單
   AppendMenuW(m, MF_STRING, 3, L"Auradesktop \u63a7\u5236\u4ecb\u9762\u2026");  // Auradesktop 控制介面…
-  AppendMenuW(m, MF_SEPARATOR, 0, nullptr);
   AppendMenuW(m, MF_STRING, 5, L"\u91cd\u65b0\u555f\u52d5 Auradesktop");      // 重新啟動 Auradesktop
   AppendMenuW(m, MF_STRING, 4, L"\u96e2\u958b Auradesktop");                  // 離開 Auradesktop
   POINT p; GetCursorPos(&p);
   int c = TrackPopupMenu(m, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, 0, owner, nullptr); DestroyMenu(m);
-  if (c == 1) DoBarMenu("launchpad");
-  else if (c == 2) DoBarMenu("start");
+  if (c == 2) DoBarMenu("start");
   else if (c == 3) DoBarMenu("settings");
   else if (c == 5) DoBarMenu("restart");
   else if (c == 4) DoBarMenu("quit");

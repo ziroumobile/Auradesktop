@@ -30,13 +30,13 @@ popd
 rem ---- compile each module into its own obj subfolder (avoids register.obj collision)
 cl /c %CF% %INC% "%ROOT%src\bootstrap.cpp" "%ROOT%src\core\bridge.cpp" "%ROOT%src\core\config.cpp" "%ROOT%src\core\log.cpp" "%ROOT%src\core\shell.cpp" "%ROOT%src\core\zfilter.cpp" /Fo"%ROOT%obj\core\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\platform\desktop_icons.cpp" "%ROOT%src\platform\dg_shim.cpp" "%ROOT%src\platform\displays.cpp" "%ROOT%src\platform\glass.cpp" "%ROOT%src\platform\platform.cpp" "%ROOT%src\platform\taskbar_accent.cpp" "%ROOT%src\platform\tray.cpp" "%ROOT%src\platform\watchdog.cpp" "%ROOT%src\platform\win32_backend.cpp" "%ROOT%src\platform\window.cpp" "%ROOT%src\platform\wm.cpp" /Fo"%ROOT%obj\plat\\" || exit /b 1
-cl /c %CF% %INC% "%ROOT%src\kinds\dock\apps.cpp" "%ROOT%src\kinds\dock\dock_logic.cpp" "%ROOT%src\kinds\dock\dock_controller.cpp" "%ROOT%src\kinds\dock\dock_os_win.cpp" "%ROOT%src\kinds\dock\dock_register.cpp" /Fo"%ROOT%obj\dock\\" || exit /b 1
+cl /c %CF% %INC% "%ROOT%src\kinds\dock\apps.cpp" "%ROOT%src\kinds\dock\dock_logic.cpp" "%ROOT%src\kinds\dock\dock_controller.cpp" "%ROOT%src\kinds\dock\dock_os_win.cpp" "%ROOT%src\kinds\dock\dock_register.cpp" "%ROOT%src\kinds\dock\jumplist.cpp" /Fo"%ROOT%obj\dock\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\kinds\menubar\adapter.cpp" "%ROOT%src\kinds\menubar\mbctl.cpp" "%ROOT%src\kinds\menubar\media.cpp" "%ROOT%src\kinds\menubar\privacy.cpp" "%ROOT%src\kinds\menubar\register.cpp" "%ROOT%src\kinds\menubar\services.cpp" "%ROOT%src\kinds\menubar\sysaudio.cpp" "%ROOT%src\kinds\menubar\sysinfo.cpp" /Fo"%ROOT%obj\mb\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\kinds\island\islandctl.cpp" "%ROOT%src\kinds\island\register.cpp" /Fo"%ROOT%obj\isl\\" || exit /b 1
-cl /c %CF% %INC% "%ROOT%src\wallpaper\fit.cpp" "%ROOT%src\wallpaper\wallpaper.cpp" /Fo"%ROOT%obj\wall\\" || exit /b 1
+cl /c %CF% %INC% "%ROOT%src\wallpaper\fit.cpp" "%ROOT%src\wallpaper\wallpaper.cpp" "%ROOT%src\wallpaper\live_wallpaper.cpp" /Fo"%ROOT%obj\wall\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\kinds\widgets\extras.cpp" "%ROOT%src\kinds\widgets\store.cpp" "%ROOT%src\kinds\widgets\widgets.cpp" /Fo"%ROOT%obj\wd\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\kinds\settings\deps.cpp" "%ROOT%src\kinds\settings\pagehost.cpp" "%ROOT%src\kinds\settings\settings.cpp" "%ROOT%src\kinds\settings\wallcapture.cpp" /Fo"%ROOT%obj\set\\" || exit /b 1
-cl /c %CF% %INC% "%ROOT%src\kinds\launchpad\launchpad.cpp" /Fo"%ROOT%obj\lp\\" || exit /b 1
+cl /c %CF% %INC% "%ROOT%src\kinds\launchpad\launchpad.cpp" "%ROOT%src\kinds\launchpad\startpanel.cpp" "%ROOT%src\kinds\alttab\alttab.cpp" /Fo"%ROOT%obj\lp\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\update\updater.cpp" "%ROOT%src\update\update_channels.cpp" /Fo"%ROOT%obj\upd\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\autostart\autostart.cpp" "%ROOT%src\autostart\crash.cpp" "%ROOT%src\autostart\uipack.cpp" /Fo"%ROOT%obj\auto\\" || exit /b 1
 cl /c %CF% %INC% "%ROOT%src\main.cpp" /Fo"%ROOT%obj\main.obj" || exit /b 1

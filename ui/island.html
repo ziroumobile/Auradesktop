@@ -2,7 +2,7 @@
 <link rel="stylesheet" href="shared.css">
 <style>
   html, body { height: 100%; }
-  body { display: flex; justify-content: center; align-items: flex-start; padding-top: 4px; }
+  body { display: flex; justify-content: center; align-items: flex-start; padding-top: var(--is-top, 36px); }
   .isl-row { display: flex; align-items: center; justify-content: center; position: relative; }
   /* Keep inline privacy dot ALWAYS inside the pill */
   #bubble {
@@ -15,7 +15,15 @@
   }
   #bubble.show { width: 34px; margin-left: 8px; opacity: 1; pointer-events: auto; }
   #bubble:active { scale: 0.90; }
-  #bubble svg { width: 22px; height: 22px; transform: rotate(-90deg); }
+  #bubble img { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; pointer-events: none; }
+  #bubble svg { pointer-events: none; }
+  body.split-active #pill:not(.open) .eq.s { display: none !important; }
+  body.split-active #bubble { position: relative; left: auto; top: auto; }
+  /* Total width in split mode (pill + 8 gap + 34 bubble = 240 * --is-w), centered identically to single music pill */
+  body.split-active #pill.play:not(.open):not(.search):not(.timer-only),
+  body.split-active #pill.timer-only:not(.open):not(.search) { width: calc(240px * var(--is-w, 1) - 42px); }
+  body.split-active #pill.play:not(.open):not(.search):not(.timer-only) .mini,
+  body.split-active #pill.timer-only:not(.open):not(.search) .mini { width: calc(240px * var(--is-w, 1) - 42px); }
   #bubble .btxt { position: absolute; font-size: 9px; font-weight: 700; color: #ffd60a; font-variant-numeric: tabular-nums; }
   #pill { flex: none; }
   #drop { display: none; } /* notch + menu bar only, while the search drop plays */
@@ -25,15 +33,41 @@
   .is-timers button:hover { background: rgba(255,214,10,.22); color: #ffd60a; }
   .is-timers button.stop { background: rgba(255,69,58,.22); color: #ff6b61; }
   .is-timers button.stop:hover { background: rgba(255,69,58,.36); }
-  .mini .tmr { display: none; font-size: 12.5px; font-weight: 600; color: #ffd60a; font-variant-numeric: tabular-nums; align-items: center; gap: 6px; }
+  .mini .tmr { display: none; width: 100%; font-size: 14px; font-weight: 500; color: #f5a623; font-variant-numeric: tabular-nums; align-items: center; justify-content: space-between; padding: 0; }
+  #pill.timer-only:not(.open):not(.search) { width: calc(184px * var(--is-w, 1)); }
+  #pill.timer-only:not(.open):not(.search) .mini { width: calc(184px * var(--is-w, 1)); justify-content: space-between; padding: 0 11px 0 8px; }
   #pill.timer-only .mini .ti { display: none; }
   #pill.timer-only .mini .tmr { display: flex; }
-  .is-timer-disp { text-align: center; font-size: 28px; font-weight: 300; color: #ffd60a; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  .timer-only .mini:has(.ipriv.on) .tmr { margin-right: 0 !important; }
+  .is-timer-disp { text-align: center; font-size: 28px; font-weight: 300; color: #fff; font-variant-numeric: tabular-nums; margin-bottom: 6px; }
+  /* Mode tabs (媒體 / 計時器 / 碼錶) inside expanded Dynamic Island */
+  .is-tabs { display: none !important; }
+  .is-tabs button { padding: 3px 11px; border-radius: 999px; border: 0; outline: none; font-size: 11.5px; font-weight: 600; color: rgba(255,255,255,.55); background: transparent; cursor: pointer; transition: background .15s, color .15s; }
+  .is-tabs button.on { background: rgba(255,255,255,.16); color: #fff; }
+  .is-pane { display: none; }
+  .is-pane.on { display: block; }
+  body:not(.has-timer) .is-tabs, body.notch .is-tabs { display: none !important; }
+  .sw-row { display: flex; justify-content: center; gap: 10px; margin-top: 10px; }
+  .sw-row button { padding: 5px 14px; border-radius: 999px; border: 0; outline: none; font-size: 12px; font-weight: 600; background: rgba(142,142,147,.52); color: #fff; cursor: pointer; transition: filter .15s; }
+  .sw-row button:hover { filter: brightness(1.12); }
+  .sw-row button.pri { background: rgba(48,209,88,.85); color: #fff; }
+  .sw-row button.stop { background: rgba(255,69,58,.85); color: #fff; }
+  .is-timers button { border: 0; outline: none; background: rgba(142,142,147,.42); color: #fff; }
+  .is-timers button:hover { background: rgba(142,142,147,.62); color: #fff; }
+  .is-timers button.stop { background: rgba(142,142,147,.62); color: #fff; }
+  #pill.open.is-tool { height: 176px !important; }
+  #pill.open.is-tool .full { padding-top: 14px; }
   #pill {
     background: #000; border-radius: 22px; width: calc(130px * var(--is-w, 1)); height: 34px; overflow: clip; position: relative; /* clip, not hidden: the pill must never be scrollable (the wider .full would let a focused button scroll the cover out to the left) */
     transform-origin: 50% 5.44px; transform: scale(var(--is-scale, 1)); scale: 1 1;
-    box-shadow: none;
-    transition: width var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), height var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), border-radius var(--is-dur, .38s), transform .22s ease, scale .14s cubic-bezier(.25,.9,.35,1);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0);
+    transition: width var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), height var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), border-radius var(--is-dur, .38s), transform .22s ease, scale .14s cubic-bezier(.25,.9,.35,1), box-shadow .28s ease;
+  }
+  body.dark-bg #pill {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 0 0 .5px rgba(255,255,255,.06);
+  }
+  body.dark-bg #bubble.show {
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,.22), 0 0 0 .5px rgba(255,255,255,.06);
   }
   /* iPhone Dynamic Island tactile Q-彈 long-press (GPU compositor independent `scale`) */
   #pill.lp-press { scale: 0.945 0.92; transition: width var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), height var(--is-dur, .38s) var(--is-ease, cubic-bezier(.3,1.15,.4,1)), border-radius var(--is-dur, .38s), transform .22s ease, scale .11s cubic-bezier(.2,.8,.3,1); }
@@ -74,6 +108,13 @@
   #pill.swiping .art.s, #pill.swiping .eq.s { transition: none; transform: translateX(var(--swipe-x, 0px)); opacity: var(--swipe-op, 1); }
   #pill.play { width: calc(240px * var(--is-w, 1)); }
   #pill.open { width: calc(420px * var(--is-w, 1)); height: 176px; border-radius: 38px; }
+  body.has-vol #pill.open { height: 206px; }
+  .is-vol { display: none; align-items: center; gap: 10px; margin-top: 8px; padding: 0 8px; }
+  body.has-vol .is-vol { display: flex; }
+  .is-vol svg { width: 15px; height: 15px; fill: none; stroke: rgba(255,255,255,.78); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .is-vol input[type=range] { flex: 1; height: 4px; appearance: none; -webkit-appearance: none; background: rgba(255,255,255,.22); border-radius: 999px; outline: none; cursor: pointer; }
+  .is-vol input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); }
+  .is-vol span { min-width: 32px; text-align: right; font-size: 11px; opacity: .75; font-variant-numeric: tabular-nums; }
   /* collapsed: cover art on the left, level bars on the right (like the iPhone) */
   .mini { position: absolute; left: 50%; top: 0; height: 34px; width: calc(240px * var(--is-w, 1)); transform: translateX(-50%); display: flex; align-items: center; justify-content: space-between; padding: 0 12px 0 8px; font-size: 13px; transition: opacity .16s ease .12s; box-sizing: border-box; }
   /* privacy dot: a fixed offset from the island's centre (.mini is always centred), so no width change can move it.
@@ -95,6 +136,7 @@
   .play .eq { display: flex; } .eq i { width: 2.5px; height: 3px; background: var(--eqc, #c99a74); border-radius: 2px; flex: none; }
   .eq.s { height: 18px; width: 26px; } .eq.l { height: 34px; width: 34px; gap: 2.5px; } .eq.l i { width: 3px; }
   /* expanded */
+  body.has-vol .full { height: 206px; }
   .full { position: absolute; left: 50%; top: 0; width: calc(420px * var(--is-w, 1)); height: 176px; transform: translateX(-50%); padding: 20px calc(24px * var(--is-w, 1)) 0; opacity: 0; transition: opacity .12s ease; pointer-events: none; }
   #pill.open .full { opacity: 1; pointer-events: auto; transition: opacity .25s ease .12s; }
   .top { display: flex; align-items: center; gap: 14px; }
@@ -102,7 +144,11 @@
   .tt { font-size: 17px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ar { font-size: 15px; color: #8e8e93; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .prog { display: flex; align-items: center; gap: 10px; margin-top: 16px; font-size: 12px; color: #8e8e93; font-variant-numeric: tabular-nums; }
-  .bar { flex: 1; height: 6px; border-radius: 3px; background: #3a3a3c; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: #a1a1a6; border-radius: 3px; }
+  .bar { flex: 1; height: 14px; display: flex; align-items: center; cursor: pointer; touch-action: none; position: relative; }
+  .bar::before { content: ""; display: block; width: 100%; height: 6px; border-radius: 3px; background: #3a3a3c; transition: height .12s ease; }
+  .bar:hover::before, .bar.dragging::before { height: 8px; }
+  .bar i { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: block; height: 6px; width: 0; background: #a1a1a6; border-radius: 3px; pointer-events: none; transition: height .12s ease, background .12s ease; }
+  .bar:hover i, .bar.dragging i { height: 8px; background: #fff; }
   .ctl { display: flex; justify-content: center; align-items: center; gap: calc(56px * var(--is-w, 1)); margin-top: 12px; }
   .ctl button { width: 52px; height: 44px; border-radius: 12px; display: grid; place-items: center; transition: transform .1s, background .12s; } .ctl button:hover { background: rgba(255,255,255,.1); } .ctl button:active { transform: scale(.9); }
   .ctl svg { width: 34px; height: 34px; fill: #fff; } .ctl .pp svg { width: 40px; height: 40px; }
@@ -126,8 +172,40 @@
   #isSearchClose::after { content: ''; position: absolute; inset: -10px; }
   #isSearchClose:hover { background: rgba(255,255,255,.22); }
   body.search-active #bubble { display: none !important; }
+  /* timer finished: a wider capsule with the name on the left, repeat and dismiss on the right */
+  /* long press while a timer / stopwatch runs: pause, cancel, big time */
+  .isl-live { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: calc(360px * var(--is-w, 1)); height: 80px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 26px 0 16px; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 5; }
+  .isl-live button { width: 46px; height: 46px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
+  .isl-live button.pp { background: rgba(255,159,10,.34); color: #ff9f0a; }
+  .isl-live svg { width: 22px; height: 22px; }
+  .isl-live .lv { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; color: #ff9f0a; white-space: nowrap; }
+  .isl-live .lv span { font-size: 17px; font-weight: 600; }
+  .isl-live .lv b { font-size: 44px; font-weight: 300; font-variant-numeric: tabular-nums; line-height: 1; }
+  #pill.live { width: calc(360px * var(--is-w, 1)) !important; height: 80px !important; border-radius: 40px !important; }
+  body.notch #pill.live { border-radius: 0 0 36px 36px !important; }
+  #pill.live > :not(.isl-live) { opacity: 0 !important; pointer-events: none !important; }
+  #pill.live .isl-live { opacity: 1; pointer-events: auto; transition-delay: .12s; }
+  body.live #bubble { display: none !important; }
+  body.alarm #bubble { display: none !important; }
+  .isl-alarm { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: calc(360px * var(--is-w, 1)); height: 72px; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 0 14px 0 26px; opacity: 0; pointer-events: none; transition: opacity .18s; z-index: 5; }
+  .isl-alarm span { flex: 1; text-align: left; font-size: 24px; font-weight: 600; color: #ff9f0a; white-space: nowrap; }
+  .isl-alarm button { width: 44px; height: 44px; flex: none; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: rgba(255,255,255,.18); color: #fff; }
+  .isl-alarm button.again { background: rgba(255,159,10,.34); color: #ff9f0a; }
+  .isl-alarm svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+  #pill.alarm { width: calc(360px * var(--is-w, 1)) !important; height: 72px !important; border-radius: 36px !important; }
+  body.notch #pill.alarm { border-radius: 0 0 34px 34px !important; }
+  #pill.alarm > :not(.isl-alarm) { opacity: 0 !important; pointer-events: none !important; }
+  #pill.alarm .isl-alarm { opacity: 1; pointer-events: auto; transition-delay: .12s; }
   /* Notch mode (islandNotch): flush with the top screen edge, always black, square top / round bottom, grows downward */
   body.notch { padding-top: 0; }
+  /* ?bar=1: nothing but the search box (opened from the menu bar while the island is off or hidden) */
+  body.solo-search #bubble { display: none !important; }
+  /* it is the search capsule from the first frame: it only fades and settles, never grows out of an island shape */
+  body.solo-search #pill { transition: opacity .16s ease, scale .18s cubic-bezier(.3,1.3,.5,1) !important; animation: none !important; }
+  body.solo-search:not(.search-active) #pill { opacity: 0 !important; scale: .96; pointer-events: none !important; }
+  /* island <-> notch: the same shape slides between its two spots and its top corners square off */
+  body.morph { transition: padding-top .42s cubic-bezier(.3,1,.35,1); }
+  body.morph #pill { transition: width .42s cubic-bezier(.3,1,.35,1), height .42s cubic-bezier(.3,1,.35,1), border-radius .42s cubic-bezier(.3,1,.35,1), background-color .42s, box-shadow .42s, transform .42s !important; }
   body.notch .isl-row { align-items: flex-start; }
   body.notch #pill { background: #000; border-radius: 0 0 18px 18px; transform-origin: top center; }
   body.notch #pill.open { border-radius: 0 0 38px 38px; }
@@ -146,7 +224,7 @@
   body.notch.mbar #pill.search { margin-top: 36px; width: calc(440px * var(--is-w, 1)); height: 48px; border-radius: 24px; transform-origin: 50% 16%; background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.02) 55%), rgba(30,31,36,.80); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.14); transition: scale .14s cubic-bezier(.25,.9,.35,1); }
   body.notch.mbar .isl-row:has(#pill.search) #neck { visibility: visible; transition-delay: 0s; }
   body.notch.mbar .isl-row:has(#pill.search) #neck, body.notch.mbar .isl-row.drop-out #neck { border-radius: 0 0 calc(18px * var(--is-scale, 1)) calc(18px * var(--is-scale, 1)); }
-  body.notch.mbar #pill.search .is-search { transition: opacity .18s ease; }
+  body.notch.mbar #pill.search .is-search { transition: opacity .16s ease; }
   body.notch.mbar .is-search { inset: 0; border-radius: 0; padding: 0 12px 0 18px; background: none; box-shadow: none; }
   body.notch.mbar .isl-row.drop-in #pill.search { opacity: 0; }
   body.notch.mbar .isl-row.drop-in #pill.search .is-search { opacity: 0; transition: none; }
@@ -154,11 +232,11 @@
   body.notch.mbar .isl-row.drop-out #pill:not(.open) .is-search { transition: none; }
   body.notch.mbar #drop { position: fixed; top: 28px; left: 50%; transform: translateX(-50%); width: calc(440px * var(--is-w, 1) * var(--is-scale, 1)); height: 58px; overflow: visible; pointer-events: none; fill: #000; }
   body.notch.mbar .isl-row.drop-in #drop, body.notch.mbar .isl-row.drop-out:has(#pill:not(.open)) #drop { display: block; }
-  body.notch.mbar .isl-row.drop-in #drop path { animation: islDrop .56s both; animation-delay: var(--drop-delay, 0s); }
+  body.notch.mbar .isl-row.drop-in #drop path { animation: islDrop .50s both; animation-delay: var(--drop-delay, 0s); }
   /* drag / touchpad pull: the same keyframes, paused and scrubbed by the pull distance */
   body.notch.mbar .isl-row.drop-drag #drop { display: block; }
-  body.notch.mbar .isl-row.drop-drag #drop path { animation: islDrop .56s both paused; animation-delay: var(--drop-delay, 0s); }
-  body.notch.mbar .isl-row.drop-out #drop path { animation: islDropBack .46s both; }
+  body.notch.mbar .isl-row.drop-drag #drop path { animation: islDrop .50s both paused; animation-delay: var(--drop-delay, 0s); }
+  body.notch.mbar .isl-row.drop-out #drop path { animation: islDropBack .41s both; }
   @keyframes islDrop {
     0% { d: path("M 112.32 -1 C 121.55 -1 125.5 0 128.14 0 C 130.77 1 134.73 1 140 1 L 140 1 C 145.27 1 149.23 1 151.86 0 C 154.5 0 158.45 -1 167.68 -1 Z"); opacity: 1; animation-timing-function: cubic-bezier(.45,0,.55,1); }
     24% { d: path("M 107.05 -1 C 124.18 0 120.23 4 121.55 14 C 122.86 24 130.77 28 138.68 28 L 141.32 28 C 149.23 28 157.14 24 158.45 14 C 159.77 4 155.82 0 172.95 -1 Z"); animation-timing-function: cubic-bezier(.45,0,.55,1); }
@@ -217,12 +295,15 @@
 <div class="isl-row">
 <div id="neck" data-hit></div>
 <div id="pill" data-hit>
-  <div class="mini"><img class="art s" id="art0"><span class="ti" id="mt">--:--</span><span class="tmr" id="mtmr"><svg width="16" height="16" viewBox="0 0 24 24" style="transform:rotate(-90deg)"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,214,10,.22)" stroke-width="2.5"/><circle id="mtmrRing" cx="12" cy="12" r="9" fill="none" stroke="#ffd60a" stroke-width="2.5" stroke-dasharray="56.55" stroke-dashoffset="0" stroke-linecap="round"/></svg><span id="mtmrTxt">0:00</span></span><div class="eq s" data-h="18"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="ipriv mini-dot" id="ipriv0"></span></div>
+  <div class="mini"><img class="art s" id="art0"><span class="ti" id="mt">--:--</span><span class="tmr" id="mtmr"><svg width="20" height="20" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(245,166,35,.28)" stroke-width="2.6"/><circle id="mtmrRing" cx="12" cy="12" r="9" fill="none" stroke="#f5a623" stroke-width="2.6" stroke-dasharray="56.55" stroke-dashoffset="0" stroke-linecap="round" transform="rotate(-90 12 12)"/><line x1="12" y1="12" x2="9.2" y2="9.2" stroke="#f5a623" stroke-width="2.4" stroke-linecap="round"/></svg><span id="mtmrTxt">0:00</span></span><div class="eq s" data-h="18"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><span class="ipriv mini-dot" id="ipriv0"></span></div>
+  <div class="isl-live"><button type="button" class="pp" id="livePp"></button><button type="button" id="liveStop" title="取消"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="lv"><span id="liveName">計時器</span><b id="liveTime">0:00</b></div></div>
+  <div class="isl-alarm"><span>計時器</span><button type="button" class="again" id="alarmAgain" title="重新計時"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-8-8h6M15 1l3 3-3 3"/></svg></button><button type="button" id="alarmStop" title="取消"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="full">
     <div class="media">
       <div class="top"><img class="art l" id="art1"><div class="tx"><div class="tt" id="tt"></div><div class="ar" id="ar"></div></div><div class="eq l" data-h="34"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
       <div class="prog"><span id="pt">0:00</span><div class="bar"><i id="pf"></i></div><span id="pr">-0:00</span></div>
       <div class="ctl"><button data-c="prev"><svg viewBox="0 0 24 24"><path d="M11.5 12 20 6.4v11.2zM3.5 12 12 6.4v11.2z"/></svg></button><button class="pp" data-c="playpause"><svg id="ppi" viewBox="0 0 24 24"></svg></button><button data-c="next"><svg viewBox="0 0 24 24"><path d="M12.5 12 4 6.4v11.2zM20.5 12 12 6.4v11.2z"/></svg></button></div>
+      <div class="is-vol" id="isVolRow"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7"/></svg><input type="range" id="isVol" min="0" max="100" step="1"><span id="isVolN">0%</span></div>
     </div>
     <div class="idle" id="idle"></div>
   </div>
@@ -243,16 +324,129 @@ enableHitTest();
 const $ = (s) => document.querySelector(s);
 let m = { none: true }, open = false, idleClock = true, showPriv = false, privState = {}, mediaHidden = false, lastTrackKey = '';
 let expandMode = 'click', hoverDelay = 0.3, hoverInT = 0, hoverOutT = 0;
-let timerEnd = 0, timerTotal = 0;
+let timerEnd = 0, timerTotal = 0, timerPaused = false, timerRemain = 0;
+let live = false;                  // the long-press timer card is showing
+let alarmTotal = 0, alarmT = 0;   // non-zero while a finished timer waits to be dismissed
+let swRunning = false, swStartAt = 0, swElapsed = 0;
+let timerEnabled = true, curTab = 'media', splitPrimary = 'media';
+function swMs() { return swElapsed + (swRunning ? (Date.now() - swStartAt) : 0); }
+function fmtSw(ms, tenth) {
+  const tot = Math.floor(ms / 1000);
+  const mm = Math.floor(tot / 60), ss = tot % 60;
+  const d = Math.floor((ms % 1000) / 100);
+  return mm + ':' + String(ss).padStart(2, '0') + (tenth ? ('.' + d) : '');
+}
+function setIslTab(t) {
+  curTab = t;
+  document.querySelectorAll('#isTabs button').forEach((b) => b.classList.toggle('on', b.dataset.it === t));
+  const pm = $('#paneMedia'), pt = $('#paneTimer'), ps = $('#paneSw');
+  if (pm) pm.classList.toggle('on', t === 'media');
+  if (pt) pt.classList.toggle('on', t === 'timer');
+  if (ps) ps.classList.toggle('on', t === 'sw');
+  pill.classList.toggle('is-tool', t !== 'media');
+}
+document.querySelectorAll('#isTabs button').forEach((b) => {
+  b.addEventListener('click', (e) => { e.stopPropagation(); setIslTab(b.dataset.it); });
+});
+// Finished timer: shrink to the resting shape first, then grow into the alert. It stays until dismissed.
+function setAlarm(total) {
+  if (total === alarmTotal) return;
+  alarmTotal = total; clearTimeout(alarmT);
+  if (total) { setLive(false); setSearchMode(false); setOpen(false); }
+  const show = () => { pill.classList.toggle('alarm', !!total); document.body.classList.toggle('alarm', !!total); if (window.dgSendHits) setTimeout(dgSendHits, 450); };
+  if (total) alarmT = setTimeout(show, 420); else show();
+}
+function answerAlarm(again) {
+  const lt = again && alarmTotal ? { mode: 'timer', end: Date.now() + alarmTotal * 1000, total: alarmTotal, paused: false, remain: 0 } : null;
+  dg.cfg.set('liveTimer', lt);
+  applyLiveTimer(lt);
+}
+for (const [id, again] of [['alarmAgain', true], ['alarmStop', false]]) {
+  const b = document.getElementById(id);
+  ['pointerdown', 'mousedown'].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation()));
+  b.addEventListener('click', (e) => { e.stopPropagation(); answerAlarm(again); });
+}
+// ---- long-press card
+const timerOn = () => timerEnabled && (timerLeftSec() > 0 || swRunning || swMs() > 0);
+function setLive(v) {
+  v = !!v && timerOn() && !alarmTotal;
+  if (v === live) return;
+  if (v) { setSearchMode(false); setOpen(false); clearLpClasses(); }
+  live = v;
+  pill.classList.toggle('live', v); document.body.classList.toggle('live', v);
+  dg.island.state(v);   // so a click elsewhere closes it
+  drawLive();
+  if (window.dgSendHits) { setTimeout(dgSendHits, 40); setTimeout(dgSendHits, 450); }
+}
+function drawLive() {
+  if (!live) return;
+  const tm = timerLeftSec() > 0, running = tm ? !timerPaused : swRunning;
+  $('#liveName').textContent = tm ? '計時器' : '碼錶';
+  $('#liveTime').textContent = tm ? fmtTmr(timerLeftSec()) : fmtSw(swMs(), false);
+  const pp = $('#livePp');
+  if (pp.dataset.run !== String(running)) {
+    pp.dataset.run = String(running);
+    pp.title = running ? '暫停' : '繼續';
+    pp.innerHTML = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="' + (running ? 'M6 5h4v14H6zM14 5h4v14h-4z' : 'M8 5v14l11-7z') + '"/></svg>';
+  }
+}
+function publishLive(lt) { dg.cfg.set('liveTimer', lt); applyLiveTimer(lt); }
+for (const id of ['livePp', 'liveStop']) {
+  const b = document.getElementById(id);
+  ['pointerdown', 'mousedown'].forEach((ev) => b.addEventListener(ev, (e) => e.stopPropagation()));
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (id === 'liveStop') { setLive(false); publishLive(null); return; }
+    const left = timerLeftSec();
+    if (left > 0) publishLive(timerPaused
+      ? { mode: 'timer', end: Date.now() + left * 1000, total: timerTotal, paused: false, remain: 0 }
+      : { mode: 'timer', end: 0, total: timerTotal, paused: true, remain: left });
+    else publishLive({ mode: 'sw', running: !swRunning, startAt: Date.now(), acc: swMs() });
+  });
+}
+function applyLiveTimer(lt) {
+  setAlarm(lt && lt.done && timerEnabled ? Number(lt.total) || 0 : 0);
+  if (lt && lt.done) lt = null;
+  const wasActive = (timerEnd > 0 || timerPaused || swRunning || swElapsed > 0);
+  if (!lt || typeof lt !== 'object') {
+    timerEnd = 0; timerTotal = 0; timerPaused = false; timerRemain = 0; swRunning = false; swStartAt = 0; swElapsed = 0;
+  } else if (lt.mode === 'timer') {
+    swRunning = false; swStartAt = 0; swElapsed = 0;
+    timerPaused = !!lt.paused;
+    timerRemain = Number(lt.remain) || 0;
+    timerEnd = timerPaused ? 0 : (Number(lt.end) || 0);
+    timerTotal = Number(lt.total) || 0;
+    if (!wasActive && (timerEnd > 0 || timerPaused)) splitPrimary = 'timer';
+  } else if (lt.mode === 'sw') {
+    timerEnd = 0; timerTotal = 0; timerPaused = false; timerRemain = 0;
+    swRunning = !!lt.running;
+    swStartAt = Number(lt.startAt) || 0;
+    swElapsed = Number(lt.acc) || 0;
+    if (!wasActive && (swRunning || swElapsed > 0)) splitPrimary = 'timer';
+  }
+  updateTimerUI();
+}
+function applyTimerEnabled(on) {
+  timerEnabled = on !== false;
+  document.body.classList.toggle('has-timer', timerEnabled);
+  updateTimerUI();
+}
+if (window.dg && dg.cfg) {
+  dg.cfg.get('liveTimer').then(applyLiveTimer).catch(() => {});
+  dg.cfg.onChange((k, v) => { if (k === 'liveTimer') applyLiveTimer(v); });
+}
 function timerLeftSec() {
+  if (timerPaused) return Math.max(0, timerRemain);
   if (!timerEnd) return 0;
   return Math.max(0, Math.ceil((timerEnd - Date.now()) / 1000));
 }
 function fmtTmr(sec) {
-  const mm = Math.floor(sec / 60), ss = sec % 60;
+  const hh = Math.floor(sec / 3600), mm = Math.floor(sec / 60), ss = sec % 60;
+  if (hh) return hh + ':' + String(mm % 60).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
   return mm + ':' + String(ss).padStart(2, '0');
 }
 function startTimer(sec) {
+  if (!timerEnabled) return;
   timerTotal = sec;
   timerEnd = Date.now() + sec * 1000;
   updateTimerUI();
@@ -264,35 +458,119 @@ function stopTimer() {
 function updateTimerUI() {
   const left = timerLeftSec();
   if (timerEnd && left <= 0) {
+    const total = timerTotal, fresh = Date.now() - timerEnd < 60000;   // not one left over from hours ago
     timerEnd = 0; timerTotal = 0;
+    if (timerEnabled && total > 0 && fresh && window.dg && dg.cfg) { dg.cfg.set('liveTimer', { mode: 'timer', done: true, total }); setAlarm(total); }
   }
-  const active = left > 0 && timerTotal > 0;
-  const pct = active ? Math.max(0, Math.min(1, left / timerTotal)) : 0;
+  const isNotch = document.body.classList.contains('notch');
+  const tActive = timerEnabled && !isNotch && left > 0 && timerTotal > 0;
+  const sMs = swMs();
+  const sActive = timerEnabled && !isNotch && (swRunning || sMs > 0);
+  const active = tActive || sActive;
+  const showSw = !tActive && sActive;
+  const pct = tActive ? Math.max(0, Math.min(1, left / timerTotal)) : 0;
   const circ = 56.55;
   const dash = (circ * (1 - pct)).toFixed(2);
   const hasMedia = !m.none && !!m.title && !mediaHidden;
+  const label = showSw ? fmtSw(sMs, false) : fmtTmr(left);
 
-  // Detached circular Timer bubble ONLY when BOTH Music AND Timer are active (and collapsed)
+  // Detached circular bubble when BOTH Music AND Timer/Stopwatch are active (collapsed)
   const bub = $('#bubble');
   const split = active && hasMedia && !open && !searchMode;
+  const wasSplit = document.body.classList.contains('split-active');
+  document.body.classList.toggle('split-active', split);
+  if (!split) splitPrimary = 'media';
+  const showTimerInMain = (active && !hasMedia) || (split && splitPrimary === 'timer');
   if (bub) {
     if (split) {
       bub.classList.add('show');
-      bub.title = '倒數計時 ' + fmtTmr(left);
-      bub.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(255,214,10,.22)" stroke-width="2.6"/><circle cx="12" cy="12" r="9" fill="none" stroke="#ffd60a" stroke-width="2.6" stroke-dasharray="56.55" stroke-dashoffset="${dash}" stroke-linecap="round"/></svg>`;
+      if (splitPrimary === 'timer') {
+        const cov = m.art || m.thumb || '';
+        const key = 'art:' + cov;
+        if (bub.dataset.mode !== key) {
+          bub.dataset.mode = key;
+          bub.title = '切換回音樂';
+          bub.innerHTML = cov
+            ? `<img src="${cov.replace(/"/g, '&quot;')}" alt="" draggable="false">`
+            : `<svg viewBox="0 0 24 24" style="width:18px;height:18px;fill:#fff"><path d="M9 18V5l12-2v13M6 18a3 3 0 1 0 0 .01M18 16a3 3 0 1 0 0 .01"/></svg>`;
+        }
+      } else {
+        if (bub.dataset.mode !== 'tmr') {
+          bub.dataset.mode = 'tmr';
+          bub.innerHTML = `<svg viewBox="0 0 24 24" style="width:22px;height:22px;transform:none"><circle cx="12" cy="12" r="9" fill="none" stroke="rgba(245,166,35,.28)" stroke-width="2.8"/><circle class="bub-ring" cx="12" cy="12" r="9" fill="none" stroke="#f5a623" stroke-width="2.8" stroke-dasharray="56.55" stroke-dashoffset="${dash}" stroke-linecap="round" transform="rotate(-90 12 12)"/><line x1="12" y1="12" x2="9.2" y2="9.2" stroke="#f5a623" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+        } else {
+          const br = bub.querySelector('.bub-ring');
+          if (br) br.setAttribute('stroke-dashoffset', dash);
+        }
+        bub.title = (showSw ? '碼錶 ' : '倒數計時 ') + label + '（點擊切換至主島）';
+      }
     } else {
       bub.classList.remove('show');
+      bub.dataset.mode = '';
     }
-    if (window.dgSendHits) dgSendHits();
+    if (wasSplit !== split && window.dgSendHits) { dgSendHits(); setTimeout(dgSendHits, 260); }
   }
 
-  // Timer inside collapsed main pill when NO music is playing
-  pill.classList.toggle('timer-only', active && !hasMedia);
+  // Timer/Stopwatch inside collapsed main pill when NO music is playing OR swapped to primary
+  pill.classList.toggle('timer-only', showTimerInMain);
+  const art0 = $('#art0');
+  if (art0) art0.style.display = showTimerInMain ? 'none' : '';
   syncNeck();
   const ring = $('#mtmrRing'), txt = $('#mtmrTxt'), stopBtn = $('#tmrStop');
   if (ring) ring.setAttribute('stroke-dashoffset', dash);
-  if (txt) txt.textContent = fmtTmr(left);
-  if (stopBtn) stopBtn.style.display = active ? '' : 'none';
+  if (txt) txt.textContent = label;
+  if (stopBtn) stopBtn.style.display = tActive ? '' : 'none';
+  const td = $('#tmrDisp'); if (td) td.textContent = fmtTmr(left);
+  const sd = $('#swDisp'); if (sd) sd.textContent = fmtSw(sMs, true);
+  const stg = $('#swToggle'); if (stg) { stg.textContent = swRunning ? '暫停' : '開始'; stg.classList.toggle('stop', swRunning); stg.classList.toggle('pri', !swRunning); }
+  if (live) { if (timerOn()) drawLive(); else setLive(false); }
+}
+const _swToggle = $('#swToggle'), _swReset = $('#swReset');
+if (_swToggle) _swToggle.addEventListener('click', (e) => {
+  e.stopPropagation();
+  if (!timerEnabled) return;
+  if (swRunning) { swElapsed += Date.now() - swStartAt; swRunning = false; }
+  else { swStartAt = Date.now(); swRunning = true; }
+  updateTimerUI();
+});
+if (_swReset) _swReset.addEventListener('click', (e) => {
+  e.stopPropagation();
+  swRunning = false; swElapsed = 0; swStartAt = 0;
+  updateTimerUI();
+});
+// Tapping the bubble trades places with the main island: what is in the island is pushed out, the bubble's side is pulled
+// in. Both blur through the change. Only scale / translate / opacity / filter, so the layout transforms are left alone.
+let swapping = false;
+async function swapSplit() {
+  if (swapping) return;
+  swapping = true;
+  const mini = pill.querySelector('.mini'), bub = $('#bubble');
+  const hold = { fill: 'forwards' };
+  const out = [
+    mini.animate({ opacity: [1, 0], filter: ['blur(0px)', 'blur(7px)'], scale: [1, .82], translate: ['0px', '22px'] }, { duration: 130, easing: 'ease-in', ...hold }),
+    bub.animate({ opacity: [1, 0], filter: ['blur(0px)', 'blur(6px)'], scale: [1, .6], translate: ['0px', '-20px'] }, { duration: 130, easing: 'ease-in', ...hold }),
+    pill.animate({ scale: ['1 1', '1.05 .94'] }, { duration: 130, easing: 'ease-out', ...hold }),
+  ];
+  await Promise.all(out.map((a) => a.finished)).catch(() => {});
+  splitPrimary = (splitPrimary === 'timer') ? 'media' : 'timer';
+  updateTimerUI();
+  out.forEach((a) => a.cancel());
+  const spring = 'cubic-bezier(.3,1.5,.55,1)';
+  mini.animate({ opacity: [0, 1], filter: ['blur(7px)', 'blur(0px)'], scale: [.82, 1], translate: ['-22px', '0px'] }, { duration: 320, easing: spring });
+  bub.animate({ opacity: [0, 1], filter: ['blur(6px)', 'blur(0px)'], scale: [.4, 1], translate: ['-34px', '0px'] }, { duration: 380, easing: spring });
+  pill.animate({ scale: ['1.05 .94', '1 1'] }, { duration: 380, easing: spring });
+  swapping = false;
+  if (window.dgSendHits) { dgSendHits(); setTimeout(dgSendHits, 400); }
+}
+const _bubEl = $('#bubble');
+if (_bubEl) {
+  _bubEl.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    e.preventDefault();
+    swapSplit();
+  });
+  _bubEl.addEventListener('click', (e) => { e.stopPropagation(); e.preventDefault(); });
 }
 const _tmrBox = $('#isTimers');
 if (_tmrBox) {
@@ -303,6 +581,7 @@ if (_tmrBox) {
     if (e.target.closest('#tmrStop')) stopTimer();
   });
 }
+setInterval(() => { if (timerEnabled && (timerEnd || swRunning || open)) updateTimerUI(); }, 100);
 function drawIPriv() {
   // Priority: purple (share) > red (rec) > green (cam) > orange (mic)
   const p = privState || {};
@@ -325,35 +604,38 @@ function drawIPriv() {
   }
   updateTimerUI();
 }
-const _bubEl = $('#bubble');
-if (_bubEl) {
-  _bubEl.addEventListener('click', (e) => {
-    e.stopPropagation();
-    if (!open) setOpen(true);
-  });
-}
 if (window.dg && dg.privacy) {
   dg.privacy.on((p) => { privState = p || {}; drawIPriv(); });
   dg.privacy.get().then((p) => { privState = p || {}; drawIPriv(); }).catch(() => {});
 }
 // the neck layout is only needed while a top menu bar is showing next to the notch
+const BAR = location.search.includes('bar=1');
 const notchCfg = { islandNotch: false, showMenubar: true, menubarPos: 'top' };
 function applyNotchBar() {
   const c = notchCfg;
+  if (BAR) c.islandNotch = false;
+  document.body.style.setProperty('--is-top', c.showMenubar !== false ? '36px' : '8px');   // menu bar height + gap, for the floating island
   document.body.classList.toggle('mbar', c.islandNotch === true && c.showMenubar !== false && !['bottom', 'left', 'right'].includes(c.menubarPos));
   syncNeck();
+  updateTimerUI();
   if (window.dgSendHits) dgSendHits();
+}
+// Switching island <-> notch: the window does not move, so the shape itself morphs.
+let swapT = 0;
+function swapNotch(on) {
+  const body = document.body;
+  clearTimeout(swapT);
+  if (performance.now() >= 3000) { body.classList.add('morph'); void body.offsetWidth; }   // not at startup
+  body.classList.toggle('notch', on); applyNotchBar();
+  if (on && curTab !== 'media') setIslTab('media');
+  updateTimerUI();
+  swapT = setTimeout(() => { body.classList.remove('morph'); if (window.dgSendHits) dgSendHits(); }, 470);
 }
 function applyIslandCfg(k, v) {
   const s = document.documentElement.style;
-  if (k in notchCfg) { notchCfg[k] = v; applyNotchBar(); }
-  if (k === 'islandNotch') {
-    const was = document.body.classList.contains('notch'); document.body.classList.toggle('notch', v === true); syncNeck();
-    // switching between island and notch: the new shape drops out of the screen edge (not at startup)
-    if (was !== (v === true) && performance.now() > 3000) document.querySelector('.isl-row').animate(
-      [{ transform: 'translateY(-120%) scale(.55, .7)', opacity: 0 }, { opacity: 1, offset: .35 }, { transform: 'none', opacity: 1 }],
-      { duration: 620, easing: 'cubic-bezier(.3,1.25,.4,1)', delay: 120, fill: 'backwards' });
-  }
+  if (k in notchCfg) { notchCfg[k] = v; if (k !== 'islandNotch') applyNotchBar(); }
+  if (k === 'islandNotch') { if (!BAR) swapNotch(v === true); }
+  else if (k === 'islandTimer') { applyTimerEnabled(v); }
   else if (k === 'islandClock') { idleClock = v === true; render(); }
   else if (k === 'islandPrivacy') { showPriv = v !== false; drawIPriv(); }
   else if (k === 'islandSize') s.setProperty('--is-scale', v === 'sm' ? '0.84' : v === 'lg' ? '1.16' : '1');
@@ -363,7 +645,7 @@ function applyIslandCfg(k, v) {
   else if (k === 'islandSpeed') s.setProperty('--is-dur', v === 'slow' ? '.65s' : v === 'fast' ? '.20s' : '.38s');
   else if (k === 'islandBounce') s.setProperty('--is-ease', v === 'subtle' ? 'cubic-bezier(.25,1.02,.4,1)' : v === 'bouncy' ? 'cubic-bezier(.22,1.42,.38,1)' : 'cubic-bezier(.3,1.15,.4,1)');
 }
-for (const k of ['showMenubar', 'menubarPos', 'islandNotch', 'islandClock', 'islandPrivacy', 'islandSize', 'islandWidth', 'islandExpandMode', 'islandHoverDelay', 'islandSpeed', 'islandBounce']) dg.cfg.get(k).then((v) => applyIslandCfg(k, v));
+for (const k of ['showMenubar', 'menubarPos', 'islandNotch', 'islandTimer', 'islandClock', 'islandPrivacy', 'islandSize', 'islandWidth', 'islandExpandMode', 'islandHoverDelay', 'islandSpeed', 'islandBounce']) dg.cfg.get(k).then((v) => applyIslandCfg(k, v));
 dg.cfg.onChange(applyIslandCfg);
 // Players only report the position when it changes (play/pause/seek), so advance it ourselves.
 let base = { pos: 0, at: Date.now() };
@@ -374,10 +656,11 @@ function curPos() {
   if (m.dur > 0) p = Math.min(p, m.dur);
   return Math.max(0, p);
 }
+let seekingBar = false;
 function tick() {
   if (!m.none && m.playing) eqKick();
   updateTimerUI();
-  if (!open || m.none) return;
+  if (!open || m.none || seekingBar) return;
   const p = curPos(), d = m.dur || 0;
   $('#pf').style.width = (d > 0 ? Math.min(100, p / d * 100) : 0) + '%';
   $('#pt').textContent = fmtTime(p); $('#pr').textContent = '-' + fmtTime(Math.max(0, d - p));
@@ -466,7 +749,7 @@ function playDrop(v, from = 0) {
   void row.offsetWidth; // restart the animation when toggled quickly
   if (v && from) row.style.setProperty('--drop-delay', (-from).toFixed(4) + 's'); // carry on from the pulled shape
   row.classList.add(v ? 'drop-in' : 'drop-out');
-  dropT = setTimeout(() => row.classList.remove('drop-in', 'drop-out'), v ? 560 - from * 1000 : 460);
+  dropT = setTimeout(() => row.classList.remove('drop-in', 'drop-out'), v ? Math.max(80, 500 - from * 1000) : 410);
 }
 // ---- pull to search (notch under a menu bar): the drop's length follows the drag / touchpad distance
 const PULL_COMMIT = 36, PULL_MAX = 66; // px; 66 = longest drop keyframe (46% of islDrop)
@@ -481,7 +764,7 @@ function easeInv(f) {
 }
 function pullTime(dist) {
   const len = Math.max(1, Math.min(PULL_MAX, dist)); // tip of the drop: 1 -> 28 (24%) -> 66 (46%)
-  return 0.56 * (len <= 28 ? 0.24 * easeInv((len - 1) / 27) : 0.24 + 0.22 * easeInv((len - 28) / 38));
+  return 0.50 * (len <= 28 ? 0.24 * easeInv((len - 1) / 27) : 0.24 + 0.22 * easeInv((len - 28) / 38));
 }
 function showPull(t) {
   const row = pill.parentElement;
@@ -505,7 +788,7 @@ function finishPull(commit) {
   if (!pullT) return clearPull();
   const from = pullT, t0 = performance.now();
   const step = (now) => { // not far enough: the drop goes back into the notch
-    const k = Math.max(0, Math.min(1, (now - t0) / 180));
+    const k = Math.max(0, Math.min(1, (now - t0) / 162));
     if (k >= 1) return clearPull();
     showPull(from * (1 - k));
     pullRaf = requestAnimationFrame(step);
@@ -514,6 +797,7 @@ function finishPull(commit) {
 }
 let searchClosedAt = 0;
 function setSearchMode(v, from = 0) {
+  if (v && alarmTotal) return;
   if (searchMode === v) return;
   clearPull();
   searchMode = v;
@@ -521,7 +805,7 @@ function setSearchMode(v, from = 0) {
   const sin = $('#isSearchIn'); if (sin) sin.value = '';
   if (v && open) { open = false; pill.classList.remove('open'); }
   playDrop(v, from);
-  pill.classList.toggle('search', v);
+  pill.classList.toggle('search', v || BAR);
   document.body.classList.toggle('search-active', v);
   syncNeck();
   dg.island.state(v || open, v);
@@ -530,6 +814,7 @@ function setSearchMode(v, from = 0) {
     for (const ms of [60, 250, 600]) setTimeout(focusSearch, ms);   // again after the drop animation, when the window has the keyboard
   }
 }
+if (BAR) { document.body.classList.add('solo-search'); pill.classList.add('search'); setTimeout(() => setSearchMode(true), 120); }
 // ---- results under the search box: best match, programs, Windows settings, files, web
 const SETTINGS = [['顯示器','Display','display 螢幕 解析度 resolution','display'],['音效','Sound','sound audio volume 音量 喇叭','sound'],['通知','Notifications','notification','notifications'],['專注','Focus','focus 勿擾','quiethours'],['電源與電池','Power & battery','power battery sleep 睡眠','powersleep'],['儲存空間','Storage','storage disk 磁碟','storagesense'],['多工','Multitasking','multitasking snap','multitasking'],['系統資訊','About this PC','about system 關於','about'],['藍牙與裝置','Bluetooth & devices','bluetooth device','bluetooth'],['印表機與掃描器','Printers & scanners','printer scanner','printers'],['滑鼠','Mouse','mouse cursor 游標','mousetouchpad'],['觸控板','Touchpad','touchpad','devices-touchpad'],['鍵盤','Typing','keyboard typing 輸入','typing'],['網路和網際網路','Network & internet','network internet','network'],['Wi-Fi','Wi-Fi','wifi wlan 無線','network-wifi'],['乙太網路','Ethernet','ethernet lan','network-ethernet'],['VPN','VPN','vpn','network-vpn'],['個人化','Personalization','personalize theme 佈景','personalization'],['背景','Background','wallpaper background 桌布','personalization-background'],['色彩','Colors','color dark light 深色','colors'],['鎖定畫面','Lock screen','lock screen','lockscreen'],['工作列','Taskbar','taskbar','taskbar'],['已安裝的應用程式','Installed apps','apps uninstall 解除安裝 移除','appsfeatures'],['預設應用程式','Default apps','default 預設','defaultapps'],['啟動應用程式','Startup apps','startup 開機','startupapps'],['帳戶','Accounts','account 使用者','yourinfo'],['登入選項','Sign-in options','password pin 密碼 指紋','signinoptions'],['日期和時間','Date & time','date time 時間 時區','dateandtime'],['語言與地區','Language & region','language region 語言','regionlanguage'],['協助工具','Accessibility','accessibility','easeofaccess'],['隱私權與安全性','Privacy & security','privacy security','privacy'],['位置','Location','location gps 定位','privacy-location'],['Windows Update','Windows Update','update 更新','windowsupdate']];
 const sres = $('#sres');
@@ -610,13 +895,22 @@ document.addEventListener('keydown', (e) => {
     else if (open) { e.preventDefault(); setOpen(false); }
   }
 });
-function setOpen(v) { const canOpen = !m.none && !!m.title && !mediaHidden; if (v && !canOpen) return; if (v) clearPull(); if (v && searchMode) setSearchMode(false); if (open === v) return; open = v; pill.classList.toggle('open', v); dg.island.state(v); render(); drawIPriv(); if (window.dgSendHits) setTimeout(dgSendHits, 40); }
+function setOpen(v) {
+  if (v && (alarmTotal || live)) return;
+  const canOpen = !m.none && !!m.title && !mediaHidden;
+  if (v && !canOpen) return;
+  if (v) clearPull();
+  if (v && searchMode) setSearchMode(false);
+  if (open === v) return;
+  open = v; pill.classList.toggle('open', v); dg.island.state(v); render(); drawIPriv(); updateTimerUI();
+  if (window.dgSendHits) setTimeout(dgSendHits, 40);
+}
 pill.addEventListener('transitionend', () => { if (window.dgSendHits) dgSendHits(); });
 // the neck counts as part of the island: a click closes it, and hover mode does not see the pointer leave
 $('#neck').addEventListener('click', () => { setSearchMode(false); setOpen(false); });
 $('#neck').addEventListener('mouseenter', () => clearTimeout(hoverOutT));
 $('#neck').addEventListener('mouseleave', () => { if (expandMode !== 'hover' || !open) return; clearTimeout(hoverOutT); hoverOutT = setTimeout(() => setOpen(false), 220); });
-dg.island.onClose(() => { setOpen(false); setSearchMode(false); });
+dg.island.onClose(() => { setLive(false); setOpen(false); setSearchMode(false); });
 // the magnifier on the menu bar opens and closes. Pressing it is also a click outside, which has already closed the box: do not reopen it
 if (dg.island.onSearch) dg.island.onSearch(() => { if (searchMode) setSearchMode(false); else if (Date.now() - searchClosedAt > 600) setSearchMode(true); });
 // click or hover to open; while open, a click on the island's empty area closes it (buttons and the title do their own thing); clicks elsewhere arrive from the main process
@@ -638,7 +932,7 @@ function clearLpClasses() { pill.classList.remove('lp-press', 'lp-hold', 'lp-rel
 function cancelLp(bounce) {
   clearTimeout(lpHoldT); lpHoldT = 0;
   if (!lp) return;
-  const wasHeld = lp.held;
+  const wasHeld = lp.held && !lp.quiet;
   lp = null;
   if (bounce && wasHeld) {
     clearTimeout(lpRelT);
@@ -651,22 +945,34 @@ function cancelLp(bounce) {
   }
 }
 pill.addEventListener('pointerdown', (e) => {
-  if (e.button !== 0) return;
+  if (e.button !== 0 || live) return;
   if (e.target.closest('#isSearchClose')) return; // the press bounce would shrink the pill and slide the button out from under the pointer
-  if (open && e.target.closest('[data-c], .tx, #art1')) return;
+  if (open && e.target.closest('[data-c], .tx, #art1, #isVolRow, .bar')) return;
   clearTimeout(hoverInT);
   clearTimeout(lpRelT);
   clearLpClasses();
-  pill.classList.add('lp-press');
-  lp = { id: e.pointerId, x0: e.clientX, y0: e.clientY, held: false };
-  lpHoldT = setTimeout(() => {
-    if (!lp) return;
-    lp.held = true;
-    swBlockClick = true;
-    pill.classList.remove('lp-press', 'lp-release');
-    void pill.offsetWidth;
-    pill.classList.add('lp-hold');
-  }, 190);
+  lp = { id: e.pointerId, x0: e.clientX, y0: e.clientY, held: false, quiet: false };
+  // Closed island with something to open: no little press bounce first, the long press goes straight to the big expansion.
+  const onTimer = (pill.classList.contains('timer-only') || (document.body.classList.contains('notch') && (m.none || !m.title))) && timerOn();
+  if (!open && (onTimer || (!m.none && !!m.title && !mediaHidden))) {
+    lp.quiet = true;
+    lpHoldT = setTimeout(() => {
+      if (!lp) return;
+      lp.held = true;
+      swBlockClick = true;
+      if (onTimer) setLive(true); else { setIslTab('media'); setOpen(true); }
+    }, 380);
+  } else {
+    pill.classList.add('lp-press');
+    lpHoldT = setTimeout(() => {
+      if (!lp) return;
+      lp.held = true;
+      swBlockClick = true;
+      pill.classList.remove('lp-press', 'lp-release');
+      void pill.offsetWidth;
+      pill.classList.add('lp-hold');
+    }, 190);
+  }
   if (open) return;
   const r = pill.getBoundingClientRect();
   window.__dgDragFull = true;
@@ -752,7 +1058,7 @@ addEventListener('blur', () => endSwipe(null));
 document.documentElement.addEventListener('pointerleave', endSwipe); // left the window: its pointerup would go elsewhere
 document.addEventListener('visibilitychange', () => endSwipe(null));
 pill.addEventListener('wheel', (e) => {
-  if (open) return;
+  if (open || live) return;
   const now = Date.now();
   // touchpad (small, non-notch deltas) in the notch: the drop follows the scroll; a pause counts as letting go.
   // A mouse wheel notch (multiples of 120) keeps the timed animation below.
@@ -779,7 +1085,7 @@ pill.addEventListener('wheel', (e) => {
   const side = e.clientX < (r.left + r.width / 2) ? -1 : 1;
   applySwipeDir(e.deltaX, side);
 }, { passive: true });
-pill.addEventListener('click', (e) => { if (swBlockClick || searchMode) return; if (!open) return setOpen(true); if (!e.target.closest('[data-c], .tx, #art1')) setOpen(false); });
+pill.addEventListener('click', (e) => { if (swBlockClick || searchMode) return; if (live) return setLive(false); if (!open) return setOpen(true); if (!e.target.closest('[data-c], .tx, #art1, #isVolRow, .bar')) setOpen(false); });
 let noneAt = 0;
 dg.media.on((x) => {
   if (!x.none && Date.now() < ppLockUntil && !m.none && x.title === m.title) x = { ...x, playing: m.playing };
@@ -788,8 +1094,8 @@ dg.media.on((x) => {
     const posChanged = x.pos !== m.pos || x.title !== m.title || x.playing !== m.playing;
     const normTitle = String(x.title || '').trim().toLowerCase();
     if (normTitle && normTitle !== lastTrackKey) {
-      if (lastTrackKey) { mediaHidden = false; endSwipe(null); } // a new track starts in its own place
-      lastTrackKey = normTitle;
+      lastTrackKey = normTitle; // keep collapsed (mediaHidden) state when user tucked the notch away
+      if (x.playing) splitPrimary = 'media'; // newly playing track becomes primary in dual-activity mode
     }
     base = { pos: x.pos, at: x.upd > 1e12 ? x.upd : (posChanged ? Date.now() : base.at) };
   } else {
@@ -799,4 +1105,91 @@ dg.media.on((x) => {
   m = x; render(); drawIPriv();
 });
 setInterval(render, 1000); setInterval(tick, 250); render();
+
+(() => {
+  const bar = document.querySelector('.prog .bar');
+  if (!bar) return;
+  let dragPct = 0;
+  const pctAt = (clientX) => {
+    const r = bar.getBoundingClientRect();
+    return r.width > 0 ? Math.max(0, Math.min(1, (clientX - r.left) / r.width)) : 0;
+  };
+  const preview = (pct) => {
+    const d = m.dur || 0;
+    $('#pf').style.width = (pct * 100).toFixed(2) + '%';
+    if (d > 0) {
+      const p = pct * d;
+      $('#pt').textContent = fmtTime(p);
+      $('#pr').textContent = '-' + fmtTime(Math.max(0, d - p));
+    }
+  };
+  bar.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0 || m.none || !(m.dur > 0)) return;
+    e.stopPropagation();
+    seekingBar = true;
+    bar.classList.add('dragging');
+    try { bar.setPointerCapture(e.pointerId); } catch {}
+    dragPct = pctAt(e.clientX);
+    preview(dragPct);
+  });
+  bar.addEventListener('pointermove', (e) => {
+    if (!seekingBar) return;
+    e.stopPropagation();
+    dragPct = pctAt(e.clientX);
+    preview(dragPct);
+  });
+  const finishSeek = (e, commit) => {
+    if (!seekingBar) return;
+    if (e) e.stopPropagation();
+    seekingBar = false;
+    bar.classList.remove('dragging');
+    try { if (e && bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); } catch {}
+    if (commit && !m.none && m.dur > 0) {
+      const sec = Math.max(0, Math.min(m.dur, Math.round(dragPct * m.dur)));
+      m.pos = sec;
+      base = { pos: sec, at: Date.now() };
+      preview(dragPct);
+      dg.media.cmd('seek:' + sec);
+    }
+  };
+  bar.addEventListener('pointerup', (e) => finishSeek(e, true));
+  bar.addEventListener('pointercancel', (e) => finishSeek(e, false));
+  bar.addEventListener('click', (e) => e.stopPropagation());
+})();
+
+(() => {
+  const row = document.getElementById('isVolRow'), sl = document.getElementById('isVol'), lb = document.getElementById('isVolN');
+  if (!row || !sl || !window.dg) return;
+  let held = 0;
+  const setVolUI = (v) => { sl.value = v; lb.textContent = v + '%'; };
+  const applyOn = (on) => {
+    document.body.classList.toggle('has-vol', !!on);
+    if (on && dg.vol) dg.vol.get().then((o) => { if (o) setVolUI(o.m ? 0 : Math.round(o.v * 100)); }).catch(() => {});
+  };
+  ['pointerdown', 'mousedown', 'click'].forEach((ev) => row.addEventListener(ev, (e) => e.stopPropagation()));
+  sl.addEventListener('input', () => {
+    held = Date.now() + 800;
+    lb.textContent = sl.value + '%';
+    if (dg.vol) dg.vol.set(+sl.value / 100);
+  });
+  dg.cfg.get('islandVolSlider').then(applyOn);
+  dg.cfg.onChange((k, v) => { if (k === 'islandVolSlider') applyOn(v); });
+  setInterval(() => {
+    if (!open || !document.body.classList.contains('has-vol') || Date.now() < held || !dg.vol) return;
+    dg.vol.get().then((o) => { if (o && Date.now() >= held) setVolUI(o.m ? 0 : Math.round(o.v * 100)); }).catch(() => {});
+  }, 600);
+})();
+
+(() => {
+  if (!window.dg || !dg.island) return;
+  let allow = true, lastDark = false;
+  const sync = () => document.body.classList.toggle('dark-bg', !!(allow && lastDark));
+  if (dg.cfg) {
+    dg.cfg.get('islandDarkBorder').then((v) => { allow = v !== false; sync(); }).catch(() => {});
+    dg.cfg.onChange((k, v) => { if (k === 'islandDarkBorder') { allow = v !== false; sync(); } });
+  }
+  if (dg.island.onDarkBg) {
+    dg.island.onDarkBg((on) => { lastDark = !!on; sync(); });
+  }
+})();
 </script>

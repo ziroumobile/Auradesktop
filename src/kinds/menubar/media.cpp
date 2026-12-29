@@ -6,7 +6,10 @@
 #include <winrt/Windows.Storage.Streams.h>
 #include <wincodec.h>
 #include <shlwapi.h>
+#include <winhttp.h>
 #include <wrl/client.h>
+#include <regex>
+#include <map>
 #include <thread>
 #include <mutex>
 #include <deque>
@@ -49,31 +52,149 @@ WICRect ArtRect(IWICBitmapSource* src, UINT w, UINT h) {
   if (!framed(l, r, w) || !framed(t, bt, h)) return all;
   return {(INT)l, (INT)t, (INT)(w - l - r), (INT)(h - t - bt)};
 }
-// the cover as a centre-cropped JPEG data URL, up to 480x480, or ""
-std::string CoverOf(GlobalSystemMediaTransportControlsSessionMediaProperties const& p) {
+static std::string WinHttpGetBytes(const wchar_t* host, const std::wstring& path, size_t maxBytes) {
+  std::string out;
+  HINTERNET hs = WinHttpOpen(L"Mozilla/5.0 (Windows NT 10.0; Win64; x64)", WINHTTP_ACCESS_TYPE_DEFAULT_PROXY, WINHTTP_NO_PROXY_NAME, WINHTTP_NO_PROXY_BYPASS, 0);
+  if (!hs) return out;
+  WinHttpSetTimeouts(hs, 2500, 2500, 3500, 3500);
+  if (HINTERNET hc = WinHttpConnect(hs, host, INTERNET_DEFAULT_HTTPS_PORT, 0)) {
+    if (HINTERNET hr = WinHttpOpenRequest(hc, L"GET", path.c_str(), nullptr, WINHTTP_NO_REFERER, WINHTTP_DEFAULT_ACCEPT_TYPES, WINHTTP_FLAG_SECURE)) {
+      if (WinHttpSendRequest(hr, WINHTTP_NO_ADDITIONAL_HEADERS, 0, WINHTTP_NO_REQUEST_DATA, 0, 0, 0) && WinHttpReceiveResponse(hr, nullptr)) {
+        DWORD status = 0, ssz = sizeof(status);
+        WinHttpQueryHeaders(hr, WINHTTP_QUERY_STATUS_CODE | WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_HEADER_NAME_BY_INDEX, &status, &ssz, WINHTTP_NO_HEADER_INDEX);
+        if (status == 200) {
+          char buf[8192]; DWORD got = 0;
+          while (WinHttpQueryDataAvailable(hr, &got) && got > 0) {
+            DWORD want = std::min<DWORD>(got, sizeof(buf));
+            if (!WinHttpReadData(hr, buf, want, &got) || !got) break;
+            out.append(buf, got);
+            if (out.size() >= maxBytes) break;
+          }
+        }
+      }
+      WinHttpCloseHandle(hr);
+    }
+    WinHttpCloseHandle(hc);
+  }
+  WinHttpCloseHandle(hs);
+  return out;
+}
+static std::string UrlEncUtf8(const std::string& s) {
+  static const char* hex = "0123456789ABCDEF";
+  std::string o;
+  for (unsigned char c : s) {
+    if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~') o += (char)c;
+    else if (c == ' ') o += '+';
+    else { o += '%'; o += hex[c >> 4]; o += hex[c & 15]; }
+  }
+  return o;
+}
+static bool IsBrowserApp(const std::string& app) {
+  std::string a = app;
+  for (auto& c : a) c = (char)tolower((unsigned char)c);
+  for (const char* k : {"chrome", "brave", "msedge", "edge", "firefox", "opera", "vivaldi", "arc"}) {
+    if (a.find(k) != std::string::npos) return true;
+  }
+  return false;
+}
+static std::string FetchYtHdCover(const std::string& title, const std::string& artist) {
+  static std::map<std::string, std::string> cache;
+  std::string key = title + "|" + artist;
+  auto it = cache.find(key);
+  if (it != cache.end()) return it->second;
+  if (cache.size() > 64) cache.clear();
+  cache[key] = "";
+  if (title.empty()) return "";
+  std::string q = title + (artist.empty() ? "" : (" " + artist));
+  std::string html = WinHttpGetBytes(L"www.youtube.com", W("/results?search_query=" + UrlEncUtf8(q)), 512 * 1024);
+  if (html.empty()) return "";
+  static const std::regex reVid("\"videoId\":\"([A-Za-z0-9_-]{11})\"");
+  std::smatch m;
+  if (!std::regex_search(html, m, reVid)) return "";
+  std::string vid = m[1].str();
+  for (const char* suf : {"/maxresdefault.jpg", "/sddefault.jpg", "/hqdefault.jpg"}) {
+    std::string jpg = WinHttpGetBytes(L"i.ytimg.com", W("/vi/" + vid + suf), 1024 * 1024);
+    if (jpg.size() >= 4096 && (unsigned char)jpg[0] == 0xFF && (unsigned char)jpg[1] == 0xD8) {
+      std::string url = "data:image/jpeg;base64," + B64((const unsigned char*)jpg.data(), jpg.size());
+      cache[key] = url;
+      return url;
+    }
+  }
+  return "";
+}
+
+// Return cover image as a data URL without degrading quality or double-encoding.
+// Passes original bytes untouched when there is no black frame and resolution <= 1280px.
+std::string CoverOf(GlobalSystemMediaTransportControlsSessionMediaProperties const& p, const std::string& title, const std::string& artist, const std::string& app) {
   try {
-    auto ref = p.Thumbnail(); if (!ref) return "";
-    auto ras = ref.OpenReadAsync().get(); uint64_t sz = ras.Size(); if (sz == 0 || sz > 16 * 1024 * 1024) return "";
-    winrt::Windows::Storage::Streams::DataReader rd(ras.GetInputStreamAt(0)); rd.LoadAsync((uint32_t)sz).get();
-    std::vector<uint8_t> bytes(sz); rd.ReadBytes(bytes);
-    ComPtr<IWICImagingFactory> fac; if (FAILED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&fac)))) return "";
-    ComPtr<IStream> ms; ms.Attach(SHCreateMemStream(bytes.data(), (UINT)bytes.size())); if (!ms) return "";
-    ComPtr<IWICBitmapDecoder> dec; if (FAILED(fac->CreateDecoderFromStream(ms.Get(), nullptr, WICDecodeMetadataCacheOnDemand, &dec))) return "";
-    ComPtr<IWICBitmapFrameDecode> fr; if (FAILED(dec->GetFrame(0, &fr))) return ""; UINT w = 0, h = 0; if (FAILED(fr->GetSize(&w, &h)) || !w || !h) return "";
-    ComPtr<IWICFormatConverter> raw; if (FAILED(fac->CreateFormatConverter(&raw)) || FAILED(raw->Initialize(fr.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return "";
-    const WICRect art = ArtRect(raw.Get(), w, h);
-    const UINT side = (UINT)std::min(art.Width, art.Height), outSide = std::min(side, 480u);
-    ComPtr<IWICBitmapClipper> clip; fac->CreateBitmapClipper(&clip); WICRect rc{art.X + (INT)((art.Width - side) / 2), art.Y + (INT)((art.Height - side) / 2), (INT)side, (INT)side}; if (FAILED(clip->Initialize(raw.Get(), &rc))) return "";
-    ComPtr<IWICBitmapScaler> sc; fac->CreateBitmapScaler(&sc); if (FAILED(sc->Initialize(clip.Get(), outSide, outSide, WICBitmapInterpolationModeHighQualityCubic))) return "";
-    ComPtr<IWICFormatConverter> cv; fac->CreateFormatConverter(&cv); if (FAILED(cv->Initialize(sc.Get(), GUID_WICPixelFormat24bppBGR, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) return "";
-    // every step is checked: a half-written JPEG (thumbnail still arriving at a track change) must read as "no cover yet", so it is fetched again
-    ComPtr<IStream> out; if (FAILED(CreateStreamOnHGlobal(nullptr, TRUE, &out))) return "";
-    ComPtr<IWICBitmapEncoder> enc; if (FAILED(fac->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &enc)) || FAILED(enc->Initialize(out.Get(), WICBitmapEncoderNoCache))) return "";
-    ComPtr<IWICBitmapFrameEncode> fe; ComPtr<IPropertyBag2> pb; if (FAILED(enc->CreateNewFrame(&fe, &pb)) || FAILED(fe->Initialize(pb.Get())) || FAILED(fe->SetSize(outSide, outSide))) return "";
-    WICPixelFormatGUID pf = GUID_WICPixelFormat24bppBGR; if (FAILED(fe->SetPixelFormat(&pf)) || FAILED(fe->WriteSource(cv.Get(), nullptr)) || FAILED(fe->Commit()) || FAILED(enc->Commit())) return "";
-    STATSTG st{}; if (FAILED(out->Stat(&st, STATFLAG_NONAME)) || !st.cbSize.QuadPart) return "";
-    HGLOBAL hg = nullptr; if (FAILED(GetHGlobalFromStream(out.Get(), &hg))) return ""; auto* d = (unsigned char*)GlobalLock(hg); if (!d) return "";
-    std::string url = "data:image/jpeg;base64," + B64(d, (size_t)st.cbSize.QuadPart); GlobalUnlock(hg); return url;
+    UINT srcW = 0, srcH = 0;
+    std::string smtcUrl;
+    if (auto ref = p.Thumbnail()) {
+      auto ras = ref.OpenReadAsync().get(); uint64_t sz = ras.Size();
+      if (sz > 0 && sz <= 16 * 1024 * 1024) {
+        winrt::Windows::Storage::Streams::DataReader rd(ras.GetInputStreamAt(0)); rd.LoadAsync((uint32_t)sz).get();
+        std::vector<uint8_t> bytes(sz); rd.ReadBytes(bytes);
+        ComPtr<IWICImagingFactory> fac;
+        if (SUCCEEDED(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&fac)))) {
+          ComPtr<IStream> ms; ms.Attach(SHCreateMemStream(bytes.data(), (UINT)bytes.size()));
+          ComPtr<IWICBitmapDecoder> dec; ComPtr<IWICBitmapFrameDecode> fr;
+          if (ms && SUCCEEDED(fac->CreateDecoderFromStream(ms.Get(), nullptr, WICDecodeMetadataCacheOnDemand, &dec)) && SUCCEEDED(dec->GetFrame(0, &fr))) {
+            fr->GetSize(&srcW, &srcH);
+            ComPtr<IWICFormatConverter> raw;
+            if (srcW && srcH && SUCCEEDED(fac->CreateFormatConverter(&raw)) && SUCCEEDED(raw->Initialize(fr.Get(), GUID_WICPixelFormat32bppBGRA, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom))) {
+              const WICRect art = ArtRect(raw.Get(), srcW, srcH);
+              const bool noFrame = (art.X == 0 && art.Y == 0 && art.Width == (INT)srcW && art.Height == (INT)srcH);
+              if (noFrame && srcW <= 1280 && srcH <= 1280 && bytes.size() <= 1024 * 1024) {
+                const char* mime = "image/jpeg";
+                if (bytes.size() >= 8 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47) mime = "image/png";
+                else if (bytes.size() >= 12 && memcmp(bytes.data(), "RIFF", 4) == 0 && memcmp(bytes.data() + 8, "WEBP", 4) == 0) mime = "image/webp";
+                smtcUrl = std::string("data:") + mime + ";base64," + B64(bytes.data(), bytes.size());
+              } else {
+                const UINT cw = (UINT)art.Width, ch = (UINT)art.Height;
+                UINT outW = cw, outH = ch;
+                const UINT maxSide = std::max(cw, ch);
+                if (maxSide > 960) {
+                  outW = std::max(1u, (UINT)((uint64_t)cw * 960 / maxSide));
+                  outH = std::max(1u, (UINT)((uint64_t)ch * 960 / maxSide));
+                }
+                ComPtr<IWICBitmapClipper> clip; fac->CreateBitmapClipper(&clip);
+                ComPtr<IWICBitmapScaler> sc; fac->CreateBitmapScaler(&sc);
+                ComPtr<IWICFormatConverter> cv; fac->CreateFormatConverter(&cv);
+                ComPtr<IStream> out; ComPtr<IWICBitmapEncoder> enc; ComPtr<IWICBitmapFrameEncode> fe; ComPtr<IPropertyBag2> pb;
+                if (SUCCEEDED(clip->Initialize(raw.Get(), &art)) &&
+                    SUCCEEDED(sc->Initialize(clip.Get(), outW, outH, WICBitmapInterpolationModeFant)) &&
+                    SUCCEEDED(cv->Initialize(sc.Get(), GUID_WICPixelFormat24bppBGR, WICBitmapDitherTypeNone, nullptr, 0, WICBitmapPaletteTypeCustom)) &&
+                    SUCCEEDED(CreateStreamOnHGlobal(nullptr, TRUE, &out)) &&
+                    SUCCEEDED(fac->CreateEncoder(GUID_ContainerFormatJpeg, nullptr, &enc)) &&
+                    SUCCEEDED(enc->Initialize(out.Get(), WICBitmapEncoderNoCache)) &&
+                    SUCCEEDED(enc->CreateNewFrame(&fe, &pb))) {
+                  if (pb) { PROPBAG2 opt{}; opt.pstrName = const_cast<LPOLESTR>(L"ImageQuality"); VARIANT val{}; val.vt = VT_R4; val.fltVal = 0.96f; pb->Write(1, &opt, &val); }
+                  WICPixelFormatGUID pf = GUID_WICPixelFormat24bppBGR;
+                  if (SUCCEEDED(fe->Initialize(pb.Get())) && SUCCEEDED(fe->SetSize(outW, outH)) &&
+                      SUCCEEDED(fe->SetPixelFormat(&pf)) && SUCCEEDED(fe->WriteSource(cv.Get(), nullptr)) &&
+                      SUCCEEDED(fe->Commit()) && SUCCEEDED(enc->Commit())) {
+                    STATSTG st{}; HGLOBAL hg = nullptr;
+                    if (SUCCEEDED(out->Stat(&st, STATFLAG_NONAME)) && st.cbSize.QuadPart && SUCCEEDED(GetHGlobalFromStream(out.Get(), &hg))) {
+                      if (auto* d = (unsigned char*)GlobalLock(hg)) {
+                        smtcUrl = "data:image/jpeg;base64," + B64(d, (size_t)st.cbSize.QuadPart);
+                        GlobalUnlock(hg);
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+    // Prefer exact SMTC cover whenever present and reasonably sized (>= 200px) so we never show a wrong video's cover.
+    // Only fall back to YouTube search lookup when SMTC thumbnail is missing or genuinely tiny (< 200px).
+    if (IsBrowserApp(app) && (smtcUrl.empty() || std::max(srcW, srcH) < 200)) {
+      std::string hd = FetchYtHdCover(title, artist);
+      if (!hd.empty()) return hd;
+    }
+    return smtcUrl;
   } catch (...) { return ""; }
 }
 
@@ -91,9 +212,33 @@ struct Media : IMediaBackend {
     try { mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get(); } catch (...) { emit({{"none", true}}); return; }
     std::string last, artKey, art, prevArt, prevAlbum; bool trackSameAlbum = false, artStale = false; int artTries = 0, tick = 0;
     std::set<std::string> playedApps;
+    auto isOwnWall = [](GlobalSystemMediaTransportControlsSession const& sess) -> bool {
+      if (!sess) return false;
+      try {
+        std::string a = winrt::to_string(sess.SourceAppUserModelId());
+        for (auto& c : a) c = (char)tolower((unsigned char)c);
+        if (a.find("msedgewebview2") == std::string::npos && a.find("auradesktop") == std::string::npos) return false;
+        auto mp = sess.TryGetMediaPropertiesAsync().get();
+        std::string t = winrt::to_string(mp.Title());
+        return t == "Auradesktop Live Wallpaper" || t.rfind("Auradesktop Live Wallpaper", 0) == 0;
+      } catch (...) { return false; }
+    };
     while (!stopping) {
       try {
         auto s = mgr.GetCurrentSession();
+        if (isOwnWall(s)) {
+          s = nullptr;
+          try {
+            GlobalSystemMediaTransportControlsSession fallback{nullptr};
+            for (auto cand : mgr.GetSessions()) {
+              if (!cand || isOwnWall(cand)) continue;
+              auto cs = cand.GetPlaybackInfo().PlaybackStatus();
+              if (cs == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Playing) { s = cand; break; }
+              if (!fallback && cs == GlobalSystemMediaTransportControlsSessionPlaybackStatus::Paused) fallback = cand;
+            }
+            if (!s) s = fallback;
+          } catch (...) {}
+        }
         std::deque<std::string> cs; { std::lock_guard<std::mutex> g(mu); cs.swap(cmds); }
         for (auto& c : cs) {
           if (!s) continue;
@@ -149,7 +294,7 @@ struct Media : IMediaBackend {
             // Different album / browser tabs: ignore identical previous cover so stale art never bleeds across tabs.
             if ((art.empty() || artStale) && (artTries < 24 || tick % 16 == 0)) { // some players publish the cover late: keep looking every few seconds
               artTries++;
-              std::string g = CoverOf(p);
+              std::string g = CoverOf(p, title, artist, app);
               if (!g.empty()) {
                 // identical to the previous cover: may be stale, but after a moment show it anyway and keep looking
                 if (trackSameAlbum || g != prevArt) { art = g; artStale = false; }

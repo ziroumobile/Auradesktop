@@ -125,7 +125,28 @@ void MenubarController::resend(IWin& from) {
   if (Bar* b = barOfWin(from)) { if (wantTuck(*b)) sendTuck(*b, true); }
 }
 
+static bool IsShotToolFront() {
+  HWND fg = GetForegroundWindow();
+  if (!fg) return false;
+  DWORD pid = 0; GetWindowThreadProcessId(fg, &pid);
+  if (!pid || pid == GetCurrentProcessId()) return false;
+  HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, pid);
+  if (!p) return false;
+  wchar_t b[1040]; DWORD n = 1040;
+  bool hit = false;
+  if (QueryFullProcessImageNameW(p, 0, b, &n)) {
+    std::wstring exe(b, n);
+    if (!exe.empty()) CharLowerBuffW(exe.data(), (DWORD)exe.size());
+    hit = exe.find(L"\\snippingtool.exe") != std::wstring::npos ||
+          exe.find(L"\\screenclippinghost.exe") != std::wstring::npos ||
+          exe.find(L"\\screensketch.exe") != std::wstring::npos;
+  }
+  CloseHandle(p);
+  return hit;
+}
+
 void MenubarController::checkTuck() {
+  if (IsShotToolFront()) return;
   bool show = cfgBool(env_, "showMenubar", true), hideMax = cfgBool(env_, "menubarHideMax", true);
   std::vector<Platform::ZWin> zl; bool have = false;
   SettingsWin st = env_.settings();

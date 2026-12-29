@@ -8,6 +8,7 @@
 #include <shlobj.h>
 #include <shobjidl.h>
 #include <shlwapi.h>
+#include <tlhelp32.h>
 #include <wincodec.h>
 #include <dwmapi.h>
 #include <appmodel.h>
@@ -378,15 +379,82 @@ class WinDockOs : public DockOs {
     }).detach();
   }
 
-  // ---- launching
-  void launch(const std::string& t) override {
-    if (t.rfind("shell:AppsFolder\\", 0) == 0) { ShellExecuteW(nullptr, L"open", L"explorer.exe", W(t).c_str(), nullptr, SW_SHOWNORMAL); return; }
-    bool scheme = false; { size_t i = 0; while (i < t.size() && (isalpha((unsigned char)t[i]) || t[i] == '-')) i++; scheme = i > 0 && i < t.size() && t[i] == ':'; }
-    bool drive = t.size() >= 3 && isalpha((unsigned char)t[0]) && t[1] == ':' && t[2] == '\\';
-    (void)scheme; (void)drive;
-    ShellExecuteW(nullptr, L"open", W(t).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+  static bool IsExeRunning(const wchar_t* exeName) {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W pe{}; pe.dwSize = sizeof(pe);
+    bool found = false;
+    if (Process32FirstW(snap, &pe)) {
+      do {
+        if (_wcsicmp(pe.szExeFile, exeName) == 0) { found = true; break; }
+      } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return found;
   }
-  void openRecycleBin() override { ShellExecuteW(nullptr, L"open", L"explorer.exe", L"shell:RecycleBinFolder", nullptr, SW_SHOWNORMAL); }
+  static std::wstring ParentDirOf(const std::wstring& path) {
+    size_t sl = path.find_last_of(L"\\/");
+    if (sl == std::wstring::npos || sl < 2) return L"";
+    return path.substr(0, sl);
+  }
+  static std::wstring ResolveLnkPath(const std::wstring& lnk) {
+    if (lnk.size() < 4 || _wcsicmp(lnk.c_str() + lnk.size() - 4, L".lnk") != 0) return L"";
+    ComPtr<IShellLinkW> sl;
+    if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&sl)))) return L"";
+    ComPtr<IPersistFile> pf;
+    if (FAILED(sl.As(&pf)) || FAILED(pf->Load(lnk.c_str(), STGM_READ))) return L"";
+    wchar_t out[MAX_PATH]{};
+    if (FAILED(sl->GetPath(out, MAX_PATH, nullptr, SLGP_RAWPATH))) return L"";
+    return out;
+  }
+  // ---- launching (with foreground permission, working dir, and tray-wake support)
+  void launch(const std::string& t) override {
+    if (t.empty()) return;
+    AllowSetForegroundWindow(ASFW_ANY);
+    std::wstring wt = W(t);
+    if (t.rfind("shell:AppsFolder\\", 0) == 0) {
+      ShellExecuteW(nullptr, L"open", L"explorer.exe", wt.c_str(), nullptr, SW_SHOWNORMAL);
+      return;
+    }
+    // Check if target (or .lnk target) is Steam already running in the system tray with no visible window
+    std::wstring resolved = ResolveLnkPath(wt);
+    std::wstring checkPath = !resolved.empty() ? resolved : wt;
+    std::wstring base = checkPath.substr(checkPath.find_last_of(L"\\/") == std::wstring::npos ? 0 : checkPath.find_last_of(L"\\/") + 1);
+    if (_wcsicmp(base.c_str(), L"steam.exe") == 0 && IsExeRunning(L"steam.exe")) {
+      HINSTANCE sr = ShellExecuteW(nullptr, L"open", L"steam://open/main", nullptr, nullptr, SW_SHOWNORMAL);
+      if ((intptr_t)sr > 32) return;
+    }
+    bool isFile = (wt.size() >= 3 && iswalpha(wt[0]) && wt[1] == L':' && wt[2] == L'\\');
+    std::wstring dir = isFile ? ParentDirOf(wt) : L"";
+    HINSTANCE r = ShellExecuteW(nullptr, L"open", wt.c_str(), nullptr, dir.empty() ? nullptr : dir.c_str(), SW_SHOWNORMAL);
+    if ((intptr_t)r <= 32 && isFile) {
+      // Fallback: broker via explorer.exe for shortcuts/apps that refuse direct ShellExecute
+      std::wstring arg = L"\"" + wt + L"\"";
+      ShellExecuteW(nullptr, L"open", L"explorer.exe", arg.c_str(), nullptr, SW_SHOWNORMAL);
+    }
+  }
+  void openRecycleBin() override {
+    HWND existing = nullptr;
+    EnumWindows([](HWND h, LPARAM lp) -> BOOL {
+      if (!IsWindowVisible(h)) return TRUE;
+      wchar_t cls[64] = L"";
+      GetClassNameW(h, cls, 64);
+      if (wcscmp(cls, L"CabinetWClass") != 0) return TRUE;
+      wchar_t title[256] = L"";
+      GetWindowTextW(h, title, 256);
+      if (wcsstr(title, L"資源回收筒") || wcsstr(title, L"Recycle Bin") || wcsstr(title, L"回收站") || wcsstr(title, L"ゴミ箱") || wcsstr(title, L"휴지통")) {
+        *reinterpret_cast<HWND*>(lp) = h;
+        return FALSE;
+      }
+      return TRUE;
+    }, (LPARAM)&existing);
+    if (existing) {
+      if (IsIconic(existing)) ShowWindow(existing, SW_RESTORE);
+      SetForegroundWindow(existing);
+      return;
+    }
+    ShellExecuteW(nullptr, L"open", L"explorer.exe", L"shell:RecycleBinFolder", nullptr, SW_SHOWNORMAL);
+  }
   void emptyRecycleBin() override {
     std::thread([] { SHEmptyRecycleBinW(nullptr, nullptr, 0); }).detach();
   }

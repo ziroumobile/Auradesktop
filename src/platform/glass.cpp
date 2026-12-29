@@ -87,7 +87,28 @@ void Glass::place(int id, Rect px, double radius, HWND under) {
   UINT flags = SWP_NOACTIVATE | (posChanged ? 0 : (SWP_NOMOVE | SWP_NOSIZE)) | (zOk ? SWP_NOZORDER : 0);
   SetWindowPos(b.hwnd, zOk ? nullptr : (under ? under : HWND_TOPMOST), sx, sy, px.w, px.h, flags);
 }
-void Glass::show(int id, bool on) { auto it = p->m.find(id); if (it == p->m.end()) return; it->second->shown = on; ShowWindow(it->second->hwnd, on ? SW_SHOWNOACTIVATE : SW_HIDE); }
+void Glass::show(int id, bool on) {
+  auto it = p->m.find(id);
+  if (it == p->m.end()) return;
+  Backer& b = *it->second;
+  const bool wasShown = b.shown;
+  b.shown = on;
+  if (on) {
+    if (!wasShown) {
+      int one = 1;
+      DwmSetWindowAttribute(b.hwnd, 17 /*USE_HOSTBACKDROPBRUSH*/, &one, 4);
+      try {
+        b.back.Brush(g_comp.CreateHostBackdropBrush());
+        b.root.IsVisible(true);
+        b.back.IsVisible(true);
+      } catch (...) {}
+    }
+    ShowWindow(b.hwnd, SW_SHOWNOACTIVATE);
+  } else {
+    try { b.root.IsVisible(false); } catch (...) {}
+    ShowWindow(b.hwnd, SW_HIDE);
+  }
+}
 void Glass::destroy(int id) { p->m.erase(id); }
 void Glass::below(int id, HWND under) {
   auto it = p->m.find(id); if (it == p->m.end() || !under) return;

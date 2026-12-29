@@ -93,8 +93,36 @@ struct Win32Backend : PlatformBackend {
     if (!appbars.count(h)) return;
     APPBARDATA d{}; d.cbSize = sizeof d; d.hWnd = h; d.uEdge = ABE_TOP; SHAppBarMessage(ABM_REMOVE, &d); appbars.erase(h);
   }
+  // "Show desktop" (Win+D) lifts the desktop itself above the widgets. While it is up they sit in the topmost band,
+  // and drop back as soon as a program takes the foreground again.
+  std::set<HWND> lifted;
+  static bool programInFront() {
+    HWND fg = GetForegroundWindow();
+    if (!fg || IsIconic(fg)) return false;
+    DWORD pid = 0; GetWindowThreadProcessId(fg, &pid);
+    if (pid == GetCurrentProcessId()) return false;
+    if (GetWindowLongPtrW(fg, GWL_EXSTYLE) & WS_EX_TOOLWINDOW) return false;
+    wchar_t c[64]{}; GetClassNameW(fg, c, 64);
+    for (const wchar_t* shell : {L"Progman", L"WorkerW", L"Shell_TrayWnd", L"Shell_SecondaryTrayWnd", L"Windows.UI.Core.CoreWindow"})
+      if (wcscmp(c, shell) == 0) return false;
+    return true;
+  }
+  void followDesktop(HWND h) override {
+    if (!h || !IsWindow(h)) return;
+    if (lifted.count(h)) { if (programInFront()) { lifted.erase(h); sendToBottom(h); } return; }
+    if (programInFront()) return;
+    for (HWND cur = GetWindow(h, GW_HWNDPREV); cur; cur = GetWindow(cur, GW_HWNDPREV)) {
+      wchar_t c[64]{}; GetClassNameW(cur, c, 64);
+      if ((wcscmp(c, L"Progman") == 0 || wcscmp(c, L"WorkerW") == 0) && IsWindowVisible(cur) && FindWindowExW(cur, nullptr, L"SHELLDLL_DefView", nullptr)) {
+        lifted.insert(h);
+        SetWindowPos(h, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
+        return;
+      }
+    }
+  }
   void sendToBottom(HWND h) override {
     if (!h || !IsWindow(h)) return;
+    if (lifted.count(h)) return;
     if (GetWindowLongPtrW(h, GWL_EXSTYLE) & WS_EX_TOPMOST)
       SetWindowPos(h, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
     // Keep widgets BELOW every normal app window, but strictly ABOVE Progman / WorkerW / SHELLDLL_DefView

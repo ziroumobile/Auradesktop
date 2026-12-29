@@ -120,9 +120,10 @@ class Platform {                                       // port of winutil.js
   struct ZWin { HWND h; Rect r; bool max, main; HMONITOR mon; std::wstring cls, exe; };
   std::vector<ZWin> zWindows();                              // front to back, 150 ms cache
   bool fullscreenOn(int64_t displayId);                      // checkFullscreen rules
+  bool maximisedNowOn(int64_t displayId);                    // the same question without the two-check delay
   bool maximisedFrontOn(int64_t displayId);                  // per-monitor max decision incl. hysteresis helper
   std::wstring foregroundExe();
-  void sendToBottom(HWND); void reserveTop(HWND, Rect, int heightPx); void releaseBar(HWND);
+  void sendToBottom(HWND); void followDesktop(HWND); void reserveTop(HWND, Rect, int heightPx); void releaseBar(HWND);
   void excludeFromCapture(HWND, bool);
   // ---- additions (the rest of winutil.js)
   struct Fg { std::wstring exe, title; };

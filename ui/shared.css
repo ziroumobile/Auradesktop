@@ -1,3 +1,4 @@
+img { -webkit-user-drag: none; user-select: none; }
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 html, body { background: transparent; overflow: hidden; font-family: "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; color: #fff; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }

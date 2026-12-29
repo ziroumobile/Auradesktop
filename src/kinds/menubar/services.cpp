@@ -83,6 +83,7 @@ void Services::pollSafeArea() {
   Json sm = env_.cfg("showMenubar"), safe = env_.cfg("menubarSafe");
   if (!(sm.is_boolean() && sm.get<bool>()) || (safe.is_boolean() && !safe.get<bool>()) || hooks_.barTucked() || env_.leftDown()) return;
   Display d = env_.target();
+  if (env_.fullscreenOn(d.id)) return;
   sys_.pushBelow(d.bounds, d.bounds.y + PxOf(MB_H, d.scale));
 }
 void Services::fastTick() {
@@ -185,14 +186,17 @@ Json ReadWpnToasts() {
       if (!appRaw || !xmlRaw) continue;
       auto texts = ExtractXmlTexts(xmlRaw);
       if (texts.empty()) continue;
+      std::string appId = appRaw;
       std::string app = appRaw;
       size_t bang = app.find('!'); if (bang != std::string::npos) app = app.substr(0, bang);
+      size_t under = app.rfind('_');
+      if (under != std::string::npos && under > 0 && app.size() - under >= 10) app = app.substr(0, under);
       size_t dot = app.rfind('.'); if (dot != std::string::npos && app.size() - dot > 2) app = app.substr(dot + 1);
       long long timeMs = arrFt > 116444736000000000LL ? (arrFt - 116444736000000000LL) / 10000LL : 0;
       std::string title = texts[0];
       std::string body;
       for (size_t i = 1; i < texts.size(); i++) { if (!body.empty()) body += " "; body += texts[i]; }
-      arr.push_back(Json{{"id", id}, {"app", app}, {"title", title}, {"body", body}, {"timeMs", timeMs}});
+      arr.push_back(Json{{"id", id}, {"app", app}, {"appId", appId}, {"title", title}, {"body", body}, {"timeMs", timeMs}});
     }
     fnFin(stmt);
   }
@@ -203,6 +207,8 @@ Json ReadWpnToasts() {
 
 void Services::handlers() {
   bus_.on("notif:list", [](IWin&, const Json&, Reply r) { r(ReadWpnToasts()); });
+  bus_.on("ime:list", [this](IWin&, const Json&, Reply r) { r(sys_.imeList()); });
+  bus_.on("sys:user", [this](IWin&, const Json&, Reply r) { r(sys_.userName()); });
   bus_.on("fg:get", [this](IWin& w, const Json&, Reply r) { if (hooks_.pageAsked) hooks_.pageAsked(w); r(fgInfo()); });
   bus_.on("media:last", [this](IWin&, const Json&, Reply r) { r(lastMedia_); });
   bus_.on("priv:get", [this](IWin&, const Json&, Reply r) { r(privacy_); });
@@ -217,6 +223,7 @@ void Services::handlers() {
   bus_.on("bright:get", [this](IWin&, const Json&, Reply r) { r(sys_.brightGet()); });
   bus_.on("net:info", [this](IWin&, const Json&, Reply r) { r(sys_.netInfo()); });
   bus_.on("net:wifi", [this](IWin&, const Json& a, Reply r) { r(sys_.wifi(arg0(a))); });
+  bus_.on("net:bt", [this](IWin&, const Json& a, Reply r) { r(sys_.bluetooth(arg0(a))); });
   bus_.on("startup:list", [this](IWin&, const Json&, Reply r) { r(sys_.startupList()); });
   bus_.on("startup:action", [this](IWin&, const Json& a, Reply r) { r(sys_.startupAction(arg0(a))); });
 
@@ -238,10 +245,18 @@ void Services::handlers() {
     else if (s == "desktop") sys_.pressWinCombo(0x44);   // Win+D: show the desktop, again to bring the windows back
     else if (s == "snip") sys_.openUrl(L"ms-screenclip:");
     else if (s == "wififlyout") sys_.openUrl(L"ms-availablenetworks:");
+    else if (s == "emoji") sys_.pressWinCombo(VK_OEM_PERIOD);
+    else if (s == "osk") sys_.openOsk();
+    else if (s == "keyboard") sys_.openUrl(L"ms-settings:typing");
     else if (std::regex_match(s, ms)) sys_.openUrl(W(s));
   });
   bus_.onSend("ime:toggle", [this](IWin&, const Json& a) {
     Json w = arg0(a); if (w.is_string() && w.get<std::string>() == "lang") sys_.pressWinCombo(0x20); else sys_.toggleImeMode();  // Win+Space cycles the layouts
+    imeDue_ = fastN_ + 3;
+  });
+  bus_.onSend("ime:select", [this](IWin&, const Json& a) {
+    Json h = arg0(a); Json n = argN(a, 1);
+    sys_.imeSelect(h.is_string() ? h.get<std::string>() : std::string(), n.is_number() ? (int)n.get<double>() : -1);
     imeDue_ = fastN_ + 3;
   });
   bus_.onSend("menubar:menu", [this](IWin& w, const Json&) { if (hooks_.showBarMenu) hooks_.showBarMenu(w.hwnd()); });

@@ -1,0 +1,499 @@
+<!doctype html><meta charset="utf-8">
+<link rel="stylesheet" href="shared.css"><script>window.NOWALL = true; /* the blur behind this window is native */</script><script src="shared.js"></script>
+<script src="i18n.js"></script>
+<style>
+  /* Windows 11 Start menu layout. Colours match Auradesktop's 4 themes in shared.css. */
+  body { --bg: rgba(32,34,40,.92); --fg: #fff; --dim: rgba(255,255,255,.66); --line: rgba(255,255,255,.10); --foot: rgba(0,0,0,.22);
+    --field: rgba(255,255,255,.07); --hover: rgba(255,255,255,.09); --btn: rgba(255,255,255,.09); --accent: #60cdff; --pane: rgba(255,255,255,.04); --menu: rgba(36,38,46,.96); }
+  body.t-gaussian { --bg: linear-gradient(155deg, rgba(255,255,255,.06), rgba(255,255,255,.01)), rgba(18,20,26,.46); --line: rgba(255,255,255,.16); --foot: rgba(0,0,0,.18);
+    --hover: rgba(255,255,255,.14); --btn: rgba(255,255,255,.12); --field: rgba(255,255,255,.10); --pane: rgba(255,255,255,.05); --menu: rgba(34,36,44,.88); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  body.t-glass { --bg: rgba(34,36,44,.52); --line: rgba(255,255,255,.20); --foot: rgba(0,0,0,.18);
+    --hover: rgba(255,255,255,.14); --btn: rgba(255,255,255,.12); --field: rgba(255,255,255,.09); --pane: rgba(255,255,255,.05); --menu: rgba(34,36,44,.86); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+  body.t-glass-white { --bg: rgba(24,26,32,.20); --fg: #fff; --dim: rgba(255,255,255,.72); --line: rgba(255,255,255,.22); --foot: rgba(0,0,0,.12);
+    --field: rgba(255,255,255,.09); --hover: rgba(255,255,255,.14); --btn: rgba(255,255,255,.12); --accent: #60cdff; --pane: rgba(255,255,255,.05); --menu: rgba(34,36,44,.76); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
+  html, body { height: 100%; overflow: hidden; font: 12px/1.35 "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  body { background: var(--bg); color: var(--fg); }
+  /* GPU-composited transform / opacity only; keep layer promoted so opening has zero frame drop */
+  #root { position: relative; height: 100%; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transform: translate3d(0, 18px, 0) scale(.985); will-change: transform, opacity; transition: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
+  #root.in { transform: translate3d(0, 0, 0) scale(1); transition: transform .24s cubic-bezier(.16,1,.3,1); }
+  #sb { flex: none; height: 38px; margin: 24px 42px 0; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 19px; background: var(--field); border: 1px solid var(--line); position: relative; }
+  #sb:focus-within::after { content: ""; position: absolute; left: 16px; right: 16px; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent); }
+  svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  #sb svg { opacity: .7; }
+  #q { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--fg); font: inherit; font-size: 14px; user-select: text; }
+  #q::placeholder { color: var(--dim); text-shadow: none; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  /* unified scrolling home view (Windows 11 25H2 layout) */
+  #home { overflow-y: auto; overflow-x: hidden; padding-bottom: 18px; }
+  #home::-webkit-scrollbar { width: 5px; } #home::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; } #home::-webkit-scrollbar-button { display: none; }
+  .hd { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 22px 46px 10px; height: 26px; position: relative; }
+  h2 { font-size: 14px; font-weight: 600; font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  .chip { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--btn); cursor: pointer; font-size: 12px; }
+  .chip:hover { background: var(--hover); }
+  .chip.ghost { background: transparent; border-color: transparent; padding: 0 8px; color: var(--fg); }
+  .chip.ghost:hover { background: var(--hover); }
+  .chip svg { width: 11px; height: 11px; stroke-width: 2; opacity: .85; }
+  .it { cursor: pointer; border-radius: 6px; min-width: 0; border: 1px solid transparent; }
+  .chip.it { border-color: var(--line); }
+  .chip.ghost.it { border-color: transparent; }
+  .it.sel { background: var(--hover); }
+  .it:active > .ic { transform: scale(.88); }
+  .ic { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 5px; background: var(--btn); transition: transform .1s; }
+  .ic.has { background: none; } .ic img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; }
+  .nm, .sub { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .sub { font-size: 11px; color: var(--dim); }
+  /* pinned: 8 columns */
+  #pinwrap { position: relative; padding: 0 38px; }
+  #pins { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); grid-auto-rows: 84px; gap: 2px; }
+  #pins .it { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 4px 4px; }
+  #pins .ic { width: 32px; height: 32px; }
+  #pins .tx { max-width: 100%; text-align: center; }
+  #pins .nm { font-size: 11.5px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  /* recent: 3 columns, 2 rows by default */
+  #recent { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; padding: 0 40px; }
+  #recent .it { display: flex; align-items: center; gap: 12px; padding: 8px 10px; min-height: 52px; }
+  #recent .ic { width: 32px; height: 32px; }
+  #recent .tx { min-width: 0; flex: 1; }
+  #recent .nm { font-size: 12.5px; font-weight: 500; }
+  #recent .sub { margin-top: 2px; }
+  /* view selector menu */
+  #viewMenu { position: absolute; right: 0; top: 30px; z-index: 40; min-width: 132px; padding: 4px; border-radius: 8px; background: var(--menu); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.35); backdrop-filter: blur(18px) saturate(1.3); }
+  #viewMenu .it { display: flex; align-items: center; justify-content: space-between; height: 32px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+  #viewMenu .it:hover { background: var(--hover); }
+  #viewMenu .it .ck { opacity: 0; font-weight: 700; }
+  #viewMenu .it.on .ck { opacity: 1; }
+  /* all apps inside unified home */
+  .list { flex: 1; min-height: 0; overflow-y: auto; }
+  #all { padding: 0 38px 12px; }
+  .letter { font-size: 13px; font-weight: 600; padding: 14px 8px 8px; opacity: .92; }
+  .agrid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px 2px; }
+  .agrid .it { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 10px 4px 8px; min-height: 84px; }
+  .agrid .ic { width: 32px; height: 32px; }
+  .agrid .tx { max-width: 100%; text-align: center; }
+  .agrid .nm { font-size: 11.5px; line-height: 1.25; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .row { display: flex; align-items: center; gap: 12px; min-height: 36px; padding: 4px 10px; }
+  .row .tx { min-width: 0; flex: 1; }
+  /* search */
+  #found { flex-direction: row; gap: 12px; padding: 16px 24px 12px; }
+  #hits { width: 272px; flex: none; }
+  #hits h2 { font-size: 12px; margin: 8px 4px 6px; }
+  #hits .row { position: relative; }
+  #hits .row.best { min-height: 56px; } #hits .row.best .ic { width: 32px; height: 32px; }
+  #hits .it.sel::before { content: ""; position: absolute; left: 0; top: 30%; bottom: 30%; width: 3px; border-radius: 2px; background: var(--accent); }
+  #prev { flex: 1; min-width: 0; border-radius: 8px; background: var(--pane); border: 1px solid var(--line); display: flex; flex-direction: column; align-items: center; padding: 28px 16px; text-align: center; }
+  #prev .ic { width: 56px; height: 56px; }
+  #prev .nm { max-width: 100%; font-size: 18px; margin-top: 14px; }
+  #prev .sub { max-width: 100%; white-space: normal; word-break: break-all; margin-top: 4px; max-height: 45px; }
+  #prevActs { display: flex; flex-direction: column; align-self: stretch; margin-top: 18px; padding-top: 10px; border-top: 1px solid var(--line); gap: 2px; text-align: left; }
+  .pact { display: flex; align-items: center; gap: 12px; height: 36px; padding: 0 12px; border-radius: 6px; font-size: 13px; cursor: pointer; transition: background .12s; }
+  .pact:hover { background: var(--hover); }
+  .pact svg { width: 16px; height: 16px; opacity: .88; flex: none; }
+  .pact.danger:hover { color: #ff6b61; }
+  .empty { color: var(--dim); padding: 8px 10px; }
+  /* bottom bar */
+  footer { flex: none; height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 52px; border-top: 1px solid var(--line); background: var(--foot); }
+  #user { display: flex; align-items: center; gap: 12px; height: 40px; padding: 0 12px; margin-right: auto; max-width: 60%; }
+  #avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--btn); overflow: hidden; }
+  #avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .ib { width: 40px; height: 40px; display: grid; place-items: center; }
+  #power { position: absolute; right: 52px; bottom: 58px; min-width: 170px; padding: 4px; border-radius: 8px; background: var(--menu); border: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+  #power .it { display: flex; align-items: center; gap: 12px; height: 34px; padding: 0 12px; white-space: nowrap; }
+  #power .it.ask { background: rgba(232,17,35,.82); color: #fff; }
+  #ctx { position: fixed; z-index: 50; min-width: 176px; padding: 4px; border-radius: 8px; background: var(--menu); border: 1px solid var(--line); box-shadow: 0 10px 28px rgba(0,0,0,.42); backdrop-filter: blur(18px) saturate(1.3); }
+  #ctx .it { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px; white-space: nowrap; font-size: 12.5px; }
+  #ctx .it:hover { background: var(--hover); }
+  #ctx .it.danger { color: #ff6b61; }
+  #ctx .sp { height: 1px; margin: 4px 8px; background: var(--line); }
+  [hidden] { display: none !important; }
+</style>
+<div id="root">
+  <div id="sb"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/></svg><input id="q" placeholder="搜尋應用程式、設定和文件" autocomplete="off" spellcheck="false"></div>
+  <main>
+    <section class="view" id="home">
+      <div class="hd" id="pinHd" hidden><h2>已釘選</h2><div class="chip ghost it" data-act="pinMore" id="pinMoreBtn" hidden><span id="pinMoreTxt">顯示全部</span><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></div></div>
+      <div id="pinwrap" hidden><div id="pins"></div></div>
+      <div class="hd" id="recHd"><h2>最近</h2><div class="chip ghost it" data-act="recMore" id="recMoreBtn"><span id="recMoreTxt">全部顯示</span><svg id="recMoreIc" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></div></div>
+      <div id="recent"></div>
+      <div class="hd">
+        <h2>全部</h2>
+        <div class="chip ghost it" data-act="viewMenu" id="viewBtn"><span id="viewLbl">檢視: 格線</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></div>
+        <div id="viewMenu" hidden>
+          <div class="it" data-view="grid"><span>格線</span><span class="ck">✓</span></div>
+          <div class="it" data-view="list"><span>清單</span><span class="ck">✓</span></div>
+        </div>
+      </div>
+      <div id="all"></div>
+    </section>
+    <section class="view" id="found" hidden>
+      <div class="list" id="hits">
+        <h2 id="bestH">最佳比對</h2><div id="best"></div>
+        <h2 id="appsH">應用程式</h2><div id="res"></div>
+        <h2 id="filesH">文件</h2><div id="files"></div>
+        <div class="empty" id="none" hidden>找不到結果</div>
+      </div>
+      <div id="prev" hidden><span class="ic"></span><span class="nm" data-noi18n></span><span class="sub" id="prevKind"></span><span class="sub" id="prevPath" data-noi18n></span>
+        <div id="prevActs"></div></div>
+    </section>
+  </main>
+  <footer>
+    <div class="it" id="user" data-target="ms-settings:yourinfo"><span id="avatar"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></span><span class="nm" id="uname" data-noi18n></span></div>
+    <div class="it ib" data-target="ms-settings:" title="Windows 設定"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M5.300 18.700l2.100-2.100M16.600 7.400l2.100-2.100"/></svg></div>
+    <div class="it ib" data-act="power" title="電源"><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.3a8 8 0 1 0 10 0"/></svg></div>
+  </footer>
+  <div id="power" hidden>
+    <div class="it" data-power="lock"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>鎖定</span></div>
+    <div class="it" data-power="sleep"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><span>睡眠</span></div>
+    <div class="it" data-power="shutdown" data-confirm><svg viewBox="0 0 24 24"><path d="M12 3v9M7 6.3a8 8 0 1 0 10 0"/></svg><span>關機</span></div>
+    <div class="it" data-power="restart" data-confirm><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>重新啟動</span></div>
+  </div>
+  <div id="ctx" hidden></div>
+</div>
+<script>
+const $ = (s) => document.querySelector(s);
+const q = $('#q'), root = $('#root'), power = $('#power'), pins = $('#pins'), recBox = $('#recent'), viewMenu = $('#viewMenu');
+let apps = [], pinned = [], recents = [], sel = null, seq = 0, deb = 0, open = false;
+let pinExp = false, recExp = false;
+let allMode = localStorage.getItem('dgStartAllMode') === 'list' ? 'list' : 'grid';
+const icons = new Map();   // target -> Promise of a data URL
+
+function icon(target, box) {
+  if (!icons.has(target)) icons.set(target, dg.icon(target));
+  icons.get(target).then((url) => {
+    if (!url) return icons.delete(target);
+    if (box.dataset.for && box.dataset.for !== target) return;
+    const im = new Image(); im.draggable = false; im.src = url; box.textContent = ''; box.appendChild(im); box.classList.add('has');
+  });
+}
+// icons are asked for only when their row scrolls into view
+const seen = new IntersectionObserver((es) => {
+  for (const e of es) if (e.isIntersecting) { seen.unobserve(e.target); icon(e.target.dataset.target, e.target.querySelector('.ic')); }
+}, { rootMargin: '160px' });
+
+function item(a, cls, sub) {
+  const el = document.createElement('div'); el.className = 'it ' + cls; el.dataset.target = a.target;
+  el.innerHTML = '<span class="ic"></span><span class="tx"><span class="nm" data-noi18n></span></span>';   // program and file names are never translated
+  el.querySelector('.nm').textContent = a.name;
+  if (sub) { const s = document.createElement('span'); s.className = 'sub'; s.textContent = sub; el.querySelector('.tx').appendChild(s); }
+  el.info = a; seen.observe(el);
+  return el;
+}
+const fill = (box, list, cls, sub) => { box.textContent = ''; const f = document.createDocumentFragment(); for (const a of list) f.appendChild(item(a, cls, sub && sub(a))); box.appendChild(f); };
+
+function fmtRecTime(ms) {
+  if (!ms) return '';
+  const now = new Date(), d = new Date(ms);
+  const diff = Math.max(0, now - d);
+  if (diff < 60000) return '剛剛';
+  if (diff < 3600000) return Math.floor(diff / 60000) + ' 分鐘前';
+  if (diff < 86400000) return Math.floor(diff / 3600000) + ' 小時前';
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  const dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const hh = d.getHours(), ap = hh < 12 ? '上午' : '下午', h12 = hh % 12 || 12;
+  const tm = `${ap} ${h12}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (dd.getTime() === y.getTime()) return `昨天 ${tm}`;
+  return `${d.getMonth() + 1}月${d.getDate()}日`;
+}
+
+function drawPins() {
+  const show = pinned.length > 0;
+  $('#pinHd').hidden = !show;
+  $('#pinwrap').hidden = !show;
+  if (!show) { pins.textContent = ''; return; }
+  const limit = pinExp ? pinned.length : 16;
+  fill(pins, pinned.slice(0, limit), '');
+  for (const el of [...pins.children].slice(0, 16)) { seen.unobserve(el); icon(el.dataset.target, el.querySelector('.ic')); }
+  $('#pinMoreBtn').hidden = pinned.length <= 16;
+  $('#pinMoreTxt').textContent = pinExp ? '收合' : '顯示全部';
+}
+
+function drawRecent() {
+  const show = recents.length > 0;
+  $('#recHd').hidden = !show;
+  recBox.hidden = !show;
+  if (!show) { recBox.textContent = ''; return; }
+  const limit = recExp ? recents.length : 6;
+  fill(recBox, recents.slice(0, limit), '', (a) => fmtRecTime(a.timeMs));
+  for (const el of [...recBox.children].slice(0, 6)) { seen.unobserve(el); icon(el.dataset.target, el.querySelector('.ic')); }
+  $('#recMoreBtn').hidden = recents.length <= 6;
+  $('#recMoreTxt').textContent = recExp ? '收合' : '全部顯示';
+  $('#recMoreIc').innerHTML = recExp ? '<path d="m18 15-6-6-6 6"/>' : '<path d="m9 5 7 7-7 7"/>';
+}
+
+function updateViewUI() {
+  $('#viewLbl').textContent = allMode === 'grid' ? '檢視: 格線' : '檢視: 清單';
+  for (const el of viewMenu.querySelectorAll('.it')) el.classList.toggle('on', el.dataset.view === allMode);
+}
+
+const letterOf = (n) => { const c = n.trim().charAt(0).normalize('NFD').charAt(0).toUpperCase(); return c >= 'A' && c <= 'Z' ? c : /\p{Script=Han}/u.test(c) ? '中' : /\p{L}/u.test(c) ? '…' : '#'; };
+const ORDER = ['#', ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '…', '中'];
+function drawAll() {
+  updateViewUI();
+  const box = $('#all'); box.textContent = ''; const f = document.createDocumentFragment();
+  const list = apps.map((a) => [letterOf(a.name), a]).sort((x, y) => ORDER.indexOf(x[0]) - ORDER.indexOf(y[0]));   // stable: names stay in order
+  let last = '', grp = null;
+  for (const [l, a] of list) {
+    if (l !== last) {
+      last = l;
+      const h = document.createElement('div'); h.className = 'letter'; h.dataset.noi18n = ''; h.textContent = l; f.appendChild(h);
+      if (allMode === 'grid') { grp = document.createElement('div'); grp.className = 'agrid'; f.appendChild(grp); }
+      else grp = null;
+    }
+    if (grp) grp.appendChild(item(a, ''));
+    else f.appendChild(item(a, 'row'));
+  }
+  box.appendChild(f);
+}
+function view() {
+  const k = q.value.trim();
+  $('#home').hidden = !!k; $('#found').hidden = !k;
+}
+
+function matches(k) {
+  const hit = [];
+  for (const a of apps) { const n = a.name.toLowerCase(), i = n.indexOf(k); if (i >= 0) hit.push([i === 0 ? 0 : n[i - 1] === ' ' ? 1 : 2, a]); }
+  return hit.sort((x, y) => x[0] - y[0] || x[1].name.length - y[1].name.length).map((x) => x[1]);
+}
+let found = { apps: [], files: [] };
+const tr = (s) => (window.dgI18n ? dgI18n.tr(s) : s);
+const kind = (a) => tr(a.file ? (a.folder ? '資料夾' : '文件') : '應用程式');
+function drawResults() {
+  const best = found.apps[0] || found.files[0];
+  const rest = found.apps.filter((a) => a !== best).slice(0, 5), files = found.files.filter((a) => a !== best).slice(0, 5);
+  fill($('#best'), best ? [best] : [], 'row best', kind);
+  fill($('#res'), rest, 'row'); fill($('#files'), files, 'row');
+  $('#bestH').hidden = !best; $('#appsH').hidden = !rest.length; $('#filesH').hidden = !files.length;
+  select($('#best .it'));
+}
+const P_IC = {
+  open: '<path d="M14 5h5v5M19 5l-8 8M18 14v5H5V6h5"/>',
+  admin: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/>',
+  locate: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  pin: '<path d="m12 17 0 5M9 4h6l-1 6 3 3H7l3-3z"/>',
+  uninstall: '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
+};
+function isLocalPath(t) { return /^[a-zA-Z]:\\/.test(t || ''); }
+function buildActions(a) {
+  const t = a.target || '';
+  const local = isLocalPath(t);
+  const isPin = pinned.some((p) => p.target.toLowerCase() === t.toLowerCase());
+  const list = [{ label: '開啟', ic: 'open', fn: () => { dg.launch(t); dg.startClose(false); } }];
+  if (!a.file) {
+    if (local) {
+      list.push({ label: '以系統管理員身分執行', ic: 'admin', fn: () => dg.startAct && dg.startAct('admin', t) });
+      list.push({ label: '開啟檔案位置', ic: 'locate', fn: () => dg.startAct && dg.startAct('locate', t) });
+    }
+    list.push(isPin
+      ? { label: '從 Dock 移除', ic: 'pin', fn: async () => { await dg.unpin(t); dg.cfg.get('pinned').then((v) => { setPinned(v); preview(a); }); } }
+      : { label: '新增至 Dock', ic: 'pin', fn: async () => { await dg.pin({ name: a.name, target: t }); dg.cfg.get('pinned').then((v) => { setPinned(v); preview(a); }); } });
+    list.push({ label: '解除安裝', ic: 'uninstall', danger: true, fn: () => dg.startAct && dg.startAct('uninstall', t) });
+  } else {
+    if (local) list.push({ label: '開啟檔案位置', ic: 'locate', fn: () => dg.startAct && dg.startAct('locate', t) });
+    list.push({ label: '複製完整路徑', ic: 'copy', fn: () => { try { navigator.clipboard.writeText(t); } catch {} } });
+  }
+  return list;
+}
+function preview(a) {
+  $('#prev').hidden = !a; if (!a) return;
+  const ic = $('#prev .ic'); if (ic.dataset.for !== a.target) { ic.dataset.for = a.target; ic.textContent = ''; ic.classList.remove('has'); icon(a.target, ic); }
+  $('#prev .nm').textContent = a.name; $('#prevKind').textContent = kind(a); $('#prevPath').textContent = a.file ? a.target : '';
+  const box = $('#prevActs'); if (!box) return;
+  box.textContent = '';
+  for (const r of buildActions(a)) {
+    const d = document.createElement('div');
+    d.className = 'pact' + (r.danger ? ' danger' : '');
+    d.innerHTML = `<svg viewBox="0 0 24 24">${P_IC[r.ic] || ''}</svg><span></span>`;
+    d.querySelector('span').textContent = r.label;
+    d.onclick = (e) => { e.stopPropagation(); r.fn(); };
+    box.appendChild(d);
+  }
+}
+function onQuery() {
+  const k = q.value.trim().toLowerCase(), mine = ++seq; clearTimeout(deb);
+  closePower(); viewMenu.hidden = true; view(); $('#none').hidden = true; $('#hits').scrollTop = 0;
+  found = { apps: k ? matches(k) : [], files: [] };
+  if (!k) return select(null);
+  drawResults();
+  deb = setTimeout(async () => {   // files come from the Windows Search index, like the island's search box
+    const data = await dg.search(k);
+    if (mine !== seq) return;
+    found.files = ((data && data.files) || []).map((f) => ({ name: f.name, target: f.path, file: true, folder: f.folder }));
+    const keep = sel && $('#found').contains(sel) ? sel.dataset.target : null;
+    drawResults();
+    const again = keep && [...document.querySelectorAll('#hits .it')].find((e) => e.dataset.target === keep); if (again) select(again);
+    $('#none').hidden = !!(found.apps.length || found.files.length);
+  }, 150);
+}
+
+function select(el, scroll) {
+  if (sel) sel.classList.remove('sel');
+  sel = el || null;
+  if (!sel) return preview(null);
+  sel.classList.add('sel'); if (scroll) sel.scrollIntoView({ block: 'nearest' });
+  if ($('#hits').contains(sel)) preview(sel.info);
+}
+// the power menu, while open, is the only thing the arrows move in
+const visibleItems = () => [...(power.hidden ? root : power).querySelectorAll('.it')].filter((e) => e.offsetParent !== null);
+// up / down go to the nearest item of the next line, left / right to the neighbour
+function move(dx, dy) {
+  const all = visibleItems(); if (!all.length) return;
+  if (!sel || !all.includes(sel)) return select(all.find((e) => !e.classList.contains('chip')) || all[0], true);
+  if (dx) return select(all[Math.max(0, Math.min(all.length - 1, all.indexOf(sel) + dx))], true);
+  const c = (e) => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+  const from = c(sel); let best = null, bs = Infinity;
+  // inside a scrolling list the next row wins over the fixed bar below it
+  const list = sel.parentElement.closest('.list, #pins');
+  const pool = list ? all.filter((e) => list.contains(e) && (c(e).y - from.y) * dy >= 8) : [];
+  for (const e of pool.length ? pool : all) {
+    const p = c(e), d = (p.y - from.y) * dy; if (d < 8) continue;
+    const score = d * 1000 + Math.abs(p.x - from.x); if (score < bs) { bs = score; best = e; }
+  }
+  if (best) select(best, true);
+}
+
+function disarm() { for (const e of power.querySelectorAll('.ask')) { e.classList.remove('ask'); e.querySelector('span').textContent = e.dataset.label; } }
+function closePower() { disarm(); power.hidden = true; if (sel && power.contains(sel)) select(null); }
+function activate(el) {
+  if (!el) return;
+  const act = el.dataset.act;
+  if (act === 'pinMore') { pinExp = !pinExp; drawPins(); return; }
+  if (act === 'recMore') { recExp = !recExp; drawRecent(); return; }
+  if (act === 'viewMenu') { viewMenu.hidden = !viewMenu.hidden; return; }
+  if (el.dataset.view) {
+    allMode = el.dataset.view === 'list' ? 'list' : 'grid';
+    try { localStorage.setItem('dgStartAllMode', allMode); } catch {}
+    viewMenu.hidden = true;
+    drawAll();
+    return;
+  }
+  if (act === 'power') { if (!power.hidden) return closePower(); viewMenu.hidden = true; power.hidden = false; return select(power.querySelector('.it')); }
+  if (el.dataset.power) {
+    if (el.hasAttribute('data-confirm') && !el.classList.contains('ask')) {   // restart / shut down take two presses
+      disarm(); const s = el.querySelector('span'); el.dataset.label = (s.firstChild && s.firstChild._dgOrig) || s.textContent;
+      s.textContent = '再按一次確認'; el.classList.add('ask'); return;
+    }
+    return dg.startPower(el.dataset.power);
+  }
+  dg.launch(el.dataset.target); dg.startClose(false);
+}
+
+const ctx = $('#ctx');
+let ctxTarget = null;
+function closeCtx() { if (ctx) { ctx.hidden = true; ctx.textContent = ''; } ctxTarget = null; }
+function openCtx(el, x, y) {
+  const target = el.dataset.target;
+  if (!target || target.startsWith('ms-settings:')) return;
+  const info = el.info || { name: el.querySelector('.nm')?.textContent || target, target };
+  if (!ctx.hidden && ctxTarget === target) return closeCtx();
+  closePower();
+  ctxTarget = target;
+  const rows = buildActions(info);
+  ctx.textContent = '';
+  for (const r of rows) {
+    const d = document.createElement('div');
+    d.className = 'it' + (r.danger ? ' danger' : '');
+    d.textContent = r.label;
+    d.onclick = (ev) => { ev.stopPropagation(); closeCtx(); r.fn(); };
+    ctx.appendChild(d);
+  }
+  ctx.hidden = false;
+  const w = ctx.offsetWidth, h = ctx.offsetHeight;
+  ctx.style.left = Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px';
+  ctx.style.top = Math.max(8, Math.min(innerHeight - h - 8, y)) + 'px';
+}
+document.addEventListener('contextmenu', (e) => {
+  const el = e.target.closest('.it[data-target]');
+  if (!el || el.dataset.target.startsWith('ms-settings:')) { closeCtx(); return; }
+  e.preventDefault();
+  e.stopPropagation();
+  openCtx(el, e.clientX, e.clientY);
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#ctx')) closeCtx();
+  if (!e.target.closest('#viewMenu') && !e.target.closest('#viewBtn')) viewMenu.hidden = true;
+  if (e.target.closest('#prevActs')) return;
+  const el = e.target.closest('.it');
+  if (!el || (!el.dataset.power && el.dataset.act !== 'power')) closePower();
+  if (el && !ctx.contains(el)) activate(el);
+});
+document.addEventListener('mousemove', (e) => {
+  const el = e.target.closest('.it');
+  if (el === sel) return;
+  if (el) select(el); else if (!q.value.trim() && sel) select(null);   // search keeps its best match highlighted
+});
+document.addEventListener('dragstart', (e) => e.preventDefault());
+document.addEventListener('mousedown', (e) => { const l = e.target.closest('.list'); if (e.target !== q && !(l && e.clientX > l.getBoundingClientRect().right - 10)) e.preventDefault(); });   // the caret stays in the box
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return;   // an input method owns these keys while composing
+  if (e.key === 'Escape') { e.preventDefault(); if (!ctx.hidden) return closeCtx(); if (!viewMenu.hidden) { viewMenu.hidden = true; return; } if (!power.hidden) return closePower(); return dg.startClose(true); }
+  if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) activate(sel); return; }
+  if (e.key === 'ArrowDown') { e.preventDefault(); disarm(); return move(0, 1); }
+  if (e.key === 'ArrowUp') { e.preventDefault(); disarm(); return move(0, -1); }
+  if (e.key === 'Tab') { e.preventDefault(); disarm(); return move(e.shiftKey ? -1 : 1, 0); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !q.value) { e.preventDefault(); disarm(); return move(e.key === 'ArrowLeft' ? -1 : 1, 0); }
+  q.focus();
+});
+q.addEventListener('input', onQuery);
+
+const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true });
+async function loadApps() {
+  const l = await dg.startApps(); if (!Array.isArray(l) || !l.length) return;
+  l.sort((a, b) => collator.compare(a.name, b.name));
+  if (l.length === apps.length && l.every((a, i) => a.target === apps[i].target)) return;
+  apps = l; select(null); drawAll(); if (open && q.value.trim()) onQuery();
+}
+let pinKey = null;
+function setPinned(v) {
+  const next = (Array.isArray(v) ? v : []).filter((p) => p && p.target).map((p) => ({ name: p.name || p.target, target: p.target }));
+  const key = JSON.stringify(next); if (key === pinKey) return;   // unchanged: keep what is already drawn
+  pinKey = key; pinned = next; drawPins();
+}
+async function loadRecent() {
+  if (!dg.startRecent) return;
+  try {
+    const l = await dg.startRecent();
+    if (!Array.isArray(l)) return;
+    recents = l;
+    drawRecent();
+  } catch {}
+}
+function loadUser() {
+  if (!dg.startUser) return;
+  dg.startUser().then((u) => {
+    if (!u) return; $('#uname').textContent = u.name || '';
+    if (u.avatar) { const im = new Image(); im.src = u.avatar; $('#avatar').textContent = ''; $('#avatar').appendChild(im); }
+  });
+}
+function applyTheme(t) {
+  if (typeof t !== 'string' || !t) return;
+  const cls = t === 'glass-white' ? 't-glass-white' : t === 'glass' ? 't-glass' : t === 'gaussian' ? 't-gaussian' : 't-dark';
+  document.body.classList.remove('t-dark', 't-glass', 't-glass-white', 't-gaussian');
+  document.body.classList.add(cls);
+}
+// Everything is drawn before the panel is opened; opening only animates it. Data is refreshed after the first frame.
+function show(theme) {
+  if (typeof theme === 'string' && theme) applyTheme(theme);
+  else dg.cfg.get('uiTheme').then(applyTheme);
+  open = true; q.focus();
+  root.classList.remove('in');
+  requestAnimationFrame(() => {
+    root.classList.add('in');
+    requestAnimationFrame(() => {
+      if (dg.startPainted) dg.startPainted();
+      dg.cfg.get('pinned').then(setPinned); loadApps(); loadRecent();
+    });
+  });
+}
+function hide() {   // reset now, so the next open starts from the finished home view
+  open = false; pinExp = false; recExp = false; viewMenu.hidden = true; closeCtx(); closePower(); q.value = ''; onQuery(); $('#home').scrollTop = 0;
+  drawPins(); drawRecent();
+  q.blur(); root.classList.remove('in');
+}
+dg.onStartShow(show);
+dg.onStartHide(hide);
+addEventListener('focus', () => q.focus());
+dg.cfg.onChange((k, v) => { if (k === 'pinned') setPinned(v); else if (k === 'uiTheme') applyTheme(v); });
+dg.cfg.get('uiTheme').then(applyTheme);
+dg.cfg.get('pinned').then(setPinned); loadApps(); loadRecent(); loadUser();   // ready before the first open
+</script>

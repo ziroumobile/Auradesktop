@@ -21,6 +21,10 @@ class IslandController {
  private:
   std::vector<Display> wantedDisplays() const;
   IEnv& env_; IBus& bus_; Services& svc_;
-  std::vector<std::shared_ptr<IWin>> wins_; bool open_ = false, wasDown_ = false; int watch_ = 0, shrinkT_ = 0; std::vector<int> timers_;
+  std::vector<std::shared_ptr<IWin>> wins_; bool open_ = false, wasDown_ = false; int watch_ = 0;
+  std::shared_ptr<IWin> bar_;   // the search bar alone, for a screen whose island is off or hidden
+  int barT_ = 0; ULONGLONG barClosedAt_ = 0;
+  std::vector<std::shared_ptr<IWin>> everyWindow() const { auto v = wins_; if (bar_) v.push_back(bar_); return v; }
+  int shrinkT_ = 0; std::vector<int> timers_;
 };
 }

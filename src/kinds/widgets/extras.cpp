@@ -91,12 +91,26 @@ std::mutex g_wMu;
 Json g_weather = Json{{"ok", false}, {"loading", true}};
 ULONGLONG g_wAt = 0;
 std::atomic<bool> g_wBusy{false};
+std::string g_wCity;   // the city the user chose ("" = wherever the network says we are); guarded by g_wMu
 
 void FetchWeatherWorker() {
   double lat = 25.033, lon = 121.565;
   std::string city = "台北";
+  std::string chosen;
+  { std::lock_guard<std::mutex> lk(g_wMu); chosen = g_wCity; }
+  bool placed = false;
   try {
-    std::string geoTxt = HttpGet(L"ipwho.is", L"/");
+    if (!chosen.empty()) {
+      std::wstring q;
+      for (unsigned char c : chosen) { wchar_t b[4]; swprintf_s(b, L"%%%02X", c); q += b; }
+      auto g = Json::parse(HttpGet(L"geocoding-api.open-meteo.com", (L"/v1/search?count=1&language=zh&name=" + q).c_str()), nullptr, false);
+      if (g.is_object() && g.contains("results") && g["results"].is_array() && !g["results"].empty()) {
+        auto& r = g["results"][0];
+        lat = r.value("latitude", lat); lon = r.value("longitude", lon); city = r.value("name", chosen); placed = true;
+      }
+      if (!placed) throw std::runtime_error("city not found");
+    }
+    std::string geoTxt = placed ? std::string() : HttpGet(L"ipwho.is", L"/");
     if (!geoTxt.empty()) {
       auto g = Json::parse(geoTxt, nullptr, false);
       if (g.is_object() && g.value("success", false)) {
@@ -126,18 +140,20 @@ void FetchWeatherWorker() {
           {"desc", WmoDesc(code)},
         };
         std::lock_guard<std::mutex> lk(g_wMu);
+        g_wBusy = false;
+        if (g_wCity != chosen) { g_wAt = 0; return; }   // changed while we were fetching: the next call asks again
         g_weather = res;
         g_wAt = GetTickCount64();
-        g_wBusy = false;
         return;
       }
     }
   } catch (...) {}
   std::lock_guard<std::mutex> lk(g_wMu);
+  if (g_wCity != chosen) { g_wAt = 0; g_wBusy = false; return; }
   if (!g_weather.value("ok", false)) {
     g_weather = Json{{"ok", false}, {"loading", false}, {"error", "無法取得天氣"}};
   }
-  g_wAt = GetTickCount64() - 840000ULL;  // retry after ~1 min on failure
+  g_wAt = GetTickCount64() - 240000ULL;  // retry after ~1 min on failure
   g_wBusy = false;
 }
 }  // namespace
@@ -313,6 +329,12 @@ Json SamplePerf() {
   return out;
 }
 
+void SetWeatherCity(const std::string& city) {
+  std::lock_guard<std::mutex> lk(g_wMu);
+  if (city == g_wCity) return;
+  g_wCity = city; g_wAt = 0;
+  g_weather = Json{{"ok", false}, {"loading", true}};   // never show the old city under the new choice
+}
 Json GetWeather(bool force) {
   ULONGLONG now = GetTickCount64();
   bool need = false;
@@ -323,7 +345,7 @@ Json GetWeather(bool force) {
     if (snap.value("ok", false) && g_wAt > 0 && now >= g_wAt) {
       snap["ageSec"] = (int64_t)((now - g_wAt) / 1000ULL);
     }
-    need = force || g_wAt == 0 || (now - g_wAt >= 900000ULL);  // 15 min cache
+    need = force || g_wAt == 0 || (now - g_wAt >= 300000ULL);  // 5 min cache
   }
   if (need && !g_wBusy.exchange(true)) {
     std::thread(FetchWeatherWorker).detach();

@@ -89,7 +89,7 @@ Lyrics are looked up in this order: QQ Music, NetEase Cloud Music, Kugou, LRCLIB
 - Move the pointer to the screen edge to show the Dock when auto-hide is on.
 - Right-click an app for **Keep in Dock** and other actions.
 - In games that capture the mouse, the Dock stays out of the way.
-- Size, position, magnification and the Launchpad are under **Settings → Dock**.
+- Size, position, magnification are under **Settings → Dock**.
 
 ### Player
 

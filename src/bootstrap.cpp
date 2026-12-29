@@ -94,6 +94,7 @@ void StartCore(Core& c, bool withTray) {
 }
 
 void ShutdownCore(Core& c) {
+  if (GetHooks().shutdownLiveWallpaper) GetHooks().shutdownLiveWallpaper();
   if (c.shell) c.shell->stop();
   TrayRemove();
   for (Window* w : c.wm.allWindows()) c.wm.destroy(w);

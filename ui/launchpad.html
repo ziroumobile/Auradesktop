@@ -4,7 +4,11 @@
 <style>
   html, body { height: 100%; overflow: hidden; }
   /* The window itself is acrylic (blurred desktop); this layer tints it and animates in/out. */
-  body { background: var(--lp); }
+  body { background: var(--lp, rgba(16,18,24,.88)); }
+  body.t-dark { background: rgba(16,18,24,.88); }
+  body.t-gaussian { background: rgba(18,20,26,.42); }
+  body.t-glass { background: rgba(28,30,38,.52); }
+  body.t-glass-white { background: rgba(22,24,30,.26); }
   #root { position: absolute; inset: 0; opacity: 0; transform: scale(1.06); transition: none; }
   #root.in { animation: lpin .46s cubic-bezier(.18,1.15,.3,1) forwards; }
   #root.done { opacity: 1; transform: none; }
@@ -106,7 +110,11 @@ addEventListener('resize', () => apps.length && build());
 let closing = false;
 function close() { if (closing) return; closing = true; const r = $('#root'); r.classList.remove('in', 'done'); r.classList.add('out'); setTimeout(() => dg.launchpadDone(), 220); }
 dg.onLaunchpadHide(close);
-async function open() {
+async function open(theme) {
+  if (typeof theme === 'string' && theme) {
+    document.body.classList.remove('t-dark', 't-glass', 't-glass-white', 't-gaussian');
+    document.body.classList.add(theme === 'glass-white' ? 't-glass-white' : theme === 'glass' ? 't-glass' : theme === 'gaussian' ? 't-gaussian' : 't-dark');
+  }
   closing = false; const r = $('#root'); r.classList.remove('out', 'in', 'done'); void r.offsetWidth;
   $('#q').value = ''; page = 0;
   build(); r.classList.add('in'); $('#q').focus(); // never wait for the app list before showing: an empty frosted screen looked broken

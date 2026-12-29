@@ -77,6 +77,8 @@
   .card .t { font-weight: 600; font-size: 14px; }
   .card .d { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 9px; flex: 1; }
   .card .ctl { align-self: flex-end; margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+  .card.tg:not(:has(.d)) { min-height: 0; flex-direction: row; align-items: center; justify-content: space-between; padding: 12px 16px; }
+  .card.tg:not(:has(.d)) .ctl { margin-top: 0; align-self: center; }
   .card.wide { grid-column: 1 / -1; flex-direction: row; align-items: center; min-height: 0; gap: 18px; padding: 14px 18px; }
   .card.wide .txt { flex: 1; min-width: 0; } .card.wide .d { margin-top: 3px; } .card.wide .ctl { margin: 0; align-self: center; }
   .grid.pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -256,8 +258,12 @@
   .pl-line.on { opacity: 1; color: var(--pl-hi); font-size: 21px; font-weight: 750; }
   .pl-bar { display: flex; align-items: center; gap: 14px; width: min(100%, 520px); margin-top: 14px; }
   .pl-bar span { flex: none; min-width: 40px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .pl-track { flex: 1; min-width: 0; height: 8px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.2); }
-  .pl-track i { display: block; height: 100%; width: 0; background: #fff; transition: width .3s linear; }
+  .pl-track { flex: 1; min-width: 0; height: 16px; display: flex; align-items: center; cursor: pointer; touch-action: none; position: relative; }
+  .pl-track::before { content: ""; display: block; width: 100%; height: 8px; border-radius: 4px; background: rgba(255,255,255,.2); transition: height .12s ease; }
+  .pl-track:hover::before, .pl-track.dragging::before { height: 10px; border-radius: 5px; }
+  .pl-track i { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: block; height: 8px; width: 0; background: #fff; border-radius: 4px; pointer-events: none; transition: width .3s linear, height .12s ease; }
+  .pl-track:hover i, .pl-track.dragging i { height: 10px; border-radius: 5px; }
+  .pl-track.dragging i { transition: height .12s ease; }
   .pl-row { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; width: min(100%, 520px); margin-top: 8px; }
   .pl-ctl { display: flex; align-items: center; justify-content: center; gap: 22px; }
   .pl-ctl button, .pl-ic { width: 44px; height: 40px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: inherit; cursor: pointer; }
@@ -329,14 +335,103 @@
   .mb-chip button.mb-x:hover, body .mb-pin-chip .mb-pin-x:hover { background: #ff453a; }
   body.gaussian .mb-chip button.mb-x, body.gaussian .mb-pin-chip .mb-pin-x { background: rgba(70,72,86,.92); }
   body.glass .mb-chip button.mb-x, body.glass .mb-pin-chip .mb-pin-x { background: rgba(40,42,50,.94); }
-  body.glass-white .mb-chip button.mb-x, body.glass-white .mb-pin-chip .mb-pin-x { background: rgba(255,255,255,.94); color: #111827; border-color: rgba(15,23,42,.18); }
+  body.glass-white .mb-chip button.mb-x, body.glass-white .mb-pin-chip .mb-pin-x { background: rgba(34,36,44,.72); color: #fff; border-color: rgba(255,255,255,.28); }
   body.glass-white .mb-chip button.mb-x:hover, body.glass-white .mb-pin-chip .mb-pin-x:hover { background: #ff453a; color: #fff; }
   .mb-pin-chip { padding-right: 12px !important; }
+
+  .dock-pane { display: none; } .dock-pane.on { display: block; }
+  #dockTabs { margin: 16px 0 10px; }
+  .wd-card { min-height: 0; gap: 12px; }
+  .wd-info { margin-left: auto; width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.12); color: rgba(255,255,255,.88); font: 700 14px/1 "Segoe UI", sans-serif; display: grid; place-items: center; cursor: pointer; padding: 0; flex: none; transition: background .15s, color .15s, transform .12s; }
+  .wd-info:hover { background: rgba(255,255,255,.22); color: #fff; transform: scale(1.06); }
+  #wdInfoModal { position: fixed; inset: 0; z-index: 9998; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,.36); backdrop-filter: blur(4px); }
+  #wdInfoModal.show { display: flex; }
+
+  /* Smooth sliding pill indicator for .seg and .subtabs */
+  .seg, .subtabs { position: relative; }
+  .seg button, .subtabs button { position: relative; z-index: 1; outline: none; transition: color .18s ease, background .18s ease; }
+  .seg button:focus-visible, .subtabs button:focus-visible { box-shadow: 0 0 0 2px rgba(96,205,255,.45); }
+  .seg.has-thumb button.on, .subtabs.has-thumb button.on { background: transparent !important; box-shadow: none !important; }
+  .pill-thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 7px; background: #3b6ef5; box-shadow: 0 2px 8px rgba(59,110,245,.32); pointer-events: none; z-index: 0; transform: translate3d(0,0,0); transition: transform .30s cubic-bezier(.22,1,.36,1), width .30s cubic-bezier(.22,1,.36,1); will-change: transform, width; }
+  @keyframes paneIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+  .dock-pane.on { animation: paneIn .2s cubic-bezier(.22,1,.36,1); }
+  .gpane.on { animation: paneIn .18s cubic-bezier(.22,1,.36,1); }
+  /* Polished widget info modal matching neutral card surfaces (no blue tint / no bleed-through) */
+  #wdInfoModal { opacity: 0; transition: opacity .18s ease; }
+  #wdInfoModal.show { opacity: 1; }
+  #wdInfoModal .about-box { transform: scale(.93) translateY(8px); transition: transform .22s cubic-bezier(.16,1,.3,1); border-radius: 20px; padding: 20px 22px; width: min(400px, 90vw); background: rgba(28,28,30,.94); border: 1px solid rgba(255,255,255,.16); backdrop-filter: blur(24px); box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 20px 48px rgba(0,0,0,.50); color: #f5f5f7; }
+  body.t-glass-white #wdInfoModal .about-box { background: rgba(245,245,247,.94); border-color: rgba(0,0,0,.12); color: #1d1d1f; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 20px 48px rgba(0,0,0,.18); }
+  #wdInfoModal.show .about-box { transform: scale(1) translateY(0); }
+  #wdInfoModal .about-bio { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); color: rgba(245,245,247,.82); }
+  body.t-glass-white #wdInfoModal .about-bio { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); color: rgba(29,29,31,.78); }
+  .wd-opt { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .wd-opt-row { display: flex; align-items: center; gap: 8px; }
+  .wd-opt-row input[type=text], .wd-opt-row select { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(44,44,46,.95); color: #f5f5f7; font: inherit; font-size: 13px; outline: none; }
+  body.t-glass-white .wd-opt-row input[type=text], body.t-glass-white .wd-opt-row select { border-color: rgba(0,0,0,.14); background: #ffffff; color: #1d1d1f; }
+  .wd-opt-row select option { background: #2c2c2e; color: #f5f5f7; }
+  .wd-opt-add { flex: none; height: 34px; padding: 0 14px; border-radius: 10px; border: 0; background: #0a84ff; color: #fff; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .wd-opt-add:hover { filter: brightness(1.1); }
+  .wd-opt-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 120px; overflow-y: auto; }
+  .wd-opt-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; background: rgba(255,255,255,.11); border: 1px solid rgba(255,255,255,.14); }
+  body.t-glass-white .wd-opt-chip { background: rgba(0,0,0,.06); border-color: rgba(0,0,0,.1); }
+  .wd-opt-chip button { border: 0; background: none; color: inherit; opacity: .7; cursor: pointer; padding: 0; font-size: 14px; line-height: 1; }
+  .wd-opt-chip button:hover { opacity: 1; }
+  .wd-opt-tg { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border-radius: 12px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); font-size: 13px; }
+  body.t-glass-white .wd-opt-tg { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); }
+  .wp-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .wp-bar-l { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .wp-bar-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .wp-status { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; background: rgba(255,255,255,.09); color: var(--muted); }
+  .wp-status i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.35); display: inline-block; }
+  .wp-status.on { background: rgba(52,199,89,.18); color: #6ee799; }
+  .wp-status.on i { background: #34c759; box-shadow: 0 0 8px rgba(52,199,89,.7); }
+  .wp-status.paused { background: rgba(255,159,10,.18); color: #ffd17a; }
+  .wp-status.paused i { background: #ff9f0a; }
+  body.t-glass-white .wp-status { background: rgba(0,0,0,.06); }
+  body.t-glass-white .wp-status.on { background: rgba(22,163,74,.14); color: #15803d; }
+  body.t-glass-white .wp-status.paused { background: rgba(217,119,6,.14); color: #b45309; }
+  .wp-drop { margin-top: 12px; padding: 14px 16px; border-radius: 16px; border: 1.5px dashed rgba(255,255,255,.18); background: rgba(255,255,255,.04); display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; transition: border-color .18s, background .18s; }
+  .wp-drop.over { border-color: #0a84ff; background: rgba(10,132,255,.14); }
+  body.t-glass-white .wp-drop { border-color: rgba(0,0,0,.16); background: rgba(0,0,0,.03); }
+  .wp-drop-txt { font-size: 12.5px; color: var(--muted); }
+  .wp-drop-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+  .wp-url-row { display: none; margin-top: 10px; gap: 8px; align-items: center; }
+  .wp-url-row.show { display: flex; }
+  .wp-url-row input { flex: 1; min-width: 140px; padding: 8px 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: inherit; font-size: 13px; outline: none; }
+  .wp-url-row input:focus { border-color: #0a84ff; }
+  body.t-glass-white .wp-url-row input { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.14); }
+  .wp-msg { display: none; margin-top: 10px; padding: 9px 13px; border-radius: 11px; font-size: 12.5px; background: rgba(255,69,58,.16); color: #ff9c95; border: 1px solid rgba(255,69,58,.28); }
+  .wp-msg.ok { background: rgba(52,199,89,.16); color: #86efac; border-color: rgba(52,199,89,.28); }
+  .wp-msg.show { display: block; }
+  .wp-head-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 18px 0 10px; flex-wrap: wrap; }
+  .wp-head-row h3 { margin: 0; }
+  .wp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 12px; }
+  .wp-card { position: relative; border-radius: 14px; overflow: hidden; cursor: pointer; background: rgba(255,255,255,.06); border: 1.5px solid rgba(255,255,255,.10); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease; }
+  .wp-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.26); }
+  .wp-card.active { border-color: #0a84ff; box-shadow: 0 0 0 2px rgba(10,132,255,.32), 0 10px 24px rgba(0,0,0,.28); }
+  body.t-glass-white .wp-card { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.10); }
+  body.t-glass-white .wp-card.active { border-color: #007aff; }
+  .wp-thumb { position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden; background: #0b1020; display: flex; align-items: center; justify-content: center; }
+  .wp-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .wp-thumb-ph { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; color: rgba(255,255,255,.85); font-size: 12px; }
+  .wp-thumb-ph svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.7; opacity: .9; }
+  .wp-badge { position: absolute; top: 8px; left: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(0,0,0,.56); color: #fff; backdrop-filter: blur(8px); }
+  .wp-on-badge { position: absolute; bottom: 8px; right: 8px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; background: #0a84ff; color: #fff; box-shadow: 0 2px 8px rgba(10,132,255,.45); }
+  .wp-acts { position: absolute; top: 7px; right: 7px; display: flex; gap: 4px; opacity: 0; transition: opacity .15s; }
+  .wp-card:hover .wp-acts { opacity: 1; }
+  .wp-act-btn { width: 26px; height: 26px; border-radius: 50%; border: 0; background: rgba(0,0,0,.62); color: #fff; cursor: pointer; display: grid; place-items: center; padding: 0; backdrop-filter: blur(6px); }
+  .wp-act-btn:hover { background: rgba(255,69,58,.86); }
+  .wp-act-btn.dir:hover { background: rgba(10,132,255,.88); }
+  .wp-act-btn svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 2; }
+  .wp-meta { padding: 9px 11px 10px; }
+  .wp-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wp-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wp-empty { grid-column: 1 / -1; text-align: center; padding: 26px 14px; font-size: 13px; color: var(--muted); border-radius: 14px; background: rgba(255,255,255,.04); }
 </style>
 <div id="winBar"><div id="winDrag"></div><div id="winBtns"><button type="button" data-w="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button type="button" data-w="max" title="最大化／還原"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button><button type="button" class="x" data-w="close" title="關閉"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div></div>
 <nav>
   <div class="brand"><img src="icon-64.png" onerror="this.style.display='none'"><b>Auradesktop</b></div>
-  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>播放器</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
+  <button data-p="menubar"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="5" rx="1.5"/><path d="M6 6.5h2M17 6.5h1M4 13h16M4 17h10"/></svg>選單列</button><button data-p="island"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/></svg>靈動島</button><button data-p="widgets"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg>桌面小工具</button><button data-p="dock"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg>Dock</button><button data-p="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>播放器</button><button data-p="wallpaper"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="M8 21h8M12 18v3"/><path d="m6 14 4-4 3 3 2.5-2.5L18 14"/></svg>動態桌布</button><button data-p="general" class="on"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>一般</button>
   <div class="ver">Auradesktop 控制介面</div>
 </nav>
 <main>
@@ -349,9 +444,11 @@
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></div><div class="t">圖示隱藏</div></div><div class="d">雙擊桌面空白處隱藏或顯示桌面圖示。</div><div class="ctl"><input type="checkbox" data-key="dblClickHideIcons"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3"/><circle cx="12" cy="12" r="3"/></svg></div><div class="t">截圖時不擷取介面</div></div><div class="d">開啟後 Dock、選單列與靈動島不會出現在截圖與錄影裡。</div><div class="ctl"><input type="checkbox" data-key="hideFromCapture"></div></label>
       <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="txt"><div class="t">介面主題</div><div class="d">淺黑、自訂參數的高斯模糊，或液態玻璃（黑／白）</div></div><div class="ctl"><select data-key="uiTheme"><option value="dark">淺黑</option><option value="gaussian">高斯模糊</option><option value="glass">液態玻璃-黑</option><option value="glass-white">液態玻璃-白</option></select></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">回報</div></div><div class="d">在 GitHub Issue 回報問題或提出建議。</div><div class="ctl"><button type="button" class="btn-reset" id="btnContact">前往回報</button></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg></div><div class="t">贊助</div></div><div class="d">支持 Auradesktop 持續開發與維護。</div><div class="ctl"><button type="button" class="btn-reset pri" id="btnSponsor">贊助支持</button></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div class="t">關於我</div></div><div class="d">查看作者與版本資訊。</div><div class="ctl"><button type="button" class="btn-reset" id="btnAbout">查看詳情</button></div></div>
+      <div class="card wide"><div class="txt"><div class="t">Win 鍵開啟 Auradesktop 開始面板</div><div class="d">單獨按一下 Win 鍵開啟 Auradesktop 的開始面板。Win 組合鍵照常使用，遊戲與全螢幕時保留 Windows 開始功能表。</div></div><div class="ctl"><input type="checkbox" data-key="startPanel"></div></div>
+      <div class="card wide"><div class="txt"><div class="t">Alt+Tab 使用 Auradesktop 切換畫面</div><div class="d">操作與 Windows 原生相同，外觀套用目前主題。全螢幕遊戲時仍用原生畫面。</div></div><div class="ctl"><input type="checkbox" data-key="altTab"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">回報</div></div><div class="d">在 GitHub Issue 回報問題或提出建議。</div><div class="ctl"><button type="button" class="btn-reset" id="btnContact">前往回報</button></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.5 12 21 12 21z"/></svg></div><div class="t">贊助</div></div><div class="d">支持 Auradesktop 持續開發與維護。</div><div class="ctl"><button type="button" class="btn-reset pri" id="btnSponsor">贊助支持</button></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div><div class="t">關於我</div></div><div class="d">查看作者與版本資訊。</div><div class="ctl"><button type="button" class="btn-reset" id="btnAbout">查看詳情</button></div></div>
       <div class="card wide full upd"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 20h14"/></svg></div><div class="txt"><div class="t">更新 <span id="updVer" style="font-weight:400;color:var(--muted);font-size:12px"></span></div><div id="updSt">尚未檢查更新。</div><div id="updBar"><i></i></div></div><div class="ctl"><button type="button" class="btn-reset" id="updCheck">檢查更新</button><button type="button" class="btn-reset pri" id="updGo" style="display:none">下載並重新啟動</button></div></div>
     </div>
   </section>
@@ -360,6 +457,49 @@
       <button type="button" id="plMax" title="放大／縮小"><svg viewBox="0 0 16 16"><path d="M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9"/></svg></button>
       <div class="pl-left"><div class="pl-cd" id="plCd"><div class="pl-cover"><img id="plArt" alt=""></div></div><div class="pl-title" id="plTitle" data-noi18n></div><div class="pl-artist" id="plArtist" data-noi18n></div><div class="pl-bar" id="plBar"><span id="plNow" data-noi18n></span><div class="pl-track" id="plSeek"><i></i></div><span id="plDur" data-noi18n></span></div><div class="pl-row"><div class="pl-volbox" id="plVolBox"><button type="button" class="pl-ic" id="plVolBtn" title="音量"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></button><div class="pl-vol"><input type="range" id="plVol" min="0" max="100" step="1" aria-label="音量"><span id="plVolN" data-noi18n></span></div></div><button type="button" class="pl-ic" id="plCoverBtn" title="封面樣式"><svg viewBox="0 0 24 24"><rect class="line" x="4" y="4" width="16" height="16" rx="3"/><circle class="line" cx="12" cy="12" r="4"/></svg></button><div class="pl-ctl" id="plCtl"><button type="button" data-c="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-c="playpause" title="播放／暫停"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5 20 12 7 19.5z"/><path class="i-pause" d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/></svg></button><button type="button" data-c="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div><button type="button" class="pl-ic" id="plStyleBtn" title="歌詞樣式"><svg viewBox="0 0 24 24"><path class="line" d="M4 12h16M5 5l14 5M5 19l14-5"/></svg></button><button type="button" class="pl-ic on" id="plLyrBtn" title="顯示／隱藏歌詞"><svg viewBox="0 0 24 24"><path class="line" d="M6 4h12a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-6l-5 4v-4H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"/><path d="M8 8.5h3v3L9.5 14H8l1-2.5H8zM13 8.5h3v3L14.500 14H13l1-2.500h-1z"/></svg></button></div></div>
       <div class="pl-right"><div class="pl-msg" id="plMsg">沒有正在播放的音樂</div><div class="pl-lyrics" id="plLyrics" data-noi18n></div><div class="pl-off" title="歌詞快慢"><button type="button" id="plSlow">−</button><span id="plOff" data-noi18n></span><button type="button" id="plFast">+</button></div></div>
+    </div>
+  </section>
+  <section id="wallpaper"><div class="sec-hd"><div><h2>動態桌布</h2><p class="sub">支援本地影片（MP4 / WebM / MKV / MOV / AVI / M4V）與 Wallpaper Engine 影片資料夾</p></div><button type="button" class="btn-reset" data-reset="wallpaper">恢復預設</button></div>
+    <div class="card wide full">
+      <div class="wp-bar" style="width:100%">
+        <div class="wp-bar-l">
+          <div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2.5"/><path d="m6 14 4-4 3 3 2.5-2.5L18 14"/></svg></div>
+          <div><div class="t">啟用動態桌布</div><div class="d" id="wpNowName">尚未選擇桌布</div></div>
+          <span class="wp-status" id="wpStatus"><i></i><span id="wpStatusTxt">已關閉</span></span>
+        </div>
+        <div class="wp-bar-r">
+          <button type="button" class="btn-reset" id="wpPauseBtn" style="display:none">暫停</button>
+          <button type="button" class="btn-reset" id="wpStopBtn" style="display:none">停止</button>
+          <input type="checkbox" data-key="wpEnabled" id="wpEnabledCk">
+        </div>
+      </div>
+    </div>
+    <div class="wp-drop" id="wpDrop">
+      <div class="wp-drop-txt">點擊右側匯入，或直接拖曳影片檔（MP4 / WebM / MOV / MKV）與影片資料夾到此處</div>
+      <div class="wp-drop-acts">
+        <button type="button" class="btn-reset pri" id="wpPickVideo">匯入影片</button>
+        <button type="button" class="btn-reset" id="wpPickFolder">匯入資料夾</button>
+      </div>
+    </div>
+    <div class="wp-url-row" id="wpUrlRow" style="display:none">
+      <input type="url" id="wpUrlIn" placeholder="">
+      <input type="text" id="wpUrlTitle" placeholder="" style="max-width:170px">
+      <button type="button" class="btn-reset pri" id="wpUrlAdd"></button>
+    </div>
+    <div class="wp-msg" id="wpMsg"></div>
+    <div class="wp-head-row">
+      <h3>桌布庫</h3>
+    </div>
+    <div class="wp-grid" id="wpGrid"></div>
+    <div class="h3-row"><h3>顯示與播放設定</h3></div>
+    <div class="grid">
+      <div class="card wide"><div class="txt"><div class="t">套用螢幕</div><div class="d">選擇動態桌布要顯示在哪些螢幕</div></div><div class="ctl"><select id="wpDisplay" data-key="wpDisplay"><option value="all">所有螢幕（同步）</option><option value="primary">主要螢幕</option></select></div></div>
+      <div class="card wide"><div class="txt"><div class="t">影片填滿模式</div><div class="d">調整影片比例與裁切方式</div></div><div class="ctl"><div class="seg" data-seg="wpFit"><button type="button" data-v="cover">填滿裁切</button><button type="button" data-v="contain">完整顯示</button><button type="button" data-v="fill">拉伸</button></div></div></div>
+      <div class="card wide"><div class="txt"><div class="t">播放速度</div><div class="d">調整影片動態桌布的播放速率</div></div><div class="ctl"><input type="range" data-key="wpSpeed" min="0.5" max="2" step="0.05"><span class="val" data-unit="×">1×</span></div></div>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 9l5 6M21 9l-5 6"/></svg></div><div class="t">桌布靜音</div></div><div class="d">關閉動態桌布音效輸出（建議開啟）。</div><div class="ctl"><input type="checkbox" data-key="wpMuted"></div></label>
+      <div class="card wide"><div class="txt"><div class="t">桌布音量</div><div class="d">取消靜音後的桌布音量大小</div></div><div class="ctl"><input type="range" data-key="wpVolume" min="0" max="100" step="1"><span class="val" data-unit="%">0%</span></div></div>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8"/></svg></div><div class="t">全螢幕時自動暫停</div></div><div class="d">玩遊戲或觀看全螢幕影片時自動暫停以零耗效能。</div><div class="ctl"><input type="checkbox" data-key="wpPauseFs"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16"/></svg></div><div class="t">視窗最大化時自動暫停</div></div><div class="d">桌布被最大化視窗遮蓋時暫停渲染省電。</div><div class="ctl"><input type="checkbox" data-key="wpPauseMax"></div></label>
     </div>
   </section>
   <section id="menubar"><div class="sec-hd"><div><h2>選單列</h2><p class="sub">自訂選單列位置與顯示項目（時間與隱私指示燈固定顯示）</p></div><button type="button" class="btn-reset" data-reset="menubar">恢復預設</button></div>
@@ -377,14 +517,17 @@
     <div class="grid">
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></svg></div><div class="t">Auradesktop 圖示</div></div><div class="d">左上角應用程式圖示與選單。</div><div class="ctl"><input type="checkbox" data-mb="logo"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h10M4 18h14"/></svg></div><div class="t">前景程式名稱</div></div><div class="d">顯示目前正在使用的應用程式名稱。</div><div class="ctl"><input type="checkbox" data-mb="app"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3"/></svg></div><div class="t">電池</div></div><div class="d">筆電或有電池裝置時顯示電量百分比。</div><div class="ctl"><input type="checkbox" data-mb="bat"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h12M10 4v3M7 7c0 6 4 10 8 12M14 14l5 6M19 14l-5 6"/></svg></div><div class="t">輸入法</div></div><div class="d">顯示語言與中／英輸入狀態。</div><div class="ctl"><input type="checkbox" data-mb="ime"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg></div><div class="t">媒體控制</div></div><div class="d">播放音樂或影片時顯示控制按鈕。</div><div class="ctl"><input type="checkbox" data-mb="media"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></div><div class="t">常駐程式</div></div><div class="d">開機啟動的常駐程式清單。</div><div class="ctl"><input type="checkbox" data-mb="tray"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></div><div class="t">音量</div></div><div class="d">系統音量、輸出裝置與應用程式混音器。</div><div class="ctl"><input type="checkbox" data-mb="vol"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9"/></svg></div><div class="t">網路</div></div><div class="d">顯示 Wi-Fi／有線網路連線狀態。</div><div class="ctl"><input type="checkbox" data-mb="net"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div><div class="t">搜尋</div></div><div class="d">放大鏡圖示，點一下打開搜尋框。</div><div class="ctl"><input type="checkbox" data-mb="search"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div><div class="t">控制中心</div></div><div class="d">快速開關小工具、Dock、靈動島與亮度。</div><div class="ctl"><input type="checkbox" data-mb="cc"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21"/></svg></div><div class="t">效能監視</div></div><div class="ctl"><input type="checkbox" data-mb="perf"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 7h12M10 4v3M7 7c0 6 4 10 8 12M14 14l5 6M19 14l-5 6"/></svg></div><div class="t">輸入法</div></div><div class="ctl"><input type="checkbox" data-mb="ime"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg></div><div class="t">媒體控制</div></div><div class="ctl"><input type="checkbox" data-mb="media"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 10.5v3"/></svg></div><div class="t">電池</div></div><div class="ctl"><input type="checkbox" data-mb="bat"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/></svg></div><div class="t">天氣</div></div><div class="ctl"><input type="checkbox" data-mb="weather"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg></div><div class="t">音量</div></div><div class="ctl"><input type="checkbox" data-mb="vol"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></div><div class="t">藍牙</div></div><div class="ctl"><input type="checkbox" data-mb="bt"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9"/></svg></div><div class="t">網路</div></div><div class="ctl"><input type="checkbox" data-mb="net"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div><div class="t">搜尋</div></div><div class="ctl"><input type="checkbox" data-mb="search"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div><div class="t">控制中心</div></div><div class="ctl"><input type="checkbox" data-mb="cc"></div></label>
     </div>
     <div class="h3-row"><h3>右側圖示順序</h3><button type="button" class="btn-reset" data-reset="mbOrder">恢復預設</button></div>
     <div class="glass-panel">
@@ -409,99 +552,114 @@
     </div>
     <p class="hint">「時間」與「隱私指示燈（麥克風／相機／螢幕錄製）」為固定顯示項目，無法關閉；時間僅可調整顯示格式（支援 yyyy、MM、dd、HH/hh、mm、ss、W 星期、A 上下午）。</p>
   </section>
-  <section id="dock"><div class="sec-hd"><div><h2>Dock 美化</h2><p class="sub">尺寸、位置、材質、動畫、啟動台與釘選程式</p></div><button type="button" class="btn-reset" data-reset="dock">恢復預設</button></div>
+  <section id="dock"><div class="sec-hd"><div><h2>Dock 美化</h2><p class="sub">尺寸、位置、材質、動畫與釘選程式</p></div><button type="button" class="btn-reset" data-reset="dock">恢復預設</button></div>
     <div class="grid">
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg></div><div class="t">顯示 Dock</div></div><div class="d">底部程式列，顯示釘選與執行中的程式。</div><div class="ctl"><input type="checkbox" data-key="showDock"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4" fill="#ff3b30" stroke="none"/><rect x="4" y="8" width="12" height="12" rx="3"/></svg></div><div class="t">通知數量角標</div></div><div class="d">在 Dock 圖示右上角顯示未讀通知紅點與數量（支援 Discord、Telegram、Windows 通知等）。</div><div class="ctl"><input type="checkbox" data-key="dockBadges"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="t">通知提示</div></div><div class="d">收到未讀通知時，圖示會跳動並顯示紅橘色呼吸光暈提醒。</div><div class="ctl"><input type="checkbox" data-key="dockNotifAlert"></div></label>
+      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="3"/><rect x="6" y="9" width="3" height="3" rx="1"/><rect x="10.5" y="7" width="3" height="5" rx="1"/><rect x="15" y="9" width="3" height="3" rx="1"/></svg></div><div class="txt"><div class="t">顯示 Dock</div><div class="d">底部程式列，顯示釘選與執行中的程式。</div></div><div class="ctl"><input type="checkbox" data-key="showDock"></div></div>
     </div>
-    <div class="h3-row"><h3>行為</h3><button type="button" class="btn-reset" data-reset="dockBehavior">恢復預設</button></div>
-    <div class="grid">
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></svg></div><div class="t">自動隱藏</div></div><div class="d">像 macOS：平常藏起來，滑鼠移到螢幕邊緣才滑出來。</div><div class="ctl"><input type="checkbox" data-key="dockAutoHide"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></div><div class="t">全螢幕也顯示</div></div><div class="d">目前螢幕進入全螢幕（遊戲、影片）時仍顯示 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockShowFs"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><div class="t">視窗最大化也顯示</div></div><div class="d">目前螢幕有最大化視窗時仍顯示 Dock（關閉則收起，取消最大化後恢復）。</div><div class="ctl"><input type="checkbox" data-key="dockShowMax"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6 0 9 6 9 6a15 15 0 0 1-3 3.6M6.5 7.6A15 15 0 0 0 3 12s3 6 9 6a9 9 0 0 0 3.2-.6"/></svg></div><div class="t">隱藏 Windows 工作列</div></div><div class="d">由 Dock 取代工作列，關閉程式時自動還原。</div><div class="ctl"><input type="checkbox" data-key="hideTaskbar"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="9" height="8" rx="1.5"/><rect x="13" y="9" width="9" height="8" rx="1.5"/></svg></div><div class="t">每個螢幕都顯示</div></div><div class="d">有多個螢幕時，其他螢幕也各放一個 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockAll"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg></div><div class="t">同步工作列釘選</div></div><div class="d">Dock 的固定項目跟 Windows 工作列上的程式一致。</div><div class="ctl"><input type="checkbox" data-key="dockFromTaskbar"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 8v5M8 10.5h5"/></svg></div><div class="t">靠近時放大</div></div><div class="d">滑鼠移過圖示時依距離平滑放大。</div><div class="ctl"><input type="checkbox" data-key="dockMagnify"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg></div><div class="t">小視窗預覽</div></div><div class="d">滑鼠停在圖示上時顯示視窗縮圖。</div><div class="ctl"><input type="checkbox" data-key="dockPreview"></div></label>
-      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div><div class="t">資源回收筒</div></div><div class="d">像 macOS，放在 Dock 最右邊，可把程式拖到上面取消釘選。</div><div class="ctl"><input type="checkbox" data-key="dockExtras"></div></label>
+    <div class="subtabs" id="dockTabs">
+      <button type="button" class="on" data-dtab="display">顯示</button>
+      <button type="button" data-dtab="content">內容</button>
+      <button type="button" data-dtab="notif">通知</button>
     </div>
-    <div class="h3-row"><h3>尺寸</h3><button type="button" class="btn-reset" data-reset="dockSize">恢復預設</button></div>
-    <div class="grid pair">
-      <div class="card wide"><div class="txt"><div class="t">圖示大小</div></div><div class="ctl"><input type="range" min="36" max="54" step="2" data-key="dockSize"><span class="num-box val" data-unit="px"></span></div></div>
-      <div class="card wide"><div class="txt"><div class="t">圖示間距</div></div><div class="ctl"><input type="range" min="0" max="24" step="1" data-key="dockGap"><span class="num-box val" data-unit="px"></span></div></div>
-    </div>
-    <div class="h3-row"><h3>位置</h3><button type="button" class="btn-reset" data-reset="dockPos">恢復預設</button></div>
-    <div class="grid">
-      <div class="card wide"><div class="txt"><div class="t">Dock 位置</div></div><div class="ctl"><div class="seg" data-seg="dockPos"><button type="button" data-v="bottom">底部</button><button type="button" data-v="left">左側</button><button type="button" data-v="right">右側</button></div></div></div>
-      <div class="card wide"><div class="txt"><div class="t">水平位置</div></div><div class="ctl"><div class="seg" data-seg="dockAlign"><button type="button" data-v="center">置中</button><button type="button" data-v="left">左偏移</button><button type="button" data-v="right">右偏移</button></div></div></div>
-      <div class="card wide"><div class="txt"><div class="t">距邊緣距離</div><div class="d">數字越小越貼近螢幕邊緣</div></div><div class="ctl"><input type="range" min="0" max="60" step="2" data-key="dockBottom"><span class="num-box val" data-unit="px"></span></div></div>
-    </div>
-    <div class="h3-row"><h3>圖示倒影</h3><button type="button" class="btn-reset" data-reset="dockReflect">恢復預設</button></div>
-    <div class="grid pair">
-      <div class="card wide full"><div class="txt"><div class="t">圖示倒影</div><div class="d">僅在底部位置時顯示圖示倒影效果</div></div><div class="ctl"><input type="checkbox" data-key="dockReflect"></div></div>
-      <div class="card wide"><div class="txt"><div class="t">倒影比例</div></div><div class="ctl"><input type="range" min="10" max="100" step="1" data-key="dockReflectScale"><span class="num-box val" data-unit="%"></span></div></div>
-      <div class="card wide"><div class="txt"><div class="t">透明度比例</div></div><div class="ctl"><input type="range" min="0" max="100" step="1" data-key="dockReflectOpacity"><span class="num-box val" data-unit="%"></span></div></div>
-    </div>
-    <div class="h3-row"><h3>外形</h3><button type="button" class="btn-reset" data-reset="dockShape">恢復預設</button></div>
-    <div class="grid">
-      <div class="card wide"><div class="txt"><div class="t">圓角 (px)</div></div><div class="ctl"><input type="range" min="10" max="48" step="1" data-key="dockRadius"><span class="num-box val" data-unit="px"></span></div></div>
-    </div>
-    <div class="h3-row"><h3>高斯模糊（自訂參數）</h3><button type="button" class="btn-reset" data-reset="glass">恢復預設</button></div>
-    <div class="glass-panel">
-      <div class="subtabs" id="glassTabs">
-        <button type="button" class="on" data-tab="light">光照</button>
-        <button type="button" data-tab="refl">反射</button>
-        <button type="button" data-tab="border">描邊</button>
-        <button type="button" data-tab="shadow">陰影</button>
+    <div class="dock-pane on" data-dpane="display">
+      <div class="h3-row"><h3>行為</h3><button type="button" class="btn-reset" data-reset="dockBehavior">恢復預設</button></div>
+      <div class="grid">
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8l8 8 8-8"/></svg></div><div class="t">自動隱藏</div></div><div class="d">像 macOS：平常藏起來，滑鼠移到螢幕邊緣才滑出來。</div><div class="ctl"><input type="checkbox" data-key="dockAutoHide"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></div><div class="t">全螢幕也顯示</div></div><div class="d">目前螢幕進入全螢幕（遊戲、影片）時仍顯示 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockShowFs"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg></div><div class="t">視窗最大化也顯示</div></div><div class="d">目前螢幕有最大化視窗時仍顯示 Dock（關閉則收起，取消最大化後恢復）。</div><div class="ctl"><input type="checkbox" data-key="dockShowMax"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 6.1A10 10 0 0 1 12 6c6 0 9 6 9 6a15 15 0 0 1-3 3.6M6.5 7.6A15 15 0 0 0 3 12s3 6 9 6a9 9 0 0 0 3.2-.6"/></svg></div><div class="t">隱藏 Windows 工作列</div></div><div class="d">由 Dock 取代工作列，關閉程式時自動還原。</div><div class="ctl"><input type="checkbox" data-key="hideTaskbar"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="9" height="8" rx="1.5"/><rect x="13" y="9" width="9" height="8" rx="1.5"/></svg></div><div class="t">每個螢幕都顯示</div></div><div class="d">有多個螢幕時，其他螢幕也各放一個 Dock。</div><div class="ctl"><input type="checkbox" data-key="dockAll"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5M10.5 8v5M8 10.5h5"/></svg></div><div class="t">靠近時放大</div></div><div class="d">滑鼠移過圖示時依距離平滑放大。</div><div class="ctl"><input type="checkbox" data-key="dockMagnify"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M9 21h6M12 17v4"/></svg></div><div class="t">小視窗預覽</div></div><div class="d">滑鼠停在圖示上時顯示視窗縮圖。</div><div class="ctl"><input type="checkbox" data-key="dockPreview"></div></label>
       </div>
-      <div class="gpane on" data-pane="light">
-        <div class="gitem"><div class="ghd"><label>光照強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassLightIntensity"></div>
-        <div class="gitem"><div class="ghd"><label>光照角度</label><span class="val" data-unit="°"></span></div><input type="range" min="0" max="360" step="5" data-key="glassLightAngle"></div>
+      <div class="h3-row"><h3>顯示</h3><button type="button" class="btn-reset" data-reset="dockDisplay">恢復預設</button></div>
+      <div class="grid">
+        <div class="card wide"><div class="txt"><div class="t">顯示策略</div><div class="disp-sub" id="dockDispInfo"></div></div><div class="ctl"><div class="seg" id="dockDispSeg"></div></div></div>
       </div>
-      <div class="gpane" data-pane="refl">
-        <div class="gitem"><div class="ghd"><label>反射強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassReflect"></div>
-        <div class="gitem"><div class="ghd"><label>反射銳利度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassReflectSharp"></div>
+      <div class="h3-row"><h3>尺寸</h3><button type="button" class="btn-reset" data-reset="dockSize">恢復預設</button></div>
+      <div class="grid pair">
+        <div class="card wide"><div class="txt"><div class="t">圖示大小</div></div><div class="ctl"><input type="range" min="24" max="50" step="2" data-key="dockSize"><span class="num-box val" data-unit="px"></span></div></div>
+        <div class="card wide"><div class="txt"><div class="t">圖示間距</div></div><div class="ctl"><input type="range" min="4" max="20" step="1" data-key="dockGap"><span class="num-box val" data-unit="px"></span></div></div>
       </div>
-      <div class="gpane" data-pane="border">
-        <div class="gitem"><div class="ghd"><label>描邊寬度</label><span class="val" data-unit="px"></span></div><input type="range" min="0" max="4" step="0.5" data-key="glassBorderWidth"></div>
-        <div class="gitem"><div class="ghd"><label>描邊亮度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassBorderAlpha"></div>
+      <div class="h3-row"><h3>位置</h3><button type="button" class="btn-reset" data-reset="dockPos">恢復預設</button></div>
+      <div class="grid">
+        <div class="card wide"><div class="txt"><div class="t">Dock 位置</div></div><div class="ctl"><div class="seg" data-seg="dockPos"><button type="button" data-v="left">左側</button><button type="button" data-v="bottom">底部</button><button type="button" data-v="right">右側</button></div></div></div>
+        <div class="card wide"><div class="txt"><div class="t">水平位置</div></div><div class="ctl"><div class="seg" data-seg="dockAlign"><button type="button" data-v="left">左偏移</button><button type="button" data-v="center">置中</button><button type="button" data-v="right">右偏移</button></div></div></div>
+        <div class="card wide"><div class="txt"><div class="t">距邊緣距離</div><div class="d">數字越小越貼近螢幕邊緣</div></div><div class="ctl"><input type="range" min="0" max="80" step="2" data-key="dockBottom"><span class="num-box val" data-unit="px"></span></div></div>
       </div>
-      <div class="gpane" data-pane="shadow">
-        <div class="gitem"><div class="ghd"><label>陰影強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassShadow"></div>
-        <div class="gitem"><div class="ghd"><label>陰影擴散</label><span class="val" data-unit="px"></span></div><input type="range" min="0" max="40" step="1" data-key="glassShadowSpread"></div>
+      <div class="h3-row"><h3>圖示倒影</h3><button type="button" class="btn-reset" data-reset="dockReflect">恢復預設</button></div>
+      <div class="grid pair">
+        <div class="card wide full"><div class="txt"><div class="t">圖示倒影</div><div class="d">僅在底部位置時顯示圖示倒影效果</div></div><div class="ctl"><input type="checkbox" data-key="dockReflect"></div></div>
+        <div class="card wide"><div class="txt"><div class="t">倒影比例</div></div><div class="ctl"><input type="range" min="10" max="100" step="1" data-key="dockReflectScale"><span class="num-box val" data-unit="%"></span></div></div>
+        <div class="card wide"><div class="txt"><div class="t">透明度比例</div></div><div class="ctl"><input type="range" min="0" max="100" step="1" data-key="dockReflectOpacity"><span class="num-box val" data-unit="%"></span></div></div>
+      </div>
+      <div class="h3-row"><h3>外形</h3><button type="button" class="btn-reset" data-reset="dockShape">恢復預設</button></div>
+      <div class="grid">
+        <div class="card wide"><div class="txt"><div class="t">圓角 (px)</div></div><div class="ctl"><input type="range" min="10" max="48" step="1" data-key="dockRadius"><span class="num-box val" data-unit="px"></span></div></div>
+      </div>
+      <div class="h3-row"><h3>高斯模糊（自訂參數）</h3><button type="button" class="btn-reset" data-reset="glass">恢復預設</button></div>
+      <div class="glass-panel">
+        <div class="subtabs" id="glassTabs">
+          <button type="button" class="on" data-tab="light">光照</button>
+          <button type="button" data-tab="refl">反射</button>
+          <button type="button" data-tab="border">描邊</button>
+          <button type="button" data-tab="shadow">陰影</button>
+        </div>
+        <div class="gpane on" data-pane="light">
+          <div class="gitem"><div class="ghd"><label>光照強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassLightIntensity"></div>
+          <div class="gitem"><div class="ghd"><label>光照角度</label><span class="val" data-unit="°"></span></div><input type="range" min="0" max="360" step="5" data-key="glassLightAngle"></div>
+        </div>
+        <div class="gpane" data-pane="refl">
+          <div class="gitem"><div class="ghd"><label>反射強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassReflect"></div>
+          <div class="gitem"><div class="ghd"><label>反射銳利度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassReflectSharp"></div>
+        </div>
+        <div class="gpane" data-pane="border">
+          <div class="gitem"><div class="ghd"><label>描邊寬度</label><span class="val" data-unit="px"></span></div><input type="range" min="0" max="4" step="0.5" data-key="glassBorderWidth"></div>
+          <div class="gitem"><div class="ghd"><label>描邊亮度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassBorderAlpha"></div>
+        </div>
+        <div class="gpane" data-pane="shadow">
+          <div class="gitem"><div class="ghd"><label>陰影強度</label><span class="val" data-unit="%"></span></div><input type="range" min="0" max="100" step="1" data-key="glassShadow"></div>
+          <div class="gitem"><div class="ghd"><label>陰影擴散</label><span class="val" data-unit="px"></span></div><input type="range" min="0" max="40" step="1" data-key="glassShadowSpread"></div>
+        </div>
+      </div>
+      <p class="hint">上方參數僅在「一般 → 介面主題」選擇<strong>高斯模糊</strong>時套用；選擇<strong>液態玻璃</strong>則會直接套用參照 macOS 的高透光 Fresnel 亮邊玻璃效果。</p>
+      <div class="h3-row"><h3>動畫</h3><button type="button" class="btn-reset" data-reset="dockAnim">恢復預設</button></div>
+      <div class="grid">
+        <div class="card wide"><div class="txt"><div class="t">啟用神燈動畫</div><div class="d">Dock 收合與顯示時使用縮放吸入動畫效果</div></div><div class="ctl"><input type="checkbox" data-key="dockGenie"></div></div>
       </div>
     </div>
-    <p class="hint">上方參數僅在「一般 → 介面主題」選擇<strong>高斯模糊</strong>時套用；選擇<strong>液態玻璃</strong>則會直接套用參照 macOS 的高透光 Fresnel 亮邊玻璃效果。</p>
-    <div class="h3-row"><h3>動畫</h3><button type="button" class="btn-reset" data-reset="dockAnim">恢復預設</button></div>
-    <div class="grid">
-      <div class="card wide"><div class="txt"><div class="t">啟用神燈動畫</div><div class="d">Dock 收合與顯示時使用縮放吸入動畫效果</div></div><div class="ctl"><input type="checkbox" data-key="dockGenie"></div></div>
+    <div class="dock-pane" data-dpane="content">
+      <div class="h3-row"><h3>內容</h3></div>
+      <div class="grid">
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 17v5M8 3h8l-1 6 3 4H6l3-4z"/></svg></div><div class="t">同步工作列釘選</div></div><div class="d">Dock 的固定項目跟 Windows 工作列上的程式一致。</div><div class="ctl"><input type="checkbox" data-key="dockFromTaskbar"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg></div><div class="t">資源回收筒</div></div><div class="d">像 macOS，放在 Dock 最右邊，可把程式拖到上面取消釘選。</div><div class="ctl"><input type="checkbox" data-key="dockExtras"></div></label>
+        <div class="card wide"><div class="txt"><div class="t">開始功能表</div><div class="d">在 Dock 最左側顯示 Windows 開始功能表按鈕</div></div><div class="ctl"><input type="checkbox" data-key="dockStartBtn"></div></div>
+        <div class="card wide"><div class="txt"><div class="t">使用 Auradesktop 開始面板</div><div class="d">用 Auradesktop 開始面板取代 Windows 開始功能表</div></div><div class="ctl"><input type="checkbox" data-key="dockStartAura"></div></div>
+      </div>
     </div>
-    <div class="h3-row"><h3>啟動台</h3><button type="button" class="btn-reset" data-reset="dockLp">恢復預設</button></div>
-    <div class="grid pair">
-      <div class="card wide full"><div class="txt"><div class="t">啟用啟動台</div></div><div class="ctl"><input type="checkbox" data-key="launchpadEnabled"></div></div>
-      <div class="card wide"><div class="txt"><div class="t">啟動台大小</div></div><div class="ctl"><input type="range" min="70" max="130" step="5" data-key="launchpadScale"><span class="num-box val" data-unit="%"></span></div></div>
-      <div class="card wide"><div class="txt"><div class="t">啟動台圖示大小</div></div><div class="ctl"><input type="range" min="70" max="140" step="5" data-key="launchpadIconScale"><span class="num-box val" data-unit="%"></span></div></div>
-    </div>
-    <div class="h3-row"><h3>顯示</h3><button type="button" class="btn-reset" data-reset="dockDisplay">恢復預設</button></div>
-    <div class="grid">
-      <div class="card wide"><div class="txt"><div class="t">顯示策略</div><div class="disp-sub" id="dockDispInfo"></div></div><div class="ctl"><div class="seg" id="dockDispSeg"></div></div></div>
-      <div class="card wide"><div class="txt"><div class="t">開始功能表</div><div class="d">在 Dock 最左側顯示 Windows 開始功能表按鈕</div></div><div class="ctl"><input type="checkbox" data-key="dockStartBtn"></div></div>
+    <div class="dock-pane" data-dpane="notif">
+      <div class="h3-row"><h3>通知</h3></div>
+      <div class="grid">
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="17" cy="7" r="4" fill="#ff3b30" stroke="none"/><rect x="4" y="8" width="12" height="12" rx="3"/></svg></div><div class="t">通知數量角標</div></div><div class="d">在 Dock 圖示右上角顯示未讀通知紅點與數量（支援 Discord、Telegram、Windows 通知等）。</div><div class="ctl"><input type="checkbox" data-key="dockBadges"></div></label>
+        <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div><div class="t">通知提示</div></div><div class="d">收到未讀通知時，圖示會跳動並顯示呼吸光暈提醒。</div><div class="ctl"><input type="checkbox" data-key="dockNotifAlert"></div></label>
+        <div class="card sel"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></div><div class="t">通知提示顏色</div></div><div class="d">選擇未讀通知呼吸光暈的顏色。</div><div class="ctl"><select data-key="dockNotifColor"><option value="orange">橘色</option><option value="white">白色</option><option value="red">紅色</option></select></div></div>
+      </div>
     </div>
   </section>
   <section id="widgets"><div class="sec-hd"><div><h2>桌面小工具</h2><p class="sub">選擇要顯示哪些卡片與放在哪一側</p></div><button type="button" class="btn-reset" data-reset="widgets">恢復預設</button></div>
     <div class="grid">
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="10" width="8" height="11" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/></svg></div><div class="t">顯示桌面小工具</div></div><div class="d">在桌面顯示時鐘、天氣、性能圓環、音樂、月曆、待辦與倒數日。</div><div class="ctl"><input type="checkbox" data-key="showWidgets"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="t">鎖定小工具位置</div></div><div class="d">開啟後防止誤觸拖曳小工具。</div><div class="ctl"><input type="checkbox" data-key="widgetsLocked"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><rect x="6.5" y="7.5" width="5" height="9" rx="1.5"/><rect x="13" y="7.5" width="4.5" height="4" rx="1.2"/></svg></div><div class="t">顯示群組底板</div></div><div class="d">相鄰小工具後方顯示淺黑群組毛玻璃底板。</div><div class="ctl"><input type="checkbox" data-key="widgetGroupBg"></div></label>
       <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></div><div class="txt"><div class="t">位置</div><div class="d">可單獨拖曳每塊小工具任意擺放，靠近上下左右邊緣會自動像積木一樣磁吸拼接</div></div><div class="ctl"><select data-key="widgetsSide"><option value="right">螢幕右側</option><option value="left">螢幕左側</option><option value="custom">自訂拼接（可拖曳）</option></select><button type="button" class="btn-reset" id="wdResetPos">重置位置</button></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">時鐘</div></div><div class="d">顯示目前時間與日期。</div><div class="ctl"><div class="wsize-bar" data-wsize="clock"></div><input type="checkbox" data-card="clock"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 8.2 4 4 0 0 0 6.5 16h11z"/></svg></div><div class="t">天氣</div></div><div class="d">顯示目前氣溫、體感、濕度、風速與更新時間。</div><div class="ctl"><div class="wsize-bar" data-wsize="weather"></div><input type="checkbox" data-card="weather"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/></svg></div><div class="t">性能圓環</div></div><div class="d">即時顯示 CPU、記憶體與顯卡使用率。</div><div class="ctl"><div class="wsize-bar" data-wsize="perf"></div><input type="checkbox" data-card="perf"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="t">桌面音樂</div></div><div class="d">顯示目前播放曲目並支援上下首與播放暫停。</div><div class="ctl"><div class="wsize-bar" data-wsize="music"></div><input type="checkbox" data-card="music"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div class="t">月曆</div></div><div class="d">月視圖，並標示今天。</div><div class="ctl"><div class="wsize-bar" data-wsize="calendar"></div><input type="checkbox" data-card="calendar"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></svg></div><div class="t">待辦事項</div></div><div class="d">記錄今天要做的事，可勾選與刪除。</div><div class="ctl"><div class="wsize-bar" data-wsize="todo"></div><input type="checkbox" data-card="todo"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg></div><div class="t">倒數日</div></div><div class="d">倒數到重要的日子，例如考試或生日。</div><div class="ctl"><div class="wsize-bar" data-wsize="countdown"></div><input type="checkbox" data-card="countdown"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">時鐘</div><button type="button" class="wd-info" data-wid="clock" data-wtitle="時鐘" data-wdesc="顯示目前時間與日期，並可新增其他地區時鐘。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="clock"></div><input type="checkbox" data-card="clock"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 8.2 4 4 0 0 0 6.5 16h11z"/></svg></div><div class="t">天氣</div><button type="button" class="wd-info" data-wid="weather" data-wtitle="天氣" data-wdesc="顯示目前氣溫與天氣。更換城市後直接顯示新的地區；按 × 回到自動定位。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="weather"></div><input type="checkbox" data-card="weather"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/></svg></div><div class="t">性能圓環</div><button type="button" class="wd-info" data-wid="perf" data-wtitle="性能圓環" data-wdesc="選擇要即時顯示的硬體監控數據（最多同時顯示 3 項）。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="perf"></div><input type="checkbox" data-card="perf"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="t">桌面音樂</div><button type="button" class="wd-info" data-wid="music" data-wtitle="桌面音樂" data-wdesc="顯示目前播放曲目，可設定是否顯示音量控制條。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="music"></div><input type="checkbox" data-card="music"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div class="t">月曆</div></div><div class="ctl"><div class="wsize-bar" data-wsize="calendar"></div><input type="checkbox" data-card="calendar"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></svg></div><div class="t">待辦事項</div></div><div class="ctl"><div class="wsize-bar" data-wsize="todo"></div><input type="checkbox" data-card="todo"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg></div><div class="t">倒數日</div></div><div class="ctl"><div class="wsize-bar" data-wsize="countdown"></div><input type="checkbox" data-card="countdown"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></div><div class="t">計時器／碼錶</div></div><div class="ctl"><div class="wsize-bar" data-wsize="timer"></div><input type="checkbox" data-card="timer"></div></div>
     </div>
   </section>
   <section id="island"><div class="sec-hd"><div><h2>靈動島</h2><p class="sub">設定大小、顯示螢幕、展開方式與動畫效果</p></div><button type="button" class="btn-reset" data-reset="island">恢復預設</button></div>
@@ -513,6 +671,9 @@
     <div class="grid">
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">顯示時鐘</div></div><div class="d">沒有音樂播放時，僅於收合狀態顯示目前時間（展開後不顯示）。</div><div class="ctl"><input type="checkbox" data-key="islandClock"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="#30d158" stroke="none"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">顯示狀態指示燈</div></div><div class="d">同步在靈動島顯示單一指示燈，優先級：紫（分享螢幕）＞紅（螢幕錄製）＞綠（相機）＞橘（麥克風）。</div><div class="ctl"><input type="checkbox" data-key="islandPrivacy"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg></div><div class="t">音量調整</div></div><div class="d">展開靈動島時顯示系統音量滑桿。</div><div class="ctl"><input type="checkbox" data-key="islandVolSlider"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="8" rx="4"/></svg></div><div class="t">深色背景邊框</div></div><div class="d">周圍為大面積深黑背景時，自動加上微亮灰框區隔輪廓（參考 iOS）。</div><div class="ctl"><input type="checkbox" data-key="islandDarkBorder"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></div><div class="t">計時器與碼錶</div></div><div class="d">將桌面小工具執行中的計時器或碼錶同步顯示於靈動島（無音樂時顯示於島內，有音樂時右側分離出圓形泡泡）。</div><div class="ctl"><input type="checkbox" data-key="islandTimer"></div></label>
     </div>
     <p class="hint">播放音樂時，島上會有隨聲音跳動的音訊條；展開後可控制上一首、播放暫停與下一首。</p>
     <div class="h3-row"><h3>大小</h3><button type="button" class="btn-reset" data-reset="islSize">恢復預設</button></div>
@@ -630,26 +791,25 @@ const applyTheme = (t) => {
 try { const _ct = localStorage.getItem('dgUiTheme'); if (_ct) applyTheme(_ct); } catch {}
 dg.cfg.onChange((k, v) => { if (k === 'uiTheme') applyTheme(v); });
 const PRESETS = {
-  general: { uiTheme: 'gaussian', dblClickHideIcons: false, hideFromCapture: false },
-  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true }, menubarOrder: ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
+  general: { uiTheme: 'gaussian', startPanel: false, altTab: false, dblClickHideIcons: false, hideFromCapture: false },
+  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true }, menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'] },
   mbBehavior: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true },
   mbClockFmt: { menubarClockFmt: 'default' },
-  mbItems: { menubarItems: { logo: true, app: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true } },
-  mbOrder: { menubarOrder: ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'] },
+  mbItems: { menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true } },
+  mbOrder: { menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'] },
   taskbar: { taskbar: 'off', taskbarColor: '#212121', taskbarAlpha: 40 },
   dockSize: { dockSize: 42, dockGap: 8 },
   dockPos: { dockPos: 'bottom', dockAlign: 'center', dockBottom: 6 },
   dockReflect: { dockReflect: false, dockReflectScale: 50, dockReflectOpacity: 50 },
   dockShape: { dockRadius: 22 },
   dockAnim: { dockGenie: false },
-  dockLp: { launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100 },
-  dockDisplay: { dockAll: true, dockStartBtn: true },
+  dockDisplay: { dockAll: true, dockDisplay: 'follow', dockStartBtn: true, dockStartAura: false },
   dockBehavior: { dockShowFs: false, dockShowMax: true, dockAutoHide: false, hideTaskbar: true, dockAll: true, dockFromTaskbar: true, dockMagnify: false, dockPreview: true, dockExtras: true },
   islSize: { islandSize: 'md', islandWidth: 100 },
   islDisplay: { islandDisplay: 'follow', islandShowFs: false, islandShowMax: false, islandHideMax: true },
   islExpand: { islandExpandMode: 'click' },
   islAnim: { islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' },
-  islContent: { islandClock: false, islandPrivacy: true },
+  islContent: { islandClock: false, islandPrivacy: true, islandVolSlider: false, islandDarkBorder: true },
   glass: {
     glassThickness: 20, glassDist: 0.05, glassIor: 1.4, glassDispersion: 7,
     glassTint: '#ffffff', glassTintAlpha: 0, glassBlur: 1, glassBlurEdge: true,
@@ -667,10 +827,11 @@ const PRESETS = {
     glassTint: '#ffffff', glassTintAlpha: 0, glassBlur: 1, glassBlurEdge: true,
     glassLightIntensity: 35, glassLightAngle: 135, glassReflect: 20, glassReflectSharp: 50,
     glassBorderWidth: 1, glassBorderAlpha: 24, glassShadow: 28, glassShadowSpread: 16,
-    dockGenie: false, launchpadEnabled: false, launchpadScale: 100, launchpadIconScale: 100, dockStartBtn: true, dockBadges: true, dockNotifAlert: true
+    dockGenie: false, launchpadEnabled: false, launchpadShowInDock: false, launchpadScale: 100, launchpadIconScale: 100, dockStartBtn: true, dockStartAura: false, dockBadges: true, dockNotifAlert: true, dockNotifColor: 'orange'
   },
   widgets: { showWidgets: false, widgetsSide: 'right', widgetsLocked: false, widgetsPos: null, widgetLayout: null, widgetSizes: { clock: '2x2', weather: '2x2', perf: '2x2', music: '2x2', calendar: '2x2', todo: '2x2', countdown: '2x2' }, widgetCards: { clock: true, weather: true, perf: true, music: true, calendar: true, todo: true, countdown: true } },
-  island: { showIsland: true, islandNotch: false, islandClock: false, islandPrivacy: true, islandShowFs: false, islandShowMax: false, islandHideMax: true, islandSize: 'md', islandWidth: 100, islandDisplay: 'follow', islandExpandMode: 'click', islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' }
+  island: { showIsland: true, islandNotch: false, islandClock: false, islandPrivacy: true, islandVolSlider: false, islandDarkBorder: true, islandShowFs: false, islandShowMax: false, islandHideMax: true, islandSize: 'md', islandWidth: 100, islandDisplay: 'follow', islandExpandMode: 'click', islandHoverDelay: 0.3, islandSpeed: 'normal', islandBounce: 'normal' },
+  wallpaper: { wpEnabled: false, wpPaused: false, wpDisplay: 'all', wpFit: 'cover', wpVolume: 0, wpBright: {}, wpMuted: true, wpSpeed: 1, wpPauseFs: true, wpPauseMax: true, wpMouse: true }
 };
 const showVal = (el) => {
   const scope = el.closest('.gitem') || el.parentElement;
@@ -716,11 +877,22 @@ function bind() {
     '2x4': '<rect x="6.5" y="1.5" width="15" height="21" rx="3.2"/><rect x="9" y="4.2" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M9 11.5h10M9 14.5h10M9 17.5h7"/>',
     '4x2': '<rect x="1.5" y="2.5" width="25" height="19" rx="3.6"/><rect x="4.4" y="5.4" width="3.4" height="2.8" rx=".7" fill="currentColor" stroke="none"/><path d="M4.4 12.4h19.2M4.4 15.4h19.2M4.4 18.2h12.5"/>'
   };
+  const ALL_WS = ['1x1', '2x1', '1x2', '4x1', '2x2', '2x4', '4x2'];
+  const ALLOWED_WS = {
+    clock: ['1x1', '2x1', '4x1', '2x2', '2x4', '4x2'],
+    weather: ['1x1', '2x1', '4x1', '2x2', '4x2'],
+    perf: ['1x1', '2x1', '4x1', '2x2', '4x2'],
+    calendar: ['1x1', '2x2', '2x4', '4x2'],
+    todo: ['1x1', '2x1', '1x2', '2x2', '2x4', '4x2'],
+    timer: ['2x2', '2x4', '4x2'],
+  };
   for (const el of $$('[data-wsize]')) {
     const k = el.dataset.wsize;
     const raw = (cfg.widgetSizes || {})[k];
-    const cur = (raw === '1x1' || raw === '2x1' || raw === '1x2' || raw === '2x2' || raw === '2x4' || raw === '4x1' || raw === '4x2') ? raw : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[raw] || '2x2');
-    el.innerHTML = ['1x1', '2x1', '1x2', '4x1', '2x2', '2x4', '4x2'].map((sz) => `<button type="button" data-sz="${sz}" title="${sz.replace('x', '×')}" class="${cur === sz ? 'on' : ''}"><svg viewBox="0 0 28 24">${WS_SVG[sz]}</svg></button>`).join('');
+    const ok = ALLOWED_WS[k] || ALL_WS;
+    const mapped = (raw === '1x1' || raw === '2x1' || raw === '1x2' || raw === '2x2' || raw === '2x4' || raw === '4x1' || raw === '4x2') ? raw : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[raw] || '2x2');
+    const cur = ok.includes(mapped) ? mapped : (ok.includes('2x2') ? '2x2' : ok[0]);
+    el.innerHTML = ok.map((sz) => `<button type="button" data-sz="${sz}" title="${sz.replace('x', '×')}" class="${cur === sz ? 'on' : ''}"><svg viewBox="0 0 28 24">${WS_SVG[sz]}</svg></button>`).join('');
     $$('button', el).forEach((b) => b.onclick = () => {
       const sz = b.dataset.sz;
       cfg.widgetSizes = { ...(cfg.widgetSizes || {}), [k]: sz };
@@ -735,10 +907,12 @@ function bind() {
   syncClockFmt();
   drawMbOrder();
 }
-const MB_ORDER_DEF = ['search', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'net', 'cc'];
-const MB_LABELS = { bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', search: '搜尋', cc: '控制中心' };
+const MB_ORDER_DEF = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'];
+const MB_LABELS = { weather: '天氣', bt: '藍牙', bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', search: '搜尋', cc: '控制中心' };
 const MB_ICONS = {
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+  weather: '<svg viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/></svg>',
+  bt: '<svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg>',
   bat: '<svg viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 10.5v3"/><rect x="4" y="9" width="12" height="6" rx="1" fill="#fff" stroke="none"/></svg>',
   perf: '<svg viewBox="0 0 24 24"><path d="M3 13h4l2.5-6 4 11 2.5-5H21"/></svg>',
   snip: '<svg viewBox="0 0 24 24"><path d="M4 9V6a2 2 0 0 1 2-2h3M15 4h3a2 2 0 0 1 2 2v3M20 15v3a2 2 0 0 1-2 2h-3M9 20H6a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="2.8"/></svg>',
@@ -961,18 +1135,30 @@ async function drawDisplays() {
     sel.value = cfg.display === 'primary' || !list.some((d) => d.id === cfg.display) ? 'primary' : String(cfg.display);
   }
   const shortLabel = (d, i) => `螢幕 ${i + 1}`;
+  function syncDispSeg(seg, list, activeKey, onPick) {
+    if (!seg) return;
+    const sig = list.map((d) => d.id).join(',');
+    if (seg.dataset.sig !== sig) {
+      const th = seg.querySelector('.pill-thumb');
+      seg.innerHTML = list.map((d, i) => `<button type="button" data-d="${d.id}">${shortLabel(d, i)}</button>`).join('') + `<button type="button" data-d="all">全部螢幕</button>`;
+      if (th) seg.prepend(th);
+      seg.dataset.sig = sig;
+      $$('button', seg).forEach((b) => b.onclick = () => onPick(b.dataset.d));
+    }
+    $$('button', seg).forEach((b) => b.classList.toggle('on', b.dataset.d === String(activeKey)));
+  }
   // Dock display strategy
   const dSeg = $('#dockDispSeg'), dInfo = $('#dockDispInfo');
   if (dSeg) {
     const isAll = cfg.dockAll !== false;
-    const curD = cfg.display === 'primary' ? (list[0] ? list[0].id : 'primary') : cfg.display;
-    dSeg.innerHTML = list.map((d, i) => `<button type="button" data-d="${d.id}" class="${!isAll && curD === d.id ? 'on' : ''}">${shortLabel(d, i)}</button>`).join('') + `<button type="button" data-d="all" class="${isAll ? 'on' : ''}">全部螢幕</button>`;
-    if (dInfo) dInfo.textContent = isAll ? `全部螢幕（共 ${list.length} 個螢幕）` : ((list.find((x) => x.id === curD) || list[0] || {}).label || '');
-    $$('button', dSeg).forEach((b) => b.onclick = () => {
-      if (b.dataset.d === 'all') { cfg.dockAll = true; dg.cfg.set('dockAll', true); }
-      else { cfg.dockAll = false; cfg.display = +b.dataset.d; dg.cfg.set('dockAll', false); dg.cfg.set('display', cfg.display); }
+    const dMode = cfg.dockDisplay ?? 'follow';
+    const curD = dMode === 'follow' ? (cfg.display === 'primary' ? (list[0] ? list[0].id : 'primary') : cfg.display) : +dMode;
+    syncDispSeg(dSeg, list, isAll ? 'all' : curD, (d) => {
+      if (d === 'all') { cfg.dockAll = true; dg.cfg.set('dockAll', true); }
+      else { cfg.dockAll = false; cfg.dockDisplay = +d; dg.cfg.set('dockAll', false); dg.cfg.set('dockDisplay', +d); }
       drawDisplays();
     });
+    if (dInfo) dInfo.textContent = isAll ? `全部螢幕（共 ${list.length} 個螢幕）` : ((list.find((x) => x.id === curD) || list[0] || {}).label || '');
   }
   // Island display strategy
   const iSeg = $('#islandDispSeg'), iInfo = $('#islandDispInfo');
@@ -980,12 +1166,11 @@ async function drawDisplays() {
     const mode = cfg.islandDisplay ?? 'follow';
     const isAll = mode === 'all';
     const curId = mode === 'follow' ? (cfg.display === 'primary' ? (list[0] ? list[0].id : null) : cfg.display) : +mode;
-    iSeg.innerHTML = list.map((d, i) => `<button type="button" data-d="${d.id}" class="${!isAll && curId === d.id ? 'on' : ''}">${shortLabel(d, i)}</button>`).join('') + `<button type="button" data-d="all" class="${isAll ? 'on' : ''}">全部螢幕</button>`;
-    if (iInfo) iInfo.textContent = isAll ? `全部螢幕（共 ${list.length} 個螢幕）` : ((list.find((x) => x.id === curId) || list[0] || {}).label || '');
-    $$('button', iSeg).forEach((b) => b.onclick = () => {
-      const val = b.dataset.d === 'all' ? 'all' : +b.dataset.d;
+    syncDispSeg(iSeg, list, isAll ? 'all' : curId, (d) => {
+      const val = d === 'all' ? 'all' : +d;
       cfg.islandDisplay = val; dg.cfg.set('islandDisplay', val); drawDisplays();
     });
+    if (iInfo) iInfo.textContent = isAll ? `全部螢幕（共 ${list.length} 個螢幕）` : ((list.find((x) => x.id === curId) || list[0] || {}).label || '');
   }
 }
 const dispSel = $('#display');
@@ -1187,19 +1372,81 @@ function wireMbPins() {
     document.body.classList.toggle('pl-max', on); cur = -2;
     try { window.chrome.webview.postMessage('settings:win\n0\n' + JSON.stringify([on ? 'fs1' : 'fs0'])); } catch {} // the window itself goes full screen
   };
-  $$('#plCtl button').forEach((b) => b.onclick = () => dg.media.cmd(b.dataset.c));
+  let ppLockUntil = 0;
+  $$('#plCtl button').forEach((b) => b.onclick = () => {
+    if (b.dataset.c === 'playpause' && m && !m.none) {
+      m = { ...m, playing: !m.playing };
+      ppLockUntil = Date.now() + 650;
+      const play = !!m.playing;
+      cd.classList.toggle('playing', play);
+      cd.style.animationPlayState = play ? 'running' : 'paused';
+      $('#plCtl').classList.toggle('on', play);
+    }
+    dg.media.cmd(b.dataset.c);
+  });
   const vol = $('#plVol'), volN = $('#plVolN'); let volHeld = 0;
   const drawVol = (v) => { vol.value = v; volN.textContent = v + '%'; };
   vol.oninput = () => { volHeld = Date.now() + 800; volN.textContent = vol.value + '%'; dg.vol.set(+vol.value / 100); };
-  const seek = $('#plSeek i'), now = $('#plNow'), total = $('#plDur');
+  const seekTrack = $('#plSeek'), seek = $('#plSeek i'), now = $('#plNow'), total = $('#plDur');
   const mmss = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  let plSeeking = false;
   const drawBar = () => {
+    if (plSeeking) return;
     const dur = !m || m.none ? 0 : +m.dur || 0;
     $('#plBar').style.visibility = dur > 0 ? '' : 'hidden';
     if (!(dur > 0)) return;
     const p = Math.max(0, position());
     seek.style.width = Math.min(100, p / dur * 100) + '%'; now.textContent = mmss(p); total.textContent = '-' + mmss(Math.max(0, dur - p));
   };
+  if (seekTrack) {
+    let dragPct = 0;
+    const pctAt = (clientX) => {
+      const r = seekTrack.getBoundingClientRect();
+      return r.width > 0 ? Math.max(0, Math.min(1, (clientX - r.left) / r.width)) : 0;
+    };
+    const preview = (pct) => {
+      const dur = !m || m.none ? 0 : +m.dur || 0;
+      seek.style.width = (pct * 100).toFixed(2) + '%';
+      if (dur > 0) {
+        const p = pct * dur;
+        now.textContent = mmss(p);
+        total.textContent = '-' + mmss(Math.max(0, dur - p));
+      }
+    };
+    seekTrack.addEventListener('pointerdown', (e) => {
+      const dur = !m || m.none ? 0 : +m.dur || 0;
+      if (e.button !== 0 || !(dur > 0)) return;
+      e.stopPropagation();
+      plSeeking = true;
+      seekTrack.classList.add('dragging');
+      try { seekTrack.setPointerCapture(e.pointerId); } catch {}
+      dragPct = pctAt(e.clientX);
+      preview(dragPct);
+    });
+    seekTrack.addEventListener('pointermove', (e) => {
+      if (!plSeeking) return;
+      e.stopPropagation();
+      dragPct = pctAt(e.clientX);
+      preview(dragPct);
+    });
+    const finishSeek = (e, commit) => {
+      if (!plSeeking) return;
+      if (e) e.stopPropagation();
+      plSeeking = false;
+      seekTrack.classList.remove('dragging');
+      try { if (e && seekTrack.hasPointerCapture(e.pointerId)) seekTrack.releasePointerCapture(e.pointerId); } catch {}
+      const dur = !m || m.none ? 0 : +m.dur || 0;
+      if (commit && dur > 0) {
+        const sec = Math.max(0, Math.min(dur, Math.round(dragPct * dur)));
+        m.pos = sec; m.posf = sec; m.upd = Date.now();
+        sync.k = '';
+        preview(dragPct);
+        dg.media.cmd('seek:' + sec);
+      }
+    };
+    seekTrack.addEventListener('pointerup', (e) => finishSeek(e, true));
+    seekTrack.addEventListener('pointercancel', (e) => finishSeek(e, false));
+  }
   const volBox = $('#plVolBox'), lyrBtn = $('#plLyrBtn');
   $('#plVolBtn').onclick = () => volBox.classList.toggle('open');
   addEventListener('pointerdown', (e) => { if (!volBox.contains(e.target)) volBox.classList.remove('open'); });
@@ -1383,8 +1630,10 @@ function wireMbPins() {
   }
   function tick() {
     const none = !m || m.none || !m.title;
-    cd.classList.toggle('playing', !none && !!m.playing);
-    $('#plCtl').classList.toggle('on', !none && !!m.playing);
+    const isPlaying = !none && !!m.playing;
+    cd.classList.toggle('playing', isPlaying);
+    cd.style.animationPlayState = isPlaying ? 'running' : 'paused';
+    $('#plCtl').classList.toggle('on', isPlaying);
     const title = none ? '' : m.title, artist = none ? '' : cleanArtist(m.artist);
     if (tEl.textContent !== title) tEl.textContent = tEl.title = title;
     if (aEl.textContent !== artist) aEl.textContent = aEl.title = artist;
@@ -1418,8 +1667,472 @@ function wireMbPins() {
     if (!sec.classList.contains('on')) { if (document.body.classList.contains('pl-max')) setMax(false); return; }
     if (polling) return;
     polling = true;
-    try { const o = dg.vol && await dg.vol.get(); if (o && Date.now() > volHeld) drawVol(o.m ? 0 : Math.round(o.v * 100)); const x = await dg.media.last(); if (x) m = x; if (sec.classList.contains('on')) { tick(); drawBar(); } } finally { polling = false; }
+    try { const o = dg.vol && await dg.vol.get(); if (o && Date.now() > volHeld) drawVol(o.m ? 0 : Math.round(o.v * 100)); const x = await dg.media.last(); if (x) m = (Date.now() < ppLockUntil && m && !m.none && x.title === m.title) ? { ...x, playing: m.playing } : x; if (sec.classList.contains('on')) { tick(); drawBar(); } } finally { polling = false; }
   }, 300);
+})();
+
+document.querySelectorAll('#dockTabs button').forEach((btn) => {
+  btn.onclick = () => {
+    document.querySelectorAll('#dockTabs button').forEach((b) => b.classList.toggle('on', b === btn));
+    document.querySelectorAll('.dock-pane').forEach((pn) => pn.classList.toggle('on', pn.dataset.dpane === btn.dataset.dtab));
+  };
+});
+
+(() => {
+  const WORLD_TZ = [
+    ['東京', 'Asia/Tokyo'], ['首爾', 'Asia/Seoul'], ['新加坡', 'Asia/Singapore'],
+    ['香港', 'Asia/Hong_Kong'], ['上海', 'Asia/Shanghai'], ['曼谷', 'Asia/Bangkok'],
+    ['倫敦', 'Europe/London'], ['巴黎', 'Europe/Paris'], ['柏林', 'Europe/Berlin'],
+    ['紐約', 'America/New_York'], ['洛杉磯', 'America/Los_Angeles'], ['雪梨', 'Australia/Sydney'],
+  ];
+  function renderWdOpts(wid) {
+    const box = document.getElementById('wdInfoBody');
+    if (!box) return;
+    box.innerHTML = '';
+    if (wid === 'clock') {
+      const list = Array.isArray(cfg.widgetClocks) ? cfg.widgetClocks : [];
+      const srow = document.createElement('div'); srow.className = 'wd-opt-row';
+      const sinp = document.createElement('input'); sinp.type = 'text'; sinp.placeholder = '搜尋城市或時區…';
+      srow.appendChild(sinp);
+      const row = document.createElement('div'); row.className = 'wd-opt-row';
+      const sel = document.createElement('select');
+      const fillTz = (kw) => {
+        const k = (kw || '').trim().toLowerCase();
+        sel.innerHTML = '';
+        const hits = WORLD_TZ.filter(([label, tz]) => !k || label.toLowerCase().includes(k) || tz.toLowerCase().includes(k));
+        for (const [label, tz] of hits) {
+          const o = document.createElement('option'); o.value = tz; o.textContent = label + ' (' + tz + ')'; sel.appendChild(o);
+        }
+        if (!hits.length) {
+          const o = document.createElement('option'); o.value = ''; o.textContent = '找不到相符地區'; o.disabled = true; sel.appendChild(o);
+        }
+      };
+      fillTz('');
+      sinp.oninput = () => fillTz(sinp.value);
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'wd-opt-add'; add.textContent = '新增';
+      add.onclick = () => {
+        const tz = sel.value; if (!tz) return;
+        const label = (WORLD_TZ.find((x) => x[1] === tz) || [tz])[0];
+        const cur = Array.isArray(cfg.widgetClocks) ? cfg.widgetClocks.slice() : [];
+        if (cur.some((x) => x.tz === tz)) return;
+        cur.push({ label, tz });
+        cfg.widgetClocks = cur; dg.cfg.set('widgetClocks', cur);
+        renderWdOpts('clock');
+      };
+      row.append(sel, add);
+      const chips = document.createElement('div'); chips.className = 'wd-opt-list';
+      list.forEach((it, idx) => {
+        const c = document.createElement('span'); c.className = 'wd-opt-chip';
+        c.textContent = it.label || it.tz;
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+        x.onclick = () => {
+          const cur = (Array.isArray(cfg.widgetClocks) ? cfg.widgetClocks : []).filter((_, j) => j !== idx);
+          cfg.widgetClocks = cur; dg.cfg.set('widgetClocks', cur);
+          renderWdOpts('clock');
+        };
+        c.appendChild(x); chips.appendChild(c);
+      });
+      box.append(srow, row, chips);
+    } else if (wid === 'weather') {
+      const city = typeof cfg.widgetWeatherCity === 'string' ? cfg.widgetWeatherCity : '';
+      const row = document.createElement('div'); row.className = 'wd-opt-row';
+      const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '輸入城市名稱（例如 Tokyo、London）';
+      const add = document.createElement('button'); add.type = 'button'; add.className = 'wd-opt-add'; add.textContent = '更換';
+      const setCity = (v) => {
+        cfg.widgetWeatherCity = v; dg.cfg.set('widgetWeatherCity', v);
+        cfg.widgetWeatherCities = []; dg.cfg.set('widgetWeatherCities', []);
+        renderWdOpts('weather');
+      };
+      const doAdd = () => { const v = inp.value.trim(); if (v) setCity(v); };
+      add.onclick = doAdd;
+      inp.onkeydown = (ev) => { if (ev.key === 'Enter') doAdd(); };
+      row.append(inp, add);
+      const chips = document.createElement('div'); chips.className = 'wd-opt-list';
+      if (city) {   // × goes back to the automatic location
+        const c = document.createElement('span'); c.className = 'wd-opt-chip';
+        c.textContent = city;
+        const x = document.createElement('button'); x.type = 'button'; x.textContent = '×';
+        x.onclick = () => setCity('');
+        c.appendChild(x); chips.appendChild(c);
+      }
+      box.append(row, chips);
+    } else if (wid === 'perf') {
+      const cur = (cfg.widgetPerfMetrics && typeof cfg.widgetPerfMetrics === 'object') ? { ...cfg.widgetPerfMetrics } : { cpu: true, ram: true, gpu: true, vram: false };
+      for (const [key, label] of [['cpu', 'CPU 使用率'], ['ram', '記憶體 (RAM)'], ['gpu', 'GPU 使用率'], ['vram', '顯存 (VRAM)']]) {
+        const row = document.createElement('label'); row.className = 'wd-opt-tg';
+        const sp = document.createElement('span'); sp.textContent = label;
+        const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = key === 'vram' ? !!cur[key] : cur[key] !== false;
+        ck.onchange = () => {
+          const next = { ...(cfg.widgetPerfMetrics || { cpu: true, ram: true, gpu: true, vram: false }), [key]: ck.checked };
+          const cnt = ['cpu', 'ram', 'gpu', 'vram'].filter((k) => k === 'vram' ? !!next[k] : next[k] !== false).length;
+          if (cnt === 0) { next[key] = true; ck.checked = true; return; }
+          if (cnt > 3) { next[key] = false; ck.checked = false; return; }
+          cfg.widgetPerfMetrics = next; dg.cfg.set('widgetPerfMetrics', next);
+        };
+        row.append(sp, ck); box.appendChild(row);
+      }
+    } else if (wid === 'music') {
+      const row = document.createElement('label'); row.className = 'wd-opt-tg';
+      const sp = document.createElement('span'); sp.textContent = '顯示音量控制條';
+      const ck = document.createElement('input'); ck.type = 'checkbox'; ck.checked = !!cfg.widgetMusicVol;
+      ck.onchange = () => {
+        cfg.widgetMusicVol = ck.checked; dg.cfg.set('widgetMusicVol', ck.checked);
+      };
+      row.append(sp, ck); box.appendChild(row);
+    }
+  }
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest('.wd-info');
+    if (btn) {
+      e.preventDefault(); e.stopPropagation();
+      const m = document.getElementById('wdInfoModal');
+      if (!m) return;
+      document.getElementById('wdInfoTitle').textContent = btn.dataset.wtitle || '';
+      document.getElementById('wdInfoDesc').textContent = btn.dataset.wdesc || '';
+      renderWdOpts(btn.dataset.wid || '');
+      m.classList.add('show');
+      return;
+    }
+    const m = document.getElementById('wdInfoModal');
+    if (m && m.classList.contains('show') && (e.target === m || e.target.closest('#wdInfoClose'))) {
+      m.classList.remove('show');
+    }
+  });
+})();
+
+(() => {
+  function syncThumb(group, instant) {
+    if (!group) return;
+    const on = group.querySelector('button.on');
+    if (!on) return;
+    const w = on.offsetWidth;
+    if (!w) return;
+    const x = on.offsetLeft;
+    let th = group.querySelector('.pill-thumb');
+    const created = !th;
+    if (created) {
+      th = document.createElement('span');
+      th.className = 'pill-thumb';
+      group.classList.add('has-thumb');
+      group.prepend(th);
+    }
+    const snap = instant || created || !th.dataset.ready;
+    if (snap) th.style.transition = 'none';
+    th.style.width = w + 'px';
+    th.style.transform = 'translate3d(' + x + 'px, 0, 0)';
+    th.dataset.ready = '1';
+    if (snap) { void th.offsetWidth; th.style.transition = ''; }
+  }
+  function syncAllThumbs(instant, skip) {
+    document.querySelectorAll('.seg, .subtabs').forEach((g) => { if (g !== skip) syncThumb(g, instant); });
+  }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.seg button, .subtabs button');
+    if (b) {
+      const g = b.parentElement;
+      requestAnimationFrame(() => syncThumb(g, false));
+      if (g && (g.id === 'dockTabs' || g.id === 'glassTabs')) {
+        setTimeout(() => syncAllThumbs(true, g), 20);
+      }
+    }
+    if (e.target.closest('nav button, #nav button')) setTimeout(() => syncAllThumbs(true), 40);
+  });
+  const obs = new MutationObserver((muts) => {
+    const seen = new Set();
+    for (const m of muts) {
+      if (m.target && m.target.tagName === 'BUTTON' && m.target.parentElement && (m.target.parentElement.classList.contains('seg') || m.target.parentElement.classList.contains('subtabs'))) {
+        seen.add(m.target.parentElement);
+      }
+    }
+    seen.forEach((g) => syncThumb(g, false));
+  });
+  obs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('resize', () => syncAllThumbs(true));
+  setTimeout(() => syncAllThumbs(true), 120);
+  setTimeout(() => syncAllThumbs(true), 450);
+})();
+
+(() => {
+  if (!dg.wp) return;
+  const grid = document.getElementById('wpGrid');
+  const statusEl = document.getElementById('wpStatus');
+  const statusTxt = document.getElementById('wpStatusTxt');
+  const nowName = document.getElementById('wpNowName');
+  const pauseBtn = document.getElementById('wpPauseBtn');
+  const stopBtn = document.getElementById('wpStopBtn');
+  const msgEl = document.getElementById('wpMsg');
+  const dropEl = document.getElementById('wpDrop');
+  const urlRow = document.getElementById('wpUrlRow');
+  const urlIn = document.getElementById('wpUrlIn');
+  const urlTitle = document.getElementById('wpUrlTitle');
+  const dispSel = document.getElementById('wpDisplay');
+  let wpFilter = 'all';
+  let wpState = null;
+  let msgTimer = 0;
+  const thumbCache = new Map();
+
+  function showMsg(txt, ok) {
+    if (!msgEl) return;
+    clearTimeout(msgTimer);
+    msgEl.textContent = txt || '';
+    msgEl.classList.toggle('ok', !!ok);
+    msgEl.classList.toggle('show', !!txt);
+    if (txt) msgTimer = setTimeout(() => msgEl.classList.remove('show'), 4500);
+  }
+
+  async function fillDisplays() {
+    if (!dispSel || !dg.displays) return;
+    try {
+      const list = await dg.displays();
+      const cur = cfg.wpDisplay || 'all';
+      dispSel.innerHTML = '<option value="all">所有螢幕（同步）</option><option value="primary">主要螢幕</option>';
+      for (const d of (list || [])) {
+        const o = document.createElement('option');
+        o.value = String(d.id);
+        o.textContent = d.label;
+        dispSel.appendChild(o);
+      }
+      dispSel.value = cur;
+      if (dispSel.value !== cur) dispSel.value = 'all';
+      brightCards(list || []);
+    } catch {}
+  }
+
+  // One brightness slider per screen, under the volume card.
+  function brightCards(list) {
+    let after = document.querySelector('[data-key="wpVolume"]').closest('.card');
+    document.querySelectorAll('.wp-bright').forEach((x) => x.remove());
+    for (const d of list) {
+      const card = document.createElement('div');
+      card.className = 'card wide wp-bright';
+      card.innerHTML = '<div class="txt"><div class="t">螢幕亮度</div><div class="d"></div></div><div class="ctl"><input type="range" min="20" max="100" step="1"><span class="val"></span></div>';
+      card.querySelector('.d').textContent = d.label;
+      const rg = card.querySelector('input'), val = card.querySelector('.val');
+      rg.value = (cfg.wpBright || {})[d.id] ?? 100;
+      val.textContent = rg.value + '%';
+      rg.oninput = () => {
+        val.textContent = rg.value + '%';
+        cfg.wpBright = { ...(cfg.wpBright || {}), [d.id]: +rg.value };
+        dg.cfg.set('wpBright', cfg.wpBright);
+      };
+      after.after(card);
+      after = card;
+    }
+  }
+
+  function typeLabel(t) {
+    return t === 'builtin' ? '內建' : t === 'video' ? '影片' : t === 'web' ? '網頁' : '網址';
+  }
+
+  let wpGridSig = '';
+  function renderWp() {
+    if (!wpState || !grid) return;
+    const list = wpState.library || [];
+    const activeItem = list.find((x) => x.id === wpState.activeId);
+    const enabled = !!wpState.enabled;
+    const paused = !!wpState.paused;
+    const autoPaused = !!wpState.autoPaused;
+
+    const ck = document.getElementById('wpEnabledCk');
+    if (ck) ck.checked = enabled && !!activeItem;
+    if (nowName) nowName.textContent = activeItem ? ('目前：' + activeItem.title + '（' + typeLabel(activeItem.type) + '）') : '尚未匯入或選擇桌布';
+    if (statusEl && statusTxt) {
+      statusEl.classList.remove('on', 'paused');
+      if (!enabled || !activeItem) { statusTxt.textContent = '已關閉'; }
+      else if (paused) { statusEl.classList.add('paused'); statusTxt.textContent = '已暫停'; }
+      else if (autoPaused) { statusEl.classList.add('paused'); statusTxt.textContent = '自動暫停中'; }
+      else { statusEl.classList.add('on'); statusTxt.textContent = '執行中'; }
+    }
+    if (pauseBtn) {
+      pauseBtn.style.display = (enabled && activeItem) ? '' : 'none';
+      pauseBtn.textContent = paused ? '繼續播放' : '暫停';
+    }
+    if (stopBtn) stopBtn.style.display = (enabled && activeItem) ? '' : 'none';
+
+    const sig = JSON.stringify([list, wpState.activeId, enabled, wpFilter]);
+    if (sig === wpGridSig) return;
+    wpGridSig = sig;
+    grid.innerHTML = '';
+    if (!list.length) {
+      const em = document.createElement('div');
+      em.className = 'wp-empty';
+      em.textContent = '尚未匯入任何影片或網頁桌布，請點擊上方匯入或直接拖曳檔案進來。';
+      grid.appendChild(em);
+      return;
+    }
+
+    for (const it of list) {
+      const isActive = enabled && it.id === wpState.activeId;
+      const card = document.createElement('div');
+      card.className = 'wp-card' + (isActive ? ' active' : '');
+
+      const thumb = document.createElement('div');
+      thumb.className = 'wp-thumb';
+      const ph = document.createElement('div');
+      ph.className = 'wp-thumb-ph';
+      ph.style.background = it.type === 'video'
+        ? 'linear-gradient(135deg,#1e1b4b,#0f172a)'
+        : 'linear-gradient(135deg,#0c4a6e,#1e293b)';
+      ph.innerHTML = it.type === 'video'
+        ? '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9.5 5 2.5-5 2.5z" fill="currentColor" stroke="none"/></svg>'
+        : '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 3.5 9 14 14 0 0 1-3.5 9 14 14 0 0 1-3.5-9A14 14 0 0 1 12 3z"/></svg>';
+      thumb.appendChild(ph);
+      const setImg = (url) => {
+        if (!url) return;
+        const im = document.createElement('img');
+        im.src = url; im.alt = '';
+        thumb.replaceChild(im, ph);
+      };
+      if (thumbCache.has(it.id)) setImg(thumbCache.get(it.id));
+      else if (it.thumb || it.type === 'video') {
+        dg.wp.thumb(it.id).then((u) => { thumbCache.set(it.id, u || ''); if (u && ph.parentNode === thumb) setImg(u); }).catch(() => {});
+      }
+
+      const badge = document.createElement('span');
+      badge.className = 'wp-badge';
+      badge.textContent = typeLabel(it.type);
+      thumb.appendChild(badge);
+
+      if (isActive) {
+        const onb = document.createElement('span');
+        onb.className = 'wp-on-badge';
+        onb.textContent = paused ? '已暫停' : '使用中';
+        thumb.appendChild(onb);
+      }
+
+      if (it.type !== 'builtin') {
+        const acts = document.createElement('div');
+        acts.className = 'wp-acts';
+        if (it.type === 'video' || it.type === 'web') {
+          const dirBtn = document.createElement('button');
+          dirBtn.type = 'button'; dirBtn.className = 'wp-act-btn dir'; dirBtn.title = '開啟所在資料夾';
+          dirBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+          dirBtn.onclick = (e) => { e.stopPropagation(); dg.wp.openFolder(it.id); };
+          acts.appendChild(dirBtn);
+        }
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button'; delBtn.className = 'wp-act-btn'; delBtn.title = '從桌布庫移除';
+        delBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          thumbCache.delete(it.id);
+          await dg.wp.remove(it.id);
+          refreshWp();
+        };
+        acts.appendChild(delBtn);
+        thumb.appendChild(acts);
+      }
+
+      const meta = document.createElement('div');
+      meta.className = 'wp-meta';
+      const tt = document.createElement('div'); tt.className = 'wp-title'; tt.textContent = it.title || '未命名桌布'; tt.title = it.title || '';
+      const sb = document.createElement('div'); sb.className = 'wp-sub'; sb.textContent = it.desc || it.src || ''; sb.title = it.src || '';
+      meta.append(tt, sb);
+
+      card.append(thumb, meta);
+      card.onclick = async () => {
+        await dg.wp.apply(it.id);
+        refreshWp();
+      };
+      grid.appendChild(card);
+    }
+  }
+
+  async function refreshWp() {
+    try {
+      wpState = await dg.wp.state();
+      renderWp();
+    } catch {}
+  }
+
+  document.querySelectorAll('#wpFilterSeg button').forEach((b) => {
+    b.onclick = () => {
+      wpFilter = b.dataset.wf || 'all';
+      document.querySelectorAll('#wpFilterSeg button').forEach((x) => x.classList.toggle('on', x === b));
+      renderWp();
+    };
+  });
+
+  document.getElementById('wpPickVideo').onclick = async () => {
+    const r = await dg.wp.pickVideo();
+    if (r && r.ok) { showMsg('已匯入並套用桌布！', true); refreshWp(); }
+    else if (r && r.error) showMsg(r.error, false);
+  };
+  document.getElementById('wpPickFolder').onclick = async () => {
+    const r = await dg.wp.pickFolder();
+    if (r && r.ok) { showMsg('已匯入並套用資料夾桌布！', true); refreshWp(); }
+    else if (r && r.error) showMsg(r.error, false);
+  };
+  const _wpUrlTg = document.getElementById('wpUrlToggle');
+  if (_wpUrlTg) _wpUrlTg.onclick = () => {
+    urlRow.classList.toggle('show');
+    if (urlRow.classList.contains('show')) urlIn.focus();
+  };
+  const doAddUrl = async () => {
+    const u = (urlIn.value || '').trim();
+    if (!u) return showMsg('請先輸入網址', false);
+    const r = await dg.wp.addUrl(u, (urlTitle.value || '').trim());
+    if (r && r.ok) {
+      urlIn.value = ''; urlTitle.value = ''; urlRow.classList.remove('show');
+      showMsg('已加入網頁桌布並套用！', true);
+      refreshWp();
+    } else if (r && r.error) showMsg(r.error, false);
+  };
+  document.getElementById('wpUrlAdd').onclick = doAddUrl;
+  urlIn.onkeydown = (e) => { if (e.key === 'Enter') doAddUrl(); };
+
+  pauseBtn.onclick = async () => { await dg.wp.togglePause(); refreshWp(); };
+  stopBtn.onclick = async () => { await dg.wp.stop(); refreshWp(); };
+
+  const wpEnabledCk = document.getElementById('wpEnabledCk');
+  if (wpEnabledCk) {
+    wpEnabledCk.addEventListener('change', async () => {
+      if (wpEnabledCk.checked && (!wpState || !wpState.library || !wpState.library.length)) {
+        wpEnabledCk.checked = false;
+        cfg.wpEnabled = false;
+        dg.cfg.set('wpEnabled', false);
+        showMsg('請先匯入至少一個影片或網頁桌布。', false);
+        return;
+      }
+      setTimeout(refreshWp, 120);
+    });
+  }
+
+  // Drag & drop support onto the wallpaper section
+  const wpSec = document.getElementById('wallpaper');
+  if (wpSec && dropEl) {
+    wpSec.addEventListener('dragover', (e) => { e.preventDefault(); dropEl.classList.add('over'); });
+    wpSec.addEventListener('dragleave', (e) => { if (!wpSec.contains(e.relatedTarget)) dropEl.classList.remove('over'); });
+    wpSec.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropEl.classList.remove('over');
+      window.__dgDropCb = async (paths) => {
+        if (!paths || !paths.length) return;
+        let lastErr = '';
+        let okCnt = 0;
+        for (const p of paths) {
+          const r = await dg.wp.addPath(p);
+          if (r && r.ok) okCnt++;
+          else if (r && r.error) lastErr = r.error;
+        }
+        if (okCnt) { showMsg(`已匯入 ${okCnt} 個動態桌布並套用！`, true); refreshWp(); }
+        else if (lastErr) showMsg(lastErr, false);
+      };
+    });
+  }
+
+  dg.cfg.onChange((k) => {
+    if (k && k.startsWith('wp')) refreshWp();
+  });
+  document.addEventListener('click', (e) => {
+    const nb = e.target.closest('nav button[data-p="wallpaper"]');
+    if (nb) { fillDisplays(); refreshWp(); }
+  });
+  setInterval(() => {
+    if (wpSec && wpSec.classList.contains('on')) refreshWp();
+  }, 2000);
+  fillDisplays();
+  refreshWp();
 })();
 </script>
 
@@ -1447,5 +2160,13 @@ body.t-glass-white .about-bio{background:rgba(15,23,42,.04);border-color:rgba(15
       <button type="button" class="btn-reset" id="aboutIssue">前往回報</button>
       <button type="button" class="btn-reset pri" id="aboutSponsor">贊助支持</button>
     </div>
+  </div>
+</div>
+<div id="wdInfoModal" role="dialog" aria-modal="true">
+  <div class="about-box">
+    <button type="button" class="about-x" id="wdInfoClose" aria-label="關閉">×</button>
+    <h3 class="about-title" id="wdInfoTitle"></h3>
+    <div class="about-bio" id="wdInfoDesc" style="margin-top:12px;margin-bottom:0;"></div>
+    <div class="wd-opt" id="wdInfoBody"></div>
   </div>
 </div>

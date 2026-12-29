@@ -1,4 +1,5 @@
 #include "wallpaper.h"
+#include "../core/registry.h"
 #include <objbase.h>
 #include <shobjidl_core.h>
 #include <wincodec.h>
@@ -208,6 +209,7 @@ std::string WallpaperService::GetPictureDataUrl(int64_t displayId, int widthPx, 
 // ---------------------------------------------------------------- live wallpaper
 std::optional<LiveInfo> WallpaperService::Live() {
   if (liveOv_) return liveOv_();
+  if (GetHooks().liveWallpaperActive && GetHooks().liveWallpaperActive()) return LiveInfo{L"Auradesktop", "auradesktop-live"};
   std::wstring wpe = WallpaperEngineExe(); if (!wpe.empty()) return LiveInfo{wpe, "wallpaper-engine"};
   std::vector<HWND> hosts; if (HWND pm = FindWindowW(L"Progman", nullptr)) hosts.push_back(pm);
   for (HWND h = nullptr; (h = FindWindowExW(nullptr, h, L"WorkerW", nullptr));) hosts.push_back(h);

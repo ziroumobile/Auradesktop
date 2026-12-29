@@ -30,6 +30,8 @@
   body[data-pos="right"] #dock::before { left: auto; right: 0; top: 0; bottom: 0; width: calc(100% + var(--s, 52px) * 1.1); height: auto; }
   body.mag-on[data-pos="right"] #dock::before { top: -40px; bottom: -40px; }
   #dock.out { transform: translateY(calc(48px + var(--bottom, 6px))) scale(.96); opacity: 0; pointer-events: none; }
+  body[data-pos="left"] #dock.out { transform: translateX(calc(-48px - var(--bottom, 6px))) scale(.96); }
+  body[data-pos="right"] #dock.out { transform: translateX(calc(48px + var(--bottom, 6px))) scale(.96); }
   #dock.tucked { transform: translateY(calc(100% + var(--bottom, 6px) + 52px)); pointer-events: none; }
   body[data-pos="left"] #dock.tucked { transform: translateX(calc(-100% - var(--bottom, 6px) - 52px)); }
   body[data-pos="right"] #dock.tucked { transform: translateX(calc(100% + var(--bottom, 6px) + 52px)); }
@@ -57,10 +59,11 @@
   .it .fb { border-radius: 22%; background: linear-gradient(135deg,#5e5ce6,#0a84ff); display: grid; place-items: center; font-weight: 700; font-size: 22px; }
   .it .lp { border-radius: 22%; background: linear-gradient(135deg,#3a3a46,#1c1c24); display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; padding: 22%; }
   .it .lp i { background: #fff; border-radius: 50%; opacity: .9; }
-  #cm { position: fixed; display: none; z-index: 6; min-width: 196px; padding: 6px; border-radius: 16px; transform-origin: 0 100%; }
+  #cm { position: fixed; display: none; z-index: 6; min-width: 196px; max-width: 260px; box-sizing: border-box; padding: 6px; border-radius: 16px; transform-origin: 0 100%; overflow-y: auto; }
+  #cm::-webkit-scrollbar { width: 4px; } #cm::-webkit-scrollbar-thumb { background: rgba(255,255,255,.24); border-radius: 4px; }
   #cm.show { display: block; animation: cmin .16s cubic-bezier(.2,1.2,.3,1); } @keyframes cmin { from { opacity: 0; transform: scale(.92); } }
   #cm .t { padding: 7px 12px 6px; font-size: 11.5px; font-weight: 600; opacity: .78; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #cm .m { padding: 7px 12px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background .1s; white-space: nowrap; } #cm .m:hover { background: rgba(255,255,255,.17); } #cm .m:active { background: rgba(255,255,255,.26); }
+  #cm .m { padding: 6px 12px; border-radius: 9px; font-size: 13px; cursor: pointer; transition: background .1s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #cm .m:hover { background: rgba(255,255,255,.17); } #cm .m:active { background: rgba(255,255,255,.26); }
   #cm .m.danger { color: #ff6b61; } #cm .m.danger:hover { background: rgba(255,69,58,.2); }
   #cm .sp { height: 1px; margin: 5px 8px; background: rgba(255,255,255,.14); }
   #pv { position: fixed; display: none; padding: 10px; border-radius: 22px; z-index: 5; max-width: calc(100vw - 24px); box-sizing: border-box; }
@@ -70,14 +73,14 @@
   /* the band around the inset live-blur backer carries the same tint as the inside, so the pill reads as one surface; only a thin light rim edges it */
   /* one rim only: the 1px border is the light edge, the live-blur backer (native/glasshost) is clipped to the very same capsule; a uniform tint, no inset band, no outer shadow */
   body.t-dark #dockBg {
-    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .14)), transparent 42%, rgba(255,255,255,var(--g-refl, .06))), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), var(--widget-surf);
+    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .14)), transparent 42%, rgba(255,255,255,var(--g-refl, .06))), linear-gradient(rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0))), var(--widget-surf);
     border: var(--g-bw, 1px) solid rgba(255,255,255,var(--g-ba, .20));
     box-shadow: 0 var(--g-shadow-spread, 16px) calc(var(--g-shadow-spread, 16px) * 1.8) rgba(0,0,0,var(--g-shadow, .28)), inset 0 1px 0 rgba(255,255,255,var(--g-light, .22));
     backdrop-filter: blur(var(--g-blur, 1px)) saturate(var(--g-sat, 1.15));
   }
   body.t-gaussian #dockBg {
     border-radius: var(--dock-r, 22px);
-    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .18)), transparent 44%, rgba(255,255,255,var(--g-refl, .08))), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), var(--glass-top), rgba(18,19,24,.16);
+    background: linear-gradient(var(--g-angle, 135deg), rgba(255,255,255,var(--g-light, .18)), transparent 44%, rgba(255,255,255,var(--g-refl, .08))), linear-gradient(rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0)), rgba(var(--g-tint-rgb, 255,255,255), var(--g-tint-a, 0))), var(--glass-top), rgba(18,19,24,.16);
     border: var(--g-bw, 1px) solid rgba(255,255,255,var(--g-ba, .24));
     box-shadow: 0 var(--g-shadow-spread, 16px) calc(var(--g-shadow-spread, 16px) * 1.8) rgba(0,0,0,var(--g-shadow, .28)), inset 0 1px 0 rgba(255,255,255,var(--g-light, .28));
     backdrop-filter: blur(var(--g-blur, 1px)) saturate(var(--g-sat, 1.2));
@@ -135,10 +138,16 @@
   #pv .hd, .wc .tt { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
   #pv .hd { font-size: 12px; margin: 0 4px 8px; opacity: .95; white-space: nowrap; } #pv .hd b { font-weight: 650; opacity: 1; }
   #pv .row { display: flex; gap: 8px; } /* many windows: the cards shrink to fit the screen instead of running off it */
+  .pv-media { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
+  .pv-media[hidden] { display: none; }
+  .pv-media button { width: 34px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: #fff; background: rgba(255,255,255,.08); transition: background .14s, transform .1s; cursor: pointer; }
+  .pv-media button:hover { background: rgba(255,255,255,.20); }
+  .pv-media button:active { transform: scale(.90); }
+  .pv-media svg { width: 15px; height: 15px; fill: currentColor; }
   .wc { position: relative; flex: 0 1 190px; min-width: 84px; padding: 6px; border-radius: 14px; cursor: pointer; transition: background .14s; } .wc:hover { background: rgba(255,255,255,.16); }
   .wc .th { width: 100%; height: 112px; border-radius: 9px; background: rgba(0,0,0,.28) center/cover no-repeat; display: grid; place-items: center; overflow: hidden; } .wc .th img { width: 44px; height: 44px; opacity: .85; }
   .wc .tt { font-size: 11.5px; margin: 6px 2px 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .wc .x { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; background: rgba(20,20,24,.7); font-size: 13px; line-height: 1; } .wc:hover .x { display: grid; } .wc .x:hover { background: #e5484d; }
+  .wc .x { position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%; display: none; place-items: center; background: rgba(20,20,24,.75); font-size: 12px; line-height: 1; } .wc:hover .x { display: grid; } .wc .x:hover { background: #e5484d; }
   body.pvon .it .tip { display: none; }
   .it .tip { position: absolute; bottom: calc(var(--h) + 14px); padding: 4px 10px; border-radius: 8px; font-size: 12px; white-space: nowrap; color: #fff; background: rgba(30,30,36,.92); border: 1px solid rgba(255,255,255,.10); box-shadow: 0 6px 16px rgba(0,0,0,.32); opacity: 0; transform: translate3d(0, calc(-1 * var(--mo, 0px) + 4px), 0); pointer-events: none; transition: opacity .14s ease; will-change: transform, opacity; }
   body.t-gaussian .it .tip { background: linear-gradient(155deg, rgba(255,255,255,.09), rgba(255,255,255,.03)), rgba(22,24,30,.46); border-color: rgba(255,255,255,.20); backdrop-filter: blur(6px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.30), 0 6px 16px rgba(0,0,0,.28); text-shadow: 0 1px 2px rgba(0,0,0,.55); }
@@ -164,10 +173,24 @@
   body.t-gaussian .badge { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.05)), rgba(28,30,40,.52); color: #fff; border-color: rgba(255,255,255,.32); backdrop-filter: blur(12px) saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.30), inset 0 1px 0 rgba(255,255,255,.36); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
   body.t-glass .badge { background: rgba(40,42,50,.68); color: #fff; border-color: rgba(255,255,255,.30); backdrop-filter: blur(10px) saturate(1.35); box-shadow: 0 2px 8px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.12); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
   body.t-glass-white .badge { background: linear-gradient(155deg, rgba(255,255,255,.34), rgba(255,255,255,.14)), rgba(24,26,34,.22); color: #fff; border-color: rgba(255,255,255,.46); backdrop-filter: blur(12px) saturate(1.4); box-shadow: 0 2px 8px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.58), inset 0 -1px 0 rgba(255,255,255,.18); text-shadow: 0 1px 2px rgba(0,0,0,.52); }
-  @keyframes notifGlow { 0%, 100% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 4px rgba(255,107,61,.42)); } 50% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 10px rgba(255,95,45,.85)) drop-shadow(0 0 16px rgba(255,120,50,.55)); } }
+  body, body[data-notif-color="orange"] { --ng-c1: rgba(255,107,61,.42); --ng-c2: rgba(255,95,45,.85); --ng-c3: rgba(255,120,50,.55); }
+  body[data-notif-color="white"] { --ng-c1: rgba(255,255,255,.45); --ng-c2: rgba(255,255,255,.92); --ng-c3: rgba(255,255,255,.55); }
+  body[data-notif-color="red"] { --ng-c1: rgba(255,59,48,.48); --ng-c2: rgba(255,45,35,.92); --ng-c3: rgba(255,69,58,.60); }
+  @keyframes notifGlow { 0%, 100% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 4px var(--ng-c1)); } 50% { filter: drop-shadow(0 3px 5px rgba(0,0,0,.4)) drop-shadow(0 0 10px var(--ng-c2)) drop-shadow(0 0 16px var(--ng-c3)); } }
   @keyframes notifBadgePulse { 0%, 100% { scale: 1; } 50% { scale: 1.12; } }
   .it.notif-alert > img, .it.notif-alert > svg, .it.notif-alert > .fb, .it.notif-alert > .lp { animation: notifGlow 1.6s ease-in-out infinite; }
   .it.notif-alert .badge.on { animation: notifBadgePulse 1.6s ease-in-out infinite; }
+  @keyframes notifGlowRef { 0%, 100% { opacity: calc(var(--ref-op, .5) * .45); transform: scale(.92); } 50% { opacity: calc(var(--ref-op, .5) * .95); transform: scale(1.06); } }
+  body.reflect[data-pos="bottom"] .it.notif-alert::after {
+    content: ""; position: absolute; left: -6px; right: -6px; top: calc(100% + 1px);
+    height: calc(var(--h) * var(--ref-sc, 50%) / 100% + 6px);
+    background: radial-gradient(ellipse at 50% 0%, var(--ng-c2) 0%, var(--ng-c3) 40%, transparent 74%);
+    filter: blur(5px); pointer-events: none; z-index: 0; transform-origin: top center;
+    animation: notifGlowRef 1.6s ease-in-out infinite;
+  }
+  body.reflect[data-pos="bottom"] .it.notif-alert .badge.on {
+    -webkit-box-reflect: below calc(var(--h) * 2 - 22px) linear-gradient(to bottom, transparent calc(100% - var(--ref-sc, 50%)), rgba(255,255,255,calc(var(--ref-op, .5) * .65)) calc(100% - var(--ref-sc, 50%) * .65), rgba(255,255,255,var(--ref-op, .5)) 100%);
+  }
   body[data-pos="top"] .badge { transform: translate3d(var(--mox, 0px), 0, 0); }
   body[data-pos="left"] .badge { transform: translate3d(var(--mo, 0px), calc(-1 * var(--mox, 0px)), 0); }
   body[data-pos="right"] .badge { transform: translate3d(0, calc(-1 * var(--mox, 0px)), 0); }
@@ -175,10 +198,24 @@
   body .badge.on.dot { width: 13px; min-width: 13px; height: 13px; padding: 0; border-radius: 50%; background: #ff3b30; border: 1px solid rgba(255,255,255,.6); }
   .sep { width: 1px; align-self: stretch; margin: 6px 8px; background: rgba(255,255,255,.2); flex: none; }
   body[data-pos="left"] .sep, body[data-pos="right"] .sep { width: auto; height: 1px; margin: 8px 6px; }
+  #dockSnake { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 0; display: none; overflow: visible; }
+  body.train-anim #dockSnake { display: block; }
+  body.train-anim #dockBg { opacity: 0 !important; }
+  body.train-anim #dock { position: static !important; width: 0 !important; height: 0 !important; padding: 0 !important; transition: none !important; pointer-events: none !important; }
+  body.train-anim #dock .sep { display: none !important; }
+  body.train-anim #dock .it { position: fixed !important; left: 0 !important; top: 0 !important; margin: 0 !important; transition: none !important; will-change: transform; z-index: 2; }
+  body.train-anim #dock .it .tip, body.train-anim #dock .it::after,
+  body.cross-anim #dock .it .tip, body.cross-anim #dock .it::after { display: none !important; }
+  body.train-anim #dock .it > img, body.train-anim #dock .it > svg, body.train-anim #dock .it > .fb, body.train-anim #dock .it > .lp, body.train-anim #dock .it .badge.on { -webkit-box-reflect: none !important; }
+  body.cross-anim #dock { transition: none !important; will-change: transform; pointer-events: none !important; }
 </style>
+<svg id="dockSnake" aria-hidden="true">
+  <path id="snakeRim" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path id="snakeFill" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
 <div id="dock" class="out" data-hit data-hit-up="4" data-hit-x="0"><div id="dockBg" class="glass" aria-hidden="true"></div></div>
 <div id="cm" class="glass" data-hit></div>
-<div id="pv" class="glass" data-hit><div class="hd"></div><div class="row"></div></div>
+<div id="pv" class="glass" data-hit><div class="hd"></div><div class="row"></div><div class="pv-media" id="pvMedia" hidden><button type="button" data-mc="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-mc="playpause" title="播放 / 暫停"><svg id="pvPP" viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5z"/></svg></button><button type="button" data-mc="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div></div>
 <script>window.NOWALL = true;</script>
 <script src="shared.js"></script>
 <script src="i18n.js"></script>
@@ -209,7 +246,7 @@ const ICONS = {
 
 // ---------------- sizes: a spring toward a target, magnified like macOS ----------------
 let BASE = 52, MAX = 86, magnify = true, GAP = 8, DOCK_POS = 'bottom', DOCK_ALIGN = 'center', DOCK_RADIUS = 22;
-let LP_ON = false, START_BTN = true, DOCK_EXTRAS = true;
+let START_BTN = true, START_AURA = false, DOCK_EXTRAS = true;
 const isVert = () => DOCK_POS === 'left' || DOCK_POS === 'right';
 const RANGE = 128, TAU = 42;          // magnify radius (px), spring time constant (ms)
 let mouseP = null, over = false, raf = 0, lastT = 0, cachedRest = null, restDirty = true, restTotal = 0, curExtra = 0;
@@ -241,8 +278,9 @@ function restCenters() {
   cachedRest = out; restDirty = false;
   return out;
 }
+let posAnimActive = false;
 function loop(t) {
-  if (dockDragging) { raf = 0; lastT = 0; return; }
+  if (dockDragging || posAnimActive) { raf = 0; lastT = 0; return; }
   const dt = Math.min(32, lastT ? t - lastT : 16); lastT = t;
   const k = 1 - Math.exp(-dt / TAU);
   if (restDirty) fitBase();
@@ -326,7 +364,7 @@ dock.addEventListener('mouseleave', () => { over = false; mouseP = null; syncDoc
 addEventListener('resize', () => { restDirty = true; kick(); });
 
 function applyDockCfg(size, mag) {
-  BASE = size || 52; MAX = Math.round(BASE * 1.7); magnify = mag !== false;
+  BASE = Math.max(24, Math.min(50, Number(size ?? 42))); MAX = Math.round(BASE * 1.7); magnify = mag !== false;
   document.body.classList.toggle('mag-on', magnify);
   syncDockHit();
   EB = -1; fitBase(); kick();
@@ -343,8 +381,7 @@ function build(d) {
   const el = document.createElement('div');
   if (d.type === 'sep') { el.className = 'sep'; return el; }
   el.className = 'it';
-  if (d.type === 'lp') el.innerHTML = '<div class="lp">' + '<i></i>'.repeat(9) + '</div><span class="tip">啟動台</span><span class="dot"></span>';
-  else if (d.type === 'extra') el.innerHTML = ICONS[d.kind] + '<span class="tip"></span><span class="dot"></span>';
+  if (d.type === 'extra') el.innerHTML = ICONS[d.kind] + '<span class="tip"></span><span class="dot"></span>';
   else el.innerHTML = (d.icon ? `<img src="${d.icon}">` : '<div class="fb"></div>') + '<span class="tip"></span><span class="badge"></span><span class="dot"></span>';
   const fb = el.querySelector('.fb'); if (fb) fb.textContent = (d.name[0] || '?').toUpperCase();
   return el;
@@ -379,7 +416,6 @@ async function desiredList() {
   const byExe = new Map(state.running.map((g) => [g.exe.toLowerCase(), g]));
   const list = [];
   if (START_BTN) list.push({ id: 'x:start', type: 'extra', kind: 'start', name: '開始功能表', label: '開始功能表' });
-  if (LP_ON) list.push({ id: 'lp', type: 'lp', name: '啟動台' });
   if (list.length) list.push({ id: 'sep1', type: 'sep' });
   for (const p of pinned) {
     const exe = state.pins[p.target];
@@ -457,8 +493,47 @@ function bounce(el) {
 }
 // ---- hover preview (like the Windows taskbar): after a short dwell, show every window of the program
 const pv = $('#pv'); let pvTimer, pvHide, pvFor = null, pvTok = 0, pvForced = false;
+const pvMedia = $('#pvMedia'), pvPP = $('#pvPP');
+const PV_PLAY = '<path d="M7 4.5 20 12 7 19.5z"/>', PV_PAUSE = '<path d="M6.5 5h3.8v14H6.5zM13.7 5h3.8v14h-3.8z"/>';
+let curMedia = { none: true }, pvMediaLock = 0;
+function mediaMatchesApp(it, list) {
+  if (!curMedia || curMedia.none || !curMedia.title || !it) return false;
+  const app = String(curMedia.app || '').toLowerCase().replace(/\.exe$/i, '').replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
+  const nm = String(it.dataset.name || '').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
+  const key = String(it.dataset.key || '').toLowerCase().replace(/\.exe$/i, '').replace(/[^a-z0-9\u4e00-\u9fff]+/g, '');
+  if (app && ((nm && (app.includes(nm) || nm.includes(app))) || (key && (app.includes(key) || key.includes(app))))) return true;
+  const mt = String(curMedia.title || '').toLowerCase().trim();
+  if (mt && Array.isArray(list)) return list.some((w) => w.title && w.title.toLowerCase().includes(mt));
+  return false;
+}
+function updatePvMedia(it, list) {
+  if (!pvMedia) return;
+  const show = mediaMatchesApp(it, list);
+  pvMedia.hidden = !show;
+  if (show && pvPP) pvPP.innerHTML = curMedia.playing ? PV_PAUSE : PV_PLAY;
+}
+if (pvMedia) pvMedia.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-mc]');
+  if (!b) return;
+  e.stopPropagation();
+  const cmd = b.dataset.mc;
+  if (cmd === 'playpause' && curMedia && !curMedia.none) {
+    curMedia = { ...curMedia, playing: !curMedia.playing };
+    pvMediaLock = Date.now() + 650;
+    if (pvPP) pvPP.innerHTML = curMedia.playing ? PV_PAUSE : PV_PLAY;
+  }
+  if (window.dg && dg.media) dg.media.cmd(cmd);
+});
+if (window.dg && dg.media) {
+  dg.media.last().then((m) => { if (m) curMedia = m; }).catch(() => {});
+  dg.media.on((m) => {
+    if (!m) return;
+    curMedia = (!m.none && Date.now() < pvMediaLock && curMedia && !curMedia.none && m.title === curMedia.title) ? { ...m, playing: curMedia.playing } : m;
+    if (pv.classList.contains('show') && pvFor) updatePvMedia(pvFor, pvCache.get(pvFor.dataset.key) || []);
+  });
+}
 pv.addEventListener('animationend', () => glassPos(pv)); pv.addEventListener('transitionend', (e) => { if (e.target === pv) glassPos(pv); });
-function pvClose() { clearTimeout(pvTimer); if (pv.classList.contains('show')) dg.log('card closed by ' + ((new Error().stack || '').split('\n')[2] || '').trim()); pvHoverId = null; pvPeeking = false; pvForced = false; clearTimeout(pvTimer); pvTok++; pvFor = null; if (pv.classList.contains('show')) { pv.classList.remove('show'); document.body.classList.remove('pvon'); dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
+function pvClose(keepState) { clearTimeout(pvTimer); if (pv.classList.contains('show')) dg.log('card closed by ' + ((new Error().stack || '').split('\n')[2] || '').trim()); pvHoverId = null; pvPeeking = false; pvForced = false; clearTimeout(pvTimer); pvTok++; pvFor = null; if (pv.classList.contains('show')) { pv.classList.remove('show'); document.body.classList.remove('pvon'); if (!keepState) dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
 const pvCache = new Map(); let pvHoverId = null, pvPeeking = false;
 // the card rects go to the main process, which decides the big preview from the pointer position
 function pvCards() { if (!pv.classList.contains('show')) return dg.pv.cards([]); dg.pv.cards([...pv.querySelectorAll('.wc')].map((el) => { const r = el.getBoundingClientRect(); return { id: +el.dataset.id, l: r.left, t: r.top, r: r.right, b: r.bottom }; }), (() => { const r = pv.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })()); }
@@ -492,6 +567,7 @@ function pvRender(it, list) {
     c.onmouseenter = () => { pvHoverId = w.id; }; c.onmouseleave = () => { if (pvHoverId === w.id) pvHoverId = null; };
     row.appendChild(c);
   }
+  updatePvMedia(it, list);
   pv.classList.add('show'); document.body.classList.add('pvon'); dg.pv.state(true);
   const r = it.getBoundingClientRect(), bar = dock.getBoundingClientRect(), pw = pv.offsetWidth, ph = pv.offsetHeight;
   pv.style.left = ''; pv.style.right = ''; pv.style.top = ''; pv.style.bottom = '';
@@ -556,17 +632,16 @@ dock.addEventListener('mousemove', handleDockHover);
 // the card lingers when the pointer wanders off (scaled to the preview's actual width so wide cards stay reachable)
 const PV_LINGER = 320;
 // close later unless the pointer is (still) on the card or a peek runs; checked by the main process from the real pointer position
-dg.pv.onDismiss(() => pvClose());
+dg.pv.onDismiss(() => { pvClose(); cmClose(); });
 // the card stays only while the pointer is on the icon or the card (or a window is being peeked); after leaving it waits a moment
 function pvLater(ms = PV_LINGER) { clearTimeout(pvHide); pvHide = setTimeout(async function chk() { if (pvPeeking || await dg.pv.inside()) { pvHide = setTimeout(chk, 220); return; } pvClose(); }, ms); }
 dock.addEventListener('mouseleave', (e) => { clearTimeout(pvTimer); if (!pvPeeking) pvLater(pvLingerMs(e)); });
 pv.addEventListener('mouseenter', () => clearTimeout(pvHide)); pv.addEventListener('mouseleave', () => { if (!pvPeeking) pvLater(); });
-dock.addEventListener('mousedown', (e) => { const it = nearestIcon(e); if (it && it === pvFor && (+it.dataset.n || 0) >= 2 && pv.classList.contains('show')) return; pvClose(); }); // a card already open for this icon stays (the click pins it)
+dock.addEventListener('mousedown', (e) => { if (e.button === 2) return; const it = nearestIcon(e); if (it && it === pvFor && (+it.dataset.n || 0) >= 2 && pv.classList.contains('show')) return; pvClose(); }); // a card already open for this icon stays (the click pins it); right-click defers to contextmenu so pv:state(false) doesn't hide Dock mid-click
 dock.addEventListener('click', (e) => {
   if (dockDragBlockClick) { dockDragBlockClick = false; e.preventDefault(); e.stopPropagation(); return; }
   const it = nearestIcon(e); if (!it) return;
-  if (it.dataset.kind === 'lp') return dg.launchpad(true);
-  if (it.dataset.kind === 'start') return dg.sys('start');
+  if (it.dataset.kind === 'start') return START_AURA ? dg.dockExtra('start') : dg.sys('start');
   if (it.dataset.kind) return dg.dockExtra(it.dataset.kind);
   if (it.dataset.key) {
     if ((+it.dataset.n || 0) >= 2) { if (pvFor === it && pv.classList.contains('show')) { clearTimeout(pvHide); return; } return pvOpen(it, true); } // several windows: the card, a thumbnail picks one
@@ -579,15 +654,14 @@ dock.addEventListener('contextmenu', (e) => {
   e.preventDefault();
   if (cm.classList.contains('show')) { cmClose(); return; }
   const it = nearestIcon(e); if (!it) return;
-  pvClose();
+  pvClose(true);
   const pos = { x: e.clientX, y: e.clientY };
-  if (it.dataset.kind === 'lp') return dg.dockMenu({ kind: 'lp', name: '啟動台' }, pos);
   if (it.dataset.kind) return dg.dockMenu({ kind: 'extra', extra: it.dataset.kind, name: it.dataset.name }, pos);
   const { target, key, exe, name } = it.dataset;
   dg.dockMenu({ kind: 'item', target, key, exe, name }, pos);
 });
 const cm = document.getElementById('cm');
-function cmClose() { if (cm.classList.contains('show')) { cm.classList.remove('show'); dg.pv.state(false); } }
+function cmClose() { if (cm.classList.contains('show')) { cm.classList.remove('show'); dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
 
 // Direct drag-to-reorder for pinned Dock icons (persists to cfg.pinned; the taskbar sync keeps this order)
 dock.addEventListener('pointerdown', (e) => {
@@ -686,7 +760,7 @@ dg.onDockMenu((items, pos) => {
   items.forEach((m, i) => {
     const d = document.createElement('div');
     if (m.sep) d.className = 'sp'; else if (m.off) { d.className = 't'; d.textContent = m.label; }
-    else { d.className = 'm' + (m.danger ? ' danger' : ''); d.textContent = m.label; d.onclick = () => { cmClose(); dg.dockMenuDo(i); }; }
+    else { d.className = 'm' + (m.danger ? ' danger' : ''); if (m.raw) d.dataset.noi18n = ''; d.textContent = m.label; d.title = m.label; d.onclick = () => { cmClose(); dg.dockMenuDo(i); }; }
     cm.appendChild(d);
   });
   cm.classList.add('show'); dg.pv.state(true);
@@ -701,13 +775,18 @@ dg.onDockMenu((items, pos) => {
     cm.style.left = Math.max(8, Math.min(innerWidth - w - 8, pos.x - 8)) + 'px';
     cm.style.top = Math.min(innerHeight - h - 8, Math.max(8, pos.y + 12)) + 'px';
   } else {
+    const barTop = Math.round(dock.getBoundingClientRect().top);
+    const maxH = Math.max(120, barTop - 18);
+    cm.style.maxHeight = maxH + 'px';
+    const ch = Math.min(cm.offsetHeight, maxH);
     cm.style.left = Math.max(8, Math.min(innerWidth - w - 8, pos.x - 8)) + 'px';
-    cm.style.top = Math.max(8, pos.y - h - 12) + 'px'; // opens upward, away from the screen edge
+    cm.style.top = Math.max(8, barTop - ch - 10) + 'px';
   }
   if (window.repaintGlass) repaintGlass();
+  if (window.dgSendHits) dgSendHits();
 });
 addEventListener('blur', cmClose); addEventListener('keydown', (e) => { if (e.key === 'Escape') cmClose(); });
-addEventListener('mousedown', (e) => { if (!cm.contains(e.target)) cmClose(); });
+addEventListener('mousedown', (e) => { if (e.button === 2 && dock.contains(e.target)) return; if (!cm.contains(e.target)) cmClose(); });
 cm.addEventListener('contextmenu', (e) => { e.preventDefault(); cmClose(); });
 // drop an app / shortcut onto the dock to pin it
 addEventListener('dragover', (e) => e.preventDefault());
@@ -724,7 +803,255 @@ let autoHide = true;
 function playIn() { dock.style.transition = 'none'; dock.classList.add('out'); void dock.offsetWidth; dock.style.transition = ''; requestAnimationFrame(() => dock.classList.remove('out')); }
 let peeked = false;   // a peek that arrives while the page is still starting must survive the start-up tuck
 dg.onPeek((on) => { peeked = on; dock.classList.toggle('tucked', !on); sendGR(); });
-dg.onOverlay((mode) => { if (mode === 'in') playIn(); else { dock.classList.add('out'); sendGR(); } });
+const dockSnake = document.getElementById('dockSnake');
+const snakeRim = document.getElementById('snakeRim');
+const snakeFill = document.getElementById('snakeFill');
+let posRaf = 0, posGen = 0;
+function setPosDOM(next) {
+  DOCK_POS = (next === 'left' || next === 'right') ? next : 'bottom';
+  document.body.dataset.pos = DOCK_POS;
+  EB = -1; restDirty = true; kick();
+}
+function cleanupPosAnim() {
+  if (posRaf) { cancelAnimationFrame(posRaf); posRaf = 0; }
+  posAnimActive = false;
+  try { for (const a of dock.getAnimations()) a.cancel(); } catch {}
+  document.body.classList.remove('train-anim', 'cross-anim');
+  dock.style.transform = '';
+  if (snakeRim) snakeRim.setAttribute('d', '');
+  if (snakeFill) snakeFill.setAttribute('d', '');
+  for (const el of kids()) {
+    el.style.transform = '';
+    el.style.zIndex = '';
+    el._tr = 0; el._sc = 1; el._lastSc = 1;
+    const iv = iconVis(el); if (iv) iv.style.transform = '';
+    el.style.setProperty('--mo', '0px');
+    el.style.setProperty('--mox', '0px');
+  }
+  dockBg._bs = 1; dockBg.style.transform = '';
+}
+function syncSnakeStyle(T) {
+  const mat = document.body.dataset.mat || '';
+  if (mat === 'none') { dockSnake.style.opacity = '0'; return; }
+  dockSnake.style.opacity = '1';
+  const cs = getComputedStyle(dockBg);
+  let fill = cs.backgroundColor || 'rgba(40,42,50,0.52)';
+  if (document.body.classList.contains('t-gaussian') && (!mat || mat === 'glass')) {
+    fill = 'rgba(36,38,48,0.54)';
+  } else if (fill === 'rgba(0, 0, 0, 0)' || fill === 'transparent') {
+    fill = document.body.classList.contains('t-glass-white') ? 'rgba(24,26,30,0.24)'
+         : document.body.classList.contains('t-dark') ? 'rgba(38,40,48,0.88)'
+         : 'rgba(40,42,50,0.52)';
+  }
+  const rim = cs.borderTopColor || 'rgba(255,255,255,0.24)';
+  snakeRim.setAttribute('stroke', rim);
+  snakeRim.setAttribute('stroke-width', T.toFixed(1));
+  snakeRim.style.filter = 'drop-shadow(0 10px 24px rgba(0,0,0,0.34))';
+  snakeFill.setAttribute('stroke', fill);
+  snakeFill.setAttribute('stroke-width', Math.max(4, T - 2).toFixed(1));
+}
+function startPosAnim(info) {
+  cleanupPosAnim();
+  pvClose(); cmClose();
+  over = false; mouseP = null;
+  posAnimActive = true;
+  const gen = info.gen || (++posGen);
+  posGen = gen;
+  const from = (info.from === 'left' || info.from === 'right') ? info.from : 'bottom';
+  const to = (info.to === 'left' || info.to === 'right') ? info.to : 'bottom';
+  // Always sync DOM to the true starting edge first (prevents inverted L/T if a previous animation was interrupted mid-flight)
+  if (document.body.dataset.pos !== from) {
+    DOCK_POS = from;
+    document.body.dataset.pos = from;
+    EB = -1;
+    fitBase();
+  }
+  dock.classList.remove('out', 'tucked');
+  // Snappy smooth curve: quick launch, fluid curve, crisp finish without a sluggish tail
+  const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2.6) / 2;
+
+  // Opposite edges (left <-> right): glide the entire vertical Dock straight across the middle of the screen
+  if ((from === 'left' && to === 'right') || (from === 'right' && to === 'left')) {
+    const before = dock.getBoundingClientRect();
+    DOCK_POS = to;
+    document.body.dataset.pos = to;
+    EB = -1; fitBase();
+    const after = dock.getBoundingClientRect();
+    const dx = before.left - after.left, dy = before.top - after.top;
+    document.body.classList.add('cross-anim');
+    dock.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0)`;
+    const dur = 420;
+    const t0 = performance.now();
+    const step = (now) => {
+      if (gen !== posGen || !posAnimActive) return;
+      const raw = Math.min(1, (now - t0) / dur);
+      const u = ease(raw);
+      const cx = dx * (1 - u), cy = dy * (1 - u);
+      dock.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
+      if (raw < 1) {
+        posRaf = requestAnimationFrame(step);
+      } else {
+        posRaf = 0;
+        cleanupPosAnim();
+        setPosDOM(to);
+        dock.classList.remove('out', 'tucked');
+        if (window.dgSendHits) dgSendHits();
+        bumpGR(); sendGR();
+        dg.dockExtra('pos-done:' + gen);
+      }
+    };
+    posRaf = requestAnimationFrame(step);
+    return;
+  }
+
+  // Adjacent corner turn (bottom <-> left or bottom <-> right): train bending along the screen border & corner arc
+  const W = innerWidth, H = innerHeight;
+  const M = Math.max(0, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--bottom')) || 6);
+  const barRect = dock.getBoundingClientRect();
+  const fromVert = (from === 'left' || from === 'right');
+  // Thickness T is always the short axis (EB + 16), Length L is always the long axis — never inverted
+  const T = Math.max(36, Math.min(96, Math.min(barRect.width, barRect.height) || (EB + 16)));
+  const L = Math.max(T + 8, Math.max(barRect.width, barRect.height));
+  const halfL = L / 2, halfT = T / 2;
+  const C = M + halfT;
+  const R = Math.min(72, Math.max(40, T * 0.92));
+  const yTop = C + R, yBot = H - C - R, xLeft = C + R, xRight = W - C - R;
+  const L1 = Math.max(0, yBot - yTop);
+  const L2 = (Math.PI / 2) * R;
+  const L3 = Math.max(0, xRight - xLeft);
+  const L4 = (Math.PI / 2) * R;
+  const S1 = L1, S2 = S1 + L2, S3 = S2 + L3, S4 = S3 + L4;
+
+  // Continuous U-shaped border track (left downward -> bottom-left arc -> bottom rightward -> bottom-right arc -> right upward)
+  const trackPoint = (s) => {
+    if (s <= S1) return { x: C, y: yTop + s };
+    if (s <= S2) {
+      const a = (s - S1) / R;
+      return { x: (C + R) - R * Math.cos(a), y: yBot + R * Math.sin(a) };
+    }
+    if (s <= S3) return { x: xLeft + (s - S2), y: H - C };
+    if (s <= S4) {
+      const a = (s - S3) / R;
+      return { x: xRight + R * Math.sin(a), y: yBot + R * Math.cos(a) };
+    }
+    return { x: W - C, y: yBot - (s - S4) };
+  };
+
+  const buildPath = (sA, sB) => {
+    if (sB <= sA + 0.5) {
+      const p = trackPoint(sA);
+      return `M ${p.x.toFixed(1)} ${p.y.toFixed(1)} L ${(p.x + 0.1).toFixed(1)} ${p.y.toFixed(1)}`;
+    }
+    const pts = [sA];
+    const addArc = (lo, hi) => {
+      const a = Math.max(sA, lo), b = Math.min(sB, hi);
+      if (b <= a) return;
+      const steps = Math.max(4, Math.ceil((b - a) / 3));
+      for (let k = 0; k <= steps; k++) pts.push(a + (b - a) * (k / steps));
+    };
+    addArc(S1, S2);
+    addArc(S3, S4);
+    for (const bp of [S1, S2, S3, S4]) if (bp > sA && bp < sB) pts.push(bp);
+    pts.push(sB);
+    pts.sort((a, b) => a - b);
+    let d = '';
+    let prev = -1e9;
+    for (const s of pts) {
+      if (s - prev < 0.25 && s !== sB) continue;
+      prev = s;
+      const p = trackPoint(s);
+      d += (d ? ' L ' : 'M ') + p.x.toFixed(2) + ' ' + p.y.toFixed(2);
+    }
+    return d;
+  };
+
+  // Measure each icon's exact offset along the bar from the live DOM before detaching
+  const barCenter = fromVert ? (barRect.top + barRect.height / 2) : (barRect.left + barRect.width / 2);
+  const iconEls = kids().filter((el) => !el._leaving && !isSep(el));
+  const rels = iconEls.map((el) => {
+    const r = el.getBoundingClientRect();
+    return (fromVert ? (r.top + r.height / 2) : (r.left + r.width / 2)) - barCenter;
+  });
+
+  const centerS = (pos) => {
+    if (pos === 'left') {
+      const cy = DOCK_ALIGN === 'left' ? (16 + halfL) : DOCK_ALIGN === 'right' ? (H - 16 - halfL) : (H / 2);
+      return cy - yTop;
+    }
+    if (pos === 'right') {
+      const cy = DOCK_ALIGN === 'left' ? (16 + halfL) : DOCK_ALIGN === 'right' ? (H - 16 - halfL) : (H / 2);
+      return S4 + (yBot - cy);
+    }
+    const cx = DOCK_ALIGN === 'left' ? (16 + halfL) : DOCK_ALIGN === 'right' ? (W - 16 - halfL) : (W / 2);
+    return S2 + (cx - xLeft);
+  };
+
+  const sStart = centerS(from);
+  const sEnd = centerS(to);
+  const iconS0 = rels.map((rel) => sStart + (from === 'right' ? -rel : rel));
+  const iconS1 = rels.map((rel) => sEnd + (to === 'right' ? -rel : rel));
+
+  syncSnakeStyle(T);
+  document.body.classList.add('train-anim');
+  const iconHalf = EB / 2;
+  const applyTrain = (u) => {
+    const sC = sStart + (sEnd - sStart) * u;
+    const d = buildPath(sC - halfL + halfT, sC + halfL - halfT);
+    snakeRim.setAttribute('d', d);
+    snakeFill.setAttribute('d', d);
+    for (let i = 0; i < iconEls.length; i++) {
+      const si = iconS0[i] + (iconS1[i] - iconS0[i]) * u;
+      const pt = trackPoint(si);
+      iconEls[i].style.transform = `translate3d(${(pt.x - iconHalf).toFixed(2)}px, ${(pt.y - iconHalf).toFixed(2)}px, 0)`;
+      iconEls[i].style.zIndex = String(100 - i);
+    }
+  };
+
+  const dur = 460;
+  applyTrain(0);
+  const t0 = performance.now();
+  const step = (now) => {
+    if (gen !== posGen || !posAnimActive) return;
+    const raw = Math.min(1, (now - t0) / dur);
+    applyTrain(ease(raw));
+    if (raw < 1) {
+      posRaf = requestAnimationFrame(step);
+    } else {
+      posRaf = 0;
+      cleanupPosAnim();
+      setPosDOM(to);
+      dock.classList.remove('out', 'tucked');
+      if (window.dgSendHits) dgSendHits();
+      bumpGR(); sendGR();
+      dg.dockExtra('pos-done:' + gen);
+    }
+  };
+  posRaf = requestAnimationFrame(step);
+}
+dg.onOverlay((mode) => {
+  if (mode === 'in') { playIn(); return; }
+  if (mode === 'out') { dock.classList.add('out'); sendGR(); return; }
+  if (mode && typeof mode === 'object' && mode.type === 'pos-anim') {
+    startPosAnim(mode);
+    return;
+  }
+  if (typeof mode === 'string' && mode.startsWith('pos:')) {
+    const parts = mode.split(':');
+    const act = parts[1];
+    if (act === 'set' || act === 'sync') {
+      cleanupPosAnim();
+      const hidden = autoHide && !peeked;
+      if (hidden) dock.style.transition = 'none';
+      setPosDOM(parts[2]);
+      dock.classList.remove('out');
+      dock.classList.toggle('tucked', hidden);
+      if (hidden) { void dock.offsetWidth; dock.style.transition = ''; }
+      if (window.dgSendHits) dgSendHits();
+      bumpGR(); sendGR();
+      return;
+    }
+  }
+});
 
 function hexRgb(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ''));
@@ -734,16 +1061,30 @@ function hexRgb(hex) {
 }
 function applyBeautify(k, v) {
   const r = document.documentElement.style, b = document.body;
-  if (k == 'dockGap') { GAP = Math.max(0, Math.min(24, Number(v ?? 8))); r.setProperty('--gap', GAP + 'px'); EB = -1; restDirty = true; kick(); }
+  if (k == 'dockGap') { GAP = Math.max(4, Math.min(20, Number(v ?? 8))); r.setProperty('--gap', GAP + 'px'); EB = -1; restDirty = true; kick(); }
   else if (k === 'dockPos') { DOCK_POS = (v === 'left' || v === 'right') ? v : 'bottom'; b.dataset.pos = DOCK_POS; EB = -1; restDirty = true; kick(); bumpGR(); }
-  else if (k === 'dockAlign') { DOCK_ALIGN = v || 'center'; b.dataset.align = DOCK_ALIGN; restDirty = true; kick(); bumpGR(); }
+  else if (k === 'dockAlign') {
+    const next = v || 'center';
+    const prev = b.dataset.align || '';
+    const before = (prev && prev !== next && performance.now() > 1500) ? dock.getBoundingClientRect() : null;
+    DOCK_ALIGN = next; b.dataset.align = DOCK_ALIGN; restDirty = true; kick(); bumpGR();
+    if (before && !dock.classList.contains('tucked') && !dock.classList.contains('out')) {
+      const after = dock.getBoundingClientRect();
+      const dx = before.left - after.left, dy = before.top - after.top;
+      if (Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+        try {
+          dock.animate([{ transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }], { duration: 380, easing: 'cubic-bezier(.22, 1, .36, 1)' }).onfinish = () => bumpGR();
+        } catch {}
+      }
+    }
+  }
   else if (k === 'dockRadius') { DOCK_RADIUS = Math.max(10, Math.min(48, Number(v ?? 22))); r.setProperty('--dock-r', DOCK_RADIUS + 'px'); bumpGR(); }
   else if (k === 'dockReflect') b.classList.toggle('reflect', !!v);
   else if (k === 'dockReflectScale') r.setProperty('--ref-sc', Math.max(10, Math.min(100, Number(v ?? 50))) + '%');
   else if (k === 'dockReflectOpacity') r.setProperty('--ref-op', (Math.max(0, Math.min(100, Number(v ?? 50))) / 100).toFixed(2));
   else if (k === 'dockGenie') b.classList.toggle('genie', !!v);
   else if (k === 'dockStartBtn') { START_BTN = !!v; render(); }
-  else if (k === 'launchpadEnabled') { LP_ON = v !== false; render(); }
+  else if (k === 'dockStartAura') { START_AURA = !!v; }
   else if (k === 'dockExtras') { DOCK_EXTRAS = v !== false; render(); }
   else if (k === 'glassTint') r.setProperty('--g-tint-rgb', hexRgb(v));
   else if (k === 'glassTintAlpha') r.setProperty('--g-tint-a', (Math.max(0, Math.min(100, Number(v ?? 0))) / 100).toFixed(2));
@@ -761,10 +1102,12 @@ dg.cfg.onChange((k, v) => {
   if (k === 'pinned') render();
   else if (k === 'dockAutoHide') { autoHide = v !== false; dock.classList.toggle('tucked', autoHide); }
   else if (k === 'dockNotifAlert') { notifAlertOn = v !== false; document.querySelectorAll('.it.notif-alert').forEach((x) => { if (!notifAlertOn) x.classList.remove('notif-alert'); }); render(); }
+  else if (k === 'dockNotifColor') { document.body.dataset.notifColor = (v === 'white' || v === 'red') ? v : 'orange'; }
   else if (k === 'dockSize') applyDockCfg(v, magnify);
   else if (k === 'dockMagnify') applyDockCfg(BASE, v);
   else if (k === 'dockPreview') { pvEnabled = v !== false; if (!pvEnabled) pvClose(); }
   else if (k === 'dockBottom') document.documentElement.style.setProperty('--bottom', v + 'px');
+  else if (k === 'dockPos') { /* orchestrated by native controller via pos:* overlay */ }
   else applyBeautify(k, v);
 });
 dg.cfg.get('dockPreview').then((v) => { pvEnabled = v !== false; });
@@ -789,10 +1132,11 @@ new MutationObserver(() => { restDirty = true; bumpGR(); }).observe(document.bod
 (function grLoop() { sendGR(); setTimeout(grLoop, (raf || Date.now() < fastUntil) ? 50 : 120); })();
 (async () => {
   const all = await dg.cfg.all();
-  for (const k of ['dockGap', 'dockPos', 'dockAlign', 'dockRadius', 'dockReflect', 'dockReflectScale', 'dockReflectOpacity', 'dockGenie', 'dockStartBtn', 'launchpadEnabled', 'dockExtras', 'glassTint', 'glassTintAlpha', 'glassBlur', 'glassIor', 'glassLightIntensity', 'glassLightAngle', 'glassReflect', 'glassBorderWidth', 'glassBorderAlpha', 'glassShadow', 'glassShadowSpread']) {
+  for (const k of ['dockGap', 'dockPos', 'dockAlign', 'dockRadius', 'dockReflect', 'dockReflectScale', 'dockReflectOpacity', 'dockGenie', 'dockStartBtn', 'dockStartAura', 'dockExtras', 'glassTint', 'glassTintAlpha', 'glassBlur', 'glassIor', 'glassLightIntensity', 'glassLightAngle', 'glassReflect', 'glassBorderWidth', 'glassBorderAlpha', 'glassShadow', 'glassShadowSpread']) {
     if (all && k in all) applyBeautify(k, all[k]);
   }
   applyDockCfg(all.dockSize, all.dockMagnify);
+  document.body.dataset.notifColor = (all.dockNotifColor === 'white' || all.dockNotifColor === 'red') ? all.dockNotifColor : 'orange';
   state = await dg.running();
   await render();
   autoHide = all.dockAutoHide !== false;

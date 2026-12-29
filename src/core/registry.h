@@ -28,6 +28,9 @@ struct Hooks {
   std::function<void()> syncWidgetBackers;               // step 4
   std::function<bool()> launchpadVisible;                // step 5: checkFullscreen ignores our own fullscreen overlay
   std::function<HWND()> settingsHwnd;                    // step 5: a maximised settings window may tuck the menu bar
+  std::function<bool()> liveWallpaperActive;             // built-in Web/Video live wallpaper running behind desktop icons
+  std::function<void()> shutdownLiveWallpaper;           // clean teardown on app exit
+  std::function<bool()> startPanelVisible;               // start panel open: keep Dock visible over fullscreen apps
 };
 Hooks& GetHooks();
 }  // namespace dgn

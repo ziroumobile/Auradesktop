@@ -309,18 +309,23 @@ Json SearchFiles(const std::wstring& q) {
   VARIANT a, res; VariantInit(&a); VariantInit(&res); a.vt = VT_BSTR; a.bstrVal = SysAllocString(L"Provider=Search.CollatorDSO;Extended Properties='Application=Windows';");
   if (Disp(con, L"Open", DISPATCH_METHOD, &a, nullptr)) {
     VariantClear(&a); a.vt = VT_BSTR;
-    a.bstrVal = SysAllocString((L"SELECT TOP 12 System.ItemNameDisplay, System.ItemUrl, System.ItemType FROM SYSTEMINDEX WHERE System.FileName LIKE '%" + like + L"%' AND SCOPE='file:' AND NOT System.ItemPathDisplay LIKE '%CrossDevice%' ORDER BY System.DateModified DESC").c_str());
+    a.bstrVal = SysAllocString((L"SELECT TOP 24 System.ItemNameDisplay, System.ItemUrl, System.ItemType FROM SYSTEMINDEX WHERE (System.ItemNameDisplay LIKE '%" + like + L"%' OR System.FileName LIKE '%" + like + L"%' OR System.Title LIKE '%" + like + L"%') AND NOT System.ItemPathDisplay LIKE '%CrossDevice%' ORDER BY System.DateModified DESC").c_str());
     if (Disp(con, L"Execute", DISPATCH_METHOD, &a, &res) && res.vt == VT_DISPATCH) {
-      for (int n = 0; n < 12 && out.size() < 6; n++) {
+      std::set<std::wstring> seen;
+      for (int n = 0; n < 24 && out.size() < 12; n++) {
         VARIANT eof; VariantInit(&eof);
         if (!Disp(res.pdispVal, L"EOF", DISPATCH_PROPERTYGET, nullptr, &eof) || eof.boolVal != VARIANT_FALSE) break;
         std::wstring name = Column(res.pdispVal, 0), url = Column(res.pdispVal, 1), type = Column(res.pdispVal, 2);
-        if (url.rfind(L"file:", 0) == 0) {
-          std::wstring path = url.substr(5); for (wchar_t& c : path) if (c == L'/') c = L'\\';
-          const bool shortcut = path.size() > 4 && _wcsicmp(path.c_str() + path.size() - 4, L".lnk") == 0;   // programs are listed above
+        if (!name.empty() && !url.empty()) {
+          std::wstring path = url;
+          if (path.rfind(L"file:", 0) == 0) {
+            path = path.substr(5);
+            for (wchar_t& c : path) if (c == L'/') c = L'\\';
+          }
           // the linked phone's files appear as local ones; merely asking for their icon makes Windows pop up "Link to Windows is off"
           const bool phone = path.find(L"CrossDevice") != std::wstring::npos;
-          if (!shortcut && !phone) out.push_back({{"name", U8(name)}, {"path", U8(path)}, {"folder", type == L"Directory"}});
+          const std::wstring key = Folded(U8(name)) + L"\n" + Folded(U8(path));
+          if (!phone && seen.insert(key).second) out.push_back({{"name", U8(name)}, {"path", U8(path)}, {"folder", type == L"Directory"}});
         }
         Disp(res.pdispVal, L"MoveNext", DISPATCH_METHOD, nullptr, nullptr);
       }
@@ -354,9 +359,9 @@ void AddDesktopAndStoreApps(std::vector<AppEntry>& all) {
     IShellItem* it = nullptr;
     while (items->Next(1, &it, nullptr) == S_OK && it) {
       PWSTR label = nullptr, aumid = nullptr;
-      if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &label)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &aumid)) && wcschr(aumid, L'!')) {
+      if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &label)) && SUCCEEDED(it->GetDisplayName(SIGDN_PARENTRELATIVEPARSING, &aumid)) && aumid && aumid[0]) {
         const std::string name = U8(label);
-        if (seen.insert(Folded(name)).second) all.push_back({name, "shell:AppsFolder\\" + U8(aumid), ""});
+        if (!name.empty() && seen.insert(Folded(name)).second) all.push_back({name, "shell:AppsFolder\\" + U8(aumid), ""});
       }
       CoTaskMemFree(label); CoTaskMemFree(aumid); it->Release(); it = nullptr;
     }
@@ -377,6 +382,12 @@ Json SearchApps(const std::wstring& q) {
   std::stable_sort(hit.begin(), hit.end(), [](auto& a, auto& b) { return a.first != b.first ? a.first < b.first : a.second->name.size() < b.second->name.size(); });
   Json out = Json::array();
   for (auto& h : hit) { if (out.size() >= 6) break; out.push_back({{"name", h.second->name}, {"target", h.second->target}, {"icon", h.second->icon.empty() ? Json() : Json(h.second->icon)}}); }
+  return out;
+}
+Json StartApps() {   // the Start panel's "all apps": Start menu, desktop and Store apps
+  std::vector<AppEntry> all = ListAllApps(); AddDesktopAndStoreApps(all);
+  Json out = Json::array();
+  for (auto& e : all) out.push_back({{"name", e.name}, {"target", e.target}});
   return out;
 }
 struct SearchJob { std::atomic<bool> done{false}; Json out; };
@@ -441,8 +452,44 @@ void RegisterSettings(App& app) {
   C.on("cfg:get", [](PageHost*, const Json& a, Reply r) { R(r, a.size() && a[0].is_string() ? UiService::I().app->cfg.get(a[0].get<std::string>()) : Json()); });
   C.on("cfg:set", [](PageHost*, const Json& a, Reply r) { if (a.size() >= 2 && a[0].is_string()) UiService::I().app->cfg.set(a[0].get<std::string>(), a[1]); R(r, true); });
   C.on("displays", [](PageHost*, const Json&, Reply r) {
+    auto modelOf = [](HMONITOR mon) -> std::string {
+      if (!mon) return "";
+      MONITORINFOEXW mi{}; mi.cbSize = sizeof(mi);
+      if (!GetMonitorInfoW(mon, &mi)) return "";
+      UINT32 np = 0, nm = 0;
+      if (GetDisplayConfigBufferSizes(QDC_ONLY_ACTIVE_PATHS, &np, &nm) != ERROR_SUCCESS || !np) return "";
+      std::vector<DISPLAYCONFIG_PATH_INFO> paths(np);
+      std::vector<DISPLAYCONFIG_MODE_INFO> modes(nm);
+      if (QueryDisplayConfig(QDC_ONLY_ACTIVE_PATHS, &np, paths.data(), &nm, modes.data(), nullptr) != ERROR_SUCCESS) return "";
+      for (UINT32 i = 0; i < np; ++i) {
+        DISPLAYCONFIG_SOURCE_DEVICE_NAME src{};
+        src.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_SOURCE_NAME;
+        src.header.size = sizeof(src);
+        src.header.adapterId = paths[i].sourceInfo.adapterId;
+        src.header.id = paths[i].sourceInfo.id;
+        if (DisplayConfigGetDeviceInfo(&src.header) != ERROR_SUCCESS) continue;
+        if (_wcsicmp(src.viewGdiDeviceName, mi.szDevice) != 0) continue;
+        DISPLAYCONFIG_TARGET_DEVICE_NAME tgt{};
+        tgt.header.type = DISPLAYCONFIG_DEVICE_INFO_GET_TARGET_NAME;
+        tgt.header.size = sizeof(tgt);
+        tgt.header.adapterId = paths[i].targetInfo.adapterId;
+        tgt.header.id = paths[i].targetInfo.id;
+        if (DisplayConfigGetDeviceInfo(&tgt.header) == ERROR_SUCCESS && tgt.monitorFriendlyDeviceName[0]) {
+          std::wstring ws(tgt.monitorFriendlyDeviceName);
+          int n = WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), nullptr, 0, nullptr, nullptr);
+          if (n > 0) { std::string out(n, '\0'); WideCharToMultiByte(CP_UTF8, 0, ws.c_str(), (int)ws.size(), out.data(), n, nullptr, nullptr); return out; }
+        }
+        break;
+      }
+      return "";
+    };
     Json l = Json::array(); auto ds = UiService::I().app->wm.displays(); int i = 0;
-    for (auto& d : ds) { ++i; char b[160]; snprintf(b, sizeof b, "螢幕 %d（%d×%d）%s", i, d.bounds.w, d.bounds.h, d.primary ? " · 主要" : ""); l.push_back({{"id", d.id}, {"label", b}}); }
+    for (auto& d : ds) {
+      ++i; std::string m = modelOf(d.mon); char b[256];
+      if (!m.empty()) snprintf(b, sizeof b, "螢幕 %d · %s（%d×%d）%s", i, m.c_str(), d.bounds.w, d.bounds.h, d.primary ? " · 主要" : "");
+      else snprintf(b, sizeof b, "螢幕 %d（%d×%d）%s", i, d.bounds.w, d.bounds.h, d.primary ? " · 主要" : "");
+      l.push_back({{"id", d.id}, {"label", b}});
+    }
     R(r, l); });
   C.on("autostart:get", [](PageHost*, const Json&, Reply r) { auto& d = GetDeps(); R(r, d.getAutostart ? d.getAutostart() : false); });
   C.on("autostart:set", [](PageHost*, const Json& a, Reply r) { auto& d = GetDeps(); R(r, d.setAutostart ? d.setAutostart(a.size() && a[0].get<bool>()) : false); });
@@ -492,6 +539,14 @@ void RegisterSettings(App& app) {
       CoUninitialize(); j->done = true;
     }).detach();
     PollSearch(j, r); });
+  C.on("start:apps", [](PageHost*, const Json&, Reply r) {
+    auto j = std::make_shared<SearchJob>();
+    std::thread([j] {
+      CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+      try { j->out = StartApps(); } catch (...) {}
+      CoUninitialize(); j->done = true;
+    }).detach();
+    PollSearch(j, r); }, true, false);
   C.on("lyrics:get", [](PageHost*, const Json& a, Reply r) {
     if (!a.size() || !a[0].is_string()) { R(r, Json()); return; }
     auto j = std::make_shared<LyricJob>(); std::string url = a[0].get<std::string>();

@@ -3,8 +3,8 @@
 <style>
   body { padding: 0; width: 100vw; height: 100vh; overflow: hidden; }
   #col { position: fixed; inset: 0; pointer-events: none; }
-  /* ---- Exact proportional iPhone grid: UNIT=128, GAP=16 -> 1x1=128x128, 2x2=272x272, 4x1=560x128, 4x2=560x272 ---- */
-  body .card[data-wid], body.t-dark .card.glass, body.t-gaussian .card.glass, body.t-glass .card.glass, body.t-glass-white .card.glass { position: fixed; width: 272px; height: 272px; border-radius: 22px; padding: 16px 18px; pointer-events: auto; left: 0; top: 0; will-change: left, top; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; }
+  /* ---- Exact proportional iPhone grid: UNIT=128, GAP=8 -> 1x1=128x128, 2x2=264x264, 4x1=536x128, 4x2=536x264 ---- */
+  body .card[data-wid], body.t-dark .card.glass, body.t-gaussian .card.glass, body.t-glass .card.glass, body.t-glass-white .card.glass { position: fixed; width: 264px; height: 264px; border-radius: 22px; padding: 16px 18px; pointer-events: auto; left: 0; top: 0; will-change: left, top; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; }
   body.booting .card, body.booting .snap-grp { opacity: 0 !important; }   /* startup: nothing shows until the layout has stopped moving */
   .card.snapping { transition: left .18s cubic-bezier(.2,.9,.3,1), top .18s cubic-bezier(.2,.9,.3,1); }
   .card.holding { transform: scale(.94); transition: transform .28s cubic-bezier(.2,.8,.2,1) !important; }
@@ -13,6 +13,10 @@
   .card.dragging { z-index: 20; transition: none !important; opacity: .94; box-shadow: 0 18px 42px rgba(0,0,0,.42), inset 0 1px 0 rgba(255,255,255,.45); }
   #snapGhost { position: fixed; pointer-events: none; z-index: 15; border-radius: 22px; border: 1.5px dashed rgba(255,255,255,.65); background: rgba(255,255,255,.08); box-shadow: 0 0 18px rgba(255,255,255,.18); opacity: 0; transition: opacity .1s ease; }
   #snapGhost.show { opacity: 1; }
+  .snap-guide { position: fixed; pointer-events: none; z-index: 25; opacity: 0; transition: opacity .08s ease; background: rgba(96,195,255,.92); box-shadow: 0 0 6px rgba(96,195,255,.65); }
+  .snap-guide.show { opacity: 1; }
+  #snapGuideX { width: 1.5px; }
+  #snapGuideY { height: 1.5px; }
   #snapGroups { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
   .snap-grp { position: fixed; pointer-events: auto; border-radius: 30px; transition: left .18s cubic-bezier(.2,.9,.3,1), top .18s cubic-bezier(.2,.9,.3,1), width .18s cubic-bezier(.2,.9,.3,1), height .18s cubic-bezier(.2,.9,.3,1);
     background: rgba(20,22,28,.34); border: 1px solid rgba(255,255,255,.10); box-shadow: 0 10px 28px rgba(0,0,0,.22); }
@@ -22,12 +26,12 @@
   body.wd-dragging .snap-grp { transition: none; }
   #col { z-index: 1; }
   body .card.glass[data-wid][data-size="1x1"], body .card[data-wid][data-size="1x1"] { width: 128px; height: 128px; padding: 10px 11px; justify-content: center; }
-  body .card.glass[data-wid][data-size="2x1"], body .card[data-wid][data-size="2x1"] { width: 272px; height: 128px; padding: 12px 14px; justify-content: center; }
-  body .card.glass[data-wid][data-size="1x2"], body .card[data-wid][data-size="1x2"] { width: 128px; height: 272px; padding: 12px 12px; }
-  body .card.glass[data-wid][data-size="2x2"], body .card[data-wid][data-size="2x2"] { width: 272px; height: 272px; padding: 16px 18px; }
-  body .card.glass[data-wid][data-size="2x4"], body .card[data-wid][data-size="2x4"] { width: 272px; height: 560px; padding: 18px 18px; }
-  body .card.glass[data-wid][data-size="4x1"], body .card[data-wid][data-size="4x1"] { width: 560px; height: 128px; padding: 12px 20px; justify-content: center; }
-  body .card.glass[data-wid][data-size="4x2"], body .card[data-wid][data-size="4x2"] { width: 560px; height: 272px; padding: 18px 22px; }
+  body .card.glass[data-wid][data-size="2x1"], body .card[data-wid][data-size="2x1"] { width: 264px; height: 128px; padding: 12px 14px; justify-content: center; }
+  body .card.glass[data-wid][data-size="1x2"], body .card[data-wid][data-size="1x2"] { width: 128px; height: 264px; padding: 12px 12px; }
+  body .card.glass[data-wid][data-size="2x2"], body .card[data-wid][data-size="2x2"] { width: 264px; height: 264px; padding: 16px 18px; }
+  body .card.glass[data-wid][data-size="2x4"], body .card[data-wid][data-size="2x4"] { width: 264px; height: 536px; padding: 18px 18px; }
+  body .card.glass[data-wid][data-size="4x1"], body .card[data-wid][data-size="4x1"] { width: 536px; height: 128px; padding: 12px 20px; justify-content: center; }
+  body .card.glass[data-wid][data-size="4x2"], body .card[data-wid][data-size="4x2"] { width: 536px; height: 264px; padding: 18px 22px; }
   .card.clock { justify-content: center; }
   .card.weather, .card.perf, .card.music { justify-content: space-between; }
   .card.todo #todos, .card.cd #cds { flex: 1; min-height: 0; overflow-y: auto; }
@@ -37,9 +41,26 @@
   .card.cal .grid .h { padding: 2px 0; }
   .card.cal .grid .c { padding: 0; height: 26px; width: 26px; margin: 0 auto; aspect-ratio: 1; }
   .card[data-size="2x2"].cal h3 { margin-bottom: 6px; }
-  .card[data-size="2x2"].weather .wx-main { flex: 1; align-items: center; }
-  .card[data-size="2x2"].weather .wx-ic { font-size: 46px; }
-  .card[data-size="2x2"].weather .wx-temp { font-size: 44px; }
+  .card[data-size="2x2"].weather { justify-content: space-between; }
+  .card[data-size="2x2"].weather h3 { margin-bottom: 4px; }
+  .card[data-size="2x2"].weather #wxBody { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .card[data-size="2x2"].weather .wx-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center; }
+  .card[data-size="2x2"].weather .wx-ic { font-size: 52px; }
+  .card[data-size="2x2"].weather .wx-temp { font-size: 46px; }
+  .card[data-size="2x2"].weather .wx-meta { flex: none; text-align: center; }
+  .card[data-size="2x2"].weather .wx-chips { margin-top: 6px; justify-content: center; gap: 6px; }
+  .card[data-size="2x2"].weather .wx-chips span { padding: 3px 8px; font-size: 11px; }
+  .card[data-size="4x2"].weather { justify-content: space-between; }
+  .card[data-size="4x2"].weather h3 { margin-bottom: 6px; }
+  .card[data-size="4x2"].weather #wxBody { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .card[data-size="4x2"].weather .wx-main { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 28px; }
+  .card[data-size="4x2"].weather .wx-ic { font-size: 68px; }
+  .card[data-size="4x2"].weather .wx-temp { font-size: 66px; }
+  .card[data-size="4x2"].weather .wx-meta { flex: none; }
+  .card[data-size="4x2"].weather .wx-city { font-size: 20px; }
+  .card[data-size="4x2"].weather .wx-desc { font-size: 14px; margin-top: 4px; }
+  .card[data-size="4x2"].weather .wx-chips { margin-top: 8px; justify-content: center; gap: 12px; }
+  .card[data-size="4x2"].weather .wx-chips span { padding: 6px 14px; font-size: 12.5px; }
   .card[data-size="2x2"].perf .rings { flex: 1; align-items: center; }
   .card[data-size="2x2"].music .mu-row { flex: 1; align-items: center; }
   .card[data-size="1x1"].clock .t { font-size: 36px; }
@@ -50,18 +71,31 @@
   .card[data-size="4x2"].clock { justify-content: center; }
   .card[data-size="4x2"].clock .t { font-size: 98px; }
   .card[data-size="4x2"].clock .d { font-size: 20px; margin-top: 12px; }
-  .card[data-size="1x1"].weather h3 { margin-bottom: 4px; font-size: 11px; }
-  .card[data-size="1x1"].weather .wx-main { gap: 4px; flex-wrap: wrap; }
-  .card[data-size="1x1"].weather .wx-ic { font-size: 24px; }
-  .card[data-size="1x1"].weather .wx-temp { font-size: 24px; }
-  .card[data-size="1x1"].weather .wx-meta { flex: 1 0 100%; }
-  .card[data-size="1x1"].weather .wx-city { font-size: 11.5px; }
-  .card[data-size="1x1"].weather .wx-desc { font-size: 10px; }
+  .card[data-size="1x1"].weather { padding: 10px 11px; justify-content: space-between; }
+  .card[data-size="1x1"].weather h3 { margin-bottom: 0; font-size: 11px; }
+  .card[data-size="1x1"].weather .wx-age { display: none; }
+  .card[data-size="1x1"].weather #wxBody { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .card[data-size="1x1"].weather .wx-main { flex: 1; display: flex; flex-direction: row; flex-wrap: wrap; align-content: center; align-items: center; gap: 2px 6px; }
+  .card[data-size="1x1"].weather .wx-ic { font-size: 28px; }
+  .card[data-size="1x1"].weather .wx-temp { font-size: 28px; }
+  .card[data-size="1x1"].weather .wx-meta { flex: 1 0 100%; margin-top: 2px; }
+  .card[data-size="1x1"].weather .wx-city { font-size: 11.5px; line-height: 1.2; }
+  .card[data-size="1x1"].weather .wx-desc { font-size: 10px; line-height: 1.2; margin-top: 1px; }
   .card[data-size="1x1"].weather .wx-chips { display: none; }
-  .card[data-size="4x1"].weather { flex-direction: row; align-items: center; gap: 18px; }
-  .card[data-size="4x1"].weather h3 { margin-bottom: 0; min-width: 104px; flex-direction: column; align-items: flex-start; gap: 2px; }
-  .card[data-size="4x1"].weather #wxBody { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-  .card[data-size="4x1"].weather .wx-chips { margin-top: 0; }
+  .card[data-size="2x1"].weather { padding: 10px 14px; justify-content: space-between; }
+  .card[data-size="2x1"].weather h3 { margin-bottom: 0; font-size: 11.5px; }
+  .card[data-size="2x1"].weather #wxBody { flex: 1; display: flex; align-items: center; }
+  .card[data-size="2x1"].weather .wx-main { flex: 1; gap: 10px; }
+  .card[data-size="2x1"].weather .wx-ic { font-size: 36px; }
+  .card[data-size="2x1"].weather .wx-temp { font-size: 36px; }
+  .card[data-size="2x1"].weather .wx-chips { display: none; }
+  .card[data-size="4x1"].weather { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 6px; padding: 12px 22px; }
+  .card[data-size="4x1"].weather h3 { margin-bottom: 0; flex: none; min-width: 0; flex-direction: row; align-items: center; justify-content: space-between; }
+  .card[data-size="4x1"].weather #wxBody { flex: 1; display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 18px; }
+  .card[data-size="4x1"].weather .wx-main { gap: 12px; align-items: center; }
+  .card[data-size="4x1"].weather .wx-ic { font-size: 46px; }
+  .card[data-size="4x1"].weather .wx-temp { font-size: 44px; }
+  .card[data-size="4x1"].weather .wx-chips { margin-top: 0; flex-wrap: nowrap; gap: 8px; }
   .card[data-size="1x1"].perf { justify-content: center; }
   .card[data-size="1x1"].perf h3 { margin-bottom: 6px; font-size: 10.5px; }
   .card[data-size="1x1"].perf .rings { gap: 2px; }
@@ -69,6 +103,14 @@
   .card[data-size="1x1"].perf .ring-v { font-size: 9px; }
   .card[data-size="1x1"].perf .ring-l { font-size: 9px; }
   .card[data-size="1x1"].perf .ring-s, .card[data-size="1x1"].perf #perfHint { display: none; }
+  .card[data-size="2x1"].perf { padding: 10px 14px; justify-content: space-between; }
+  .card[data-size="2x1"].perf h3 { margin-bottom: 4px; font-size: 11.5px; }
+  .card[data-size="2x1"].perf .rings { flex: 1; align-items: center; gap: 6px; }
+  .card[data-size="2x1"].perf .ring { gap: 2px; }
+  .card[data-size="2x1"].perf .ring-box, .card[data-size="2x1"].perf .ring-box svg { width: 46px; height: 46px; }
+  .card[data-size="2x1"].perf .ring-v { font-size: 11px; }
+  .card[data-size="2x1"].perf .ring-l { font-size: 10.5px; line-height: 1.15; }
+  .card[data-size="2x1"].perf .ring-s { font-size: 9.5px; line-height: 1.15; margin-top: 0; }
   .card[data-size="4x1"].perf { flex-direction: row; align-items: center; gap: 20px; }
   .card[data-size="4x1"].perf h3 { margin-bottom: 0; min-width: 72px; flex-direction: column; align-items: flex-start; gap: 2px; }
   .card[data-size="4x1"].perf .rings { flex: 1; }
@@ -86,12 +128,17 @@
   .card.music .mu-a { font-size: 12px; opacity: .78; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .card.music .mu-bar { width: 100%; flex: none; margin: 2px 0; }
   .card.music .mu-ctl { width: 100%; flex: none; display: flex; justify-content: center; align-items: center; gap: 12px; }
-  .card[data-size="1x1"].music .mu-row { gap: 4px; }
-  .card[data-size="1x1"].music .mu-art { width: 36px; height: 36px; border-radius: 9px; }
-  .card[data-size="1x1"].music .mu-t { font-size: 11px; }
-  .card[data-size="1x1"].music .mu-a { font-size: 9.5px; }
-  .card[data-size="1x1"].music .mu-ctl { gap: 6px; }
-  .card[data-size="1x1"].music .mu-ctl button { width: 22px; height: 22px; }
+  .card[data-size="1x1"].music { padding: 10px 10px; gap: 4px; justify-content: space-between; }
+  .card[data-size="1x1"].music .mu-row { flex: none; gap: 4px; align-items: center; text-align: center; }
+  .card[data-size="1x1"].music .mu-art { width: 34px; height: 34px; border-radius: 9px; }
+  .card[data-size="1x1"].music .mu-txt { text-align: center; }
+  .card[data-size="1x1"].music .mu-t { font-size: 11px; line-height: 1.2; }
+  .card[data-size="1x1"].music .mu-a { display: none; }
+  .card[data-size="1x1"].music .mu-bar { height: 10px; margin: 1px 0; }
+  .card[data-size="1x1"].music .mu-ctl { gap: 8px; }
+  .card[data-size="1x1"].music .mu-ctl button { width: 24px; height: 24px; }
+  .card[data-size="1x1"].music .mu-ctl svg { width: 14px; height: 14px; }
+  .card[data-size="1x1"].music .mu-ctl .pp svg { width: 18px; height: 18px; }
   .card[data-size="2x1"].music .mu-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; }
   .card[data-size="2x1"].music .mu-art { width: 52px; height: 52px; border-radius: 11px; }
   .card[data-size="2x1"].music .mu-txt { flex: 1; width: auto; min-width: 0; }
@@ -108,11 +155,18 @@
   .card[data-size="2x4"].music .mu-art { width: 196px; height: 196px; align-self: center; border-radius: 20px; }
   .card[data-size="2x4"].music .mu-t { font-size: 17px; }
   .card[data-size="2x4"].music .mu-a { font-size: 13.5px; }
-  .card[data-size="4x1"].music .mu-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 14px; }
-  .card[data-size="4x1"].music .mu-art { width: 50px; height: 50px; border-radius: 11px; }
+  .card[data-size="4x1"].music { padding: 10px 20px; gap: 2px; justify-content: space-between; }
+  .card[data-size="4x1"].music .mu-row { flex: none; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; overflow: visible; }
+  .card[data-size="4x1"].music .mu-art { width: 42px; height: 42px; border-radius: 10px; }
   .card[data-size="4x1"].music .mu-txt { flex: 1; width: auto; min-width: 0; }
-  .card[data-size="4x1"].music .mu-t { font-size: 14.5px; }
-  .card[data-size="4x1"].music .mu-ctl { gap: 14px; }
+  .card[data-size="4x1"].music .mu-t { font-size: 14px; line-height: 1.25; }
+  .card[data-size="4x1"].music .mu-a { font-size: 11.5px; line-height: 1.25; margin-top: 1px; }
+  .card[data-size="4x1"].music .mu-bar { height: 10px; margin: 2px 0 0; }
+  .card[data-size="4x1"].music .mu-time { font-size: 10px; margin-top: -1px; }
+  .card[data-size="4x1"].music .mu-ctl { gap: 16px; margin-top: -2px; }
+  .card[data-size="4x1"].music .mu-ctl button { width: 26px; height: 26px; }
+  .card[data-size="4x1"].music .mu-ctl svg { width: 16px; height: 16px; }
+  .card[data-size="4x1"].music .mu-ctl .pp svg { width: 20px; height: 20px; }
   .card[data-size="4x2"].music .mu-row { flex-direction: row; align-items: center; justify-content: flex-start; gap: 20px; }
   .card[data-size="4x2"].music .mu-art { width: 148px; height: 148px; border-radius: 20px; }
   .card[data-size="4x2"].music .mu-txt { flex: 1; width: auto; min-width: 0; }
@@ -133,10 +187,10 @@
   .card[data-size="1x1"].todo input, .card[data-size="1x1"].cd .add { display: none; }
   .card[data-size="1x1"].todo { justify-content: flex-start; }
   .card[data-size="1x1"].cd { justify-content: flex-start; }
-  .card[data-size="4x1"].todo, .card[data-size="4x1"].cd { flex-direction: row; align-items: center; gap: 18px; }
-  .card[data-size="4x1"].todo h3, .card[data-size="4x1"].cd h3 { margin-bottom: 0; flex: none; min-width: 72px; }
-  .card[data-size="4x1"].todo #todos, .card[data-size="4x1"].cd #cds { flex: 1; min-width: 0; max-height: 92px; overflow: hidden; }
-  .card[data-size="4x1"].todo input, .card[data-size="4x1"].cd .add { flex: 0 0 220px; margin-top: 0; }
+  .card[data-size="4x1"].todo, .card[data-size="4x1"].cd { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+  .card[data-size="4x1"].todo h3, .card[data-size="4x1"].cd h3 { margin-bottom: 0; flex: none; min-width: 68px; white-space: nowrap; }
+  .card[data-size="4x1"].todo #todos, .card[data-size="4x1"].cd #cds { flex: 1; min-width: 0; max-height: 92px; overflow-y: auto; }
+  .card[data-size="4x1"].todo input, .card[data-size="4x1"].cd .add { flex: 0 0 210px; width: 210px; margin-top: 0; }
   /* ---- right-click size menu (iOS 26 icon pill bar, matches Dock #cm theme) ---- */
   #wmenu { position: fixed; z-index: 40; display: none; padding: 6px; border-radius: 18px; color: #fff; background: rgba(28,30,36,.92); border: 1px solid rgba(255,255,255,.14); box-shadow: 0 12px 32px rgba(0,0,0,.48); }
   #wmenu.show { display: flex; align-items: center; gap: 4px; animation: wmIn .14s cubic-bezier(.2,1.15,.3,1); }
@@ -145,9 +199,11 @@
   body.t-gaussian #wmenu { background: linear-gradient(155deg, rgba(255,255,255,.10), rgba(255,255,255,.03)), rgba(22,24,30,.68); border-color: rgba(255,255,255,.22); backdrop-filter: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 12px 32px rgba(0,0,0,.38); }
   body.t-glass #wmenu { background: rgba(40,42,50,.58); border-color: rgba(255,255,255,.22); backdrop-filter: saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 12px 32px rgba(0,0,0,.34); }
   body.t-glass-white #wmenu { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.50); border: 1px solid rgba(255,255,255,.26); backdrop-filter: saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.24); }
-  #wmenu button { width: 46px; height: 38px; border: 0; border-radius: 12px; background: transparent; color: rgba(255,255,255,.78); cursor: pointer; display: grid; place-items: center; padding: 0; transition: background .14s, color .14s; }
+  #wmenu button { position: relative; z-index: 1; width: 46px; height: 38px; border: 0; border-radius: 12px; background: transparent; color: rgba(255,255,255,.78); cursor: pointer; display: grid; place-items: center; padding: 0; transition: background .14s, color .14s; }
   #wmenu button:hover { background: rgba(255,255,255,.10); color: #fff; }
   #wmenu button.on { background: rgba(255,255,255,.24); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.32); }
+  #wmenu.has-thumb button.on { background: transparent !important; box-shadow: none !important; }
+  #wmenu .wm-thumb { position: absolute; top: 6px; left: 0; height: 38px; border-radius: 12px; background: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), 0 2px 8px rgba(0,0,0,.22); pointer-events: none; z-index: 0; transform: translate3d(0,0,0); transition: transform .28s cubic-bezier(.22,1,.36,1), width .28s cubic-bezier(.22,1,.36,1); will-change: transform, width; }
   #wmenu svg { width: 32px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   #wmenu .wm-sep { width: 1px; height: 24px; background: rgba(255,255,255,.16); margin: 0 2px; flex: none; }
   #editBar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 50; display: none; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-radius: 999px; font-size: 13px; color: #fff; background: rgba(24,26,34,.86); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 28px rgba(0,0,0,.42); }
@@ -210,31 +266,77 @@
   .mu-txt { flex: 1; min-width: 0; }
   .mu-t { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mu-a { font-size: 12px; opacity: .78; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .mu-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); margin: 12px 0 8px; overflow: hidden; }
-  .mu-bar i { display: block; height: 100%; width: 0%; background: #fff; border-radius: 2px; transition: width .3s linear; }
+  .mu-bar { height: 14px; display: flex; align-items: center; margin: 7px 0 3px; cursor: pointer; touch-action: none; position: relative; }
+  .mu-bar::before { content: ""; display: block; width: 100%; height: 4px; border-radius: 2px; background: rgba(255,255,255,.18); transition: height .12s ease; }
+  .mu-bar:hover::before, .mu-bar.dragging::before { height: 6px; }
+  .mu-bar i { position: absolute; left: 0; top: 50%; transform: translateY(-50%); display: block; height: 4px; width: 0%; background: #fff; border-radius: 2px; pointer-events: none; transition: width .3s linear, height .12s ease; }
+  .mu-bar:hover i, .mu-bar.dragging i { height: 6px; }
+  .mu-bar.dragging i { transition: height .12s ease; }
   .mu-ctl { display: flex; justify-content: center; align-items: center; gap: 18px; }
   .mu-time { width: 100%; flex: none; display: flex; justify-content: space-between; font-size: 10.5px; line-height: 1.2; opacity: .72; font-variant-numeric: tabular-nums; margin-top: -4px; }
   .card[data-size="1x1"].music .mu-time { display: none; }
   .mu-ctl button { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; transition: background .12s, transform .1s; }
   .mu-ctl button:hover { background: rgba(255,255,255,.16); } .mu-ctl button:active { transform: scale(.9); }
   .mu-ctl svg { width: 18px; height: 18px; fill: #fff; } .mu-ctl .pp svg { width: 22px; height: 22px; }
+  /* ---- world clocks / extra weather cities / music volume ---- */
+  .world-clocks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; margin-top: 10px; font-size: 11.5px; opacity: .88; font-variant-numeric: tabular-nums; }
+  .world-clocks:empty { display: none; }
+  .wc-it { display: inline-flex; align-items: baseline; gap: 5px; background: rgba(255,255,255,.09); border-radius: 999px; padding: 3px 9px; }
+  .wc-it small { opacity: .7; font-size: 10.5px; }
+  .card[data-size="1x1"].clock .world-clocks { display: none; }
+  .wx-extra { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+  .wx-extra:empty { display: none; }
+  .wx-ex-row { display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; padding: 3px 8px; border-radius: 8px; background: rgba(255,255,255,.08); }
+  .wx-ex-row .wx-ex-t { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .card[data-size="1x1"].weather .wx-extra, .card[data-size="2x1"].weather .wx-extra, .card[data-size="4x1"].weather .wx-extra { display: none; }
+  .mu-vol { display: none; align-items: center; gap: 8px; width: 100%; margin-top: 2px; flex: none; }
+  .card.music.show-vol .mu-vol { display: flex; }
+  .mu-vol svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; opacity: .8; flex: none; }
+  .mu-vol input[type=range] { flex: 1; height: 4px; accent-color: #fff; margin: 0; padding: 0; background: rgba(255,255,255,.22); border-radius: 999px; cursor: pointer; }
+  .card[data-size="1x1"].music .mu-vol { display: none !important; }
+  /* ---- combined Timer & Stopwatch widget ---- */
+  .card.wtmr { justify-content: space-between; }
+  .wt-tabs { display: flex; gap: 4px; background: rgba(255,255,255,.1); border-radius: 999px; padding: 2px; }
+  .wt-tabs button { flex: 1; padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; color: rgba(255,255,255,.65); cursor: pointer; }
+  .wt-tabs button.on { background: rgba(255,255,255,.2); color: #fff; }
+  .wt-val { text-align: center; font-size: 38px; font-weight: 300; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0; }
+  .wt-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+  .wt-btns button { padding: 5px 12px; border-radius: 999px; border: 0; outline: none; font-size: 11.5px; font-weight: 600; background: rgba(142,142,147,.42); color: #fff; cursor: pointer; transition: filter .15s, background .15s; }
+  .wt-btns button:hover { filter: brightness(1.12); }
+  .wt-btns button.pri { background: rgba(48,209,88,.82); color: #fff; }
+  .wt-btns button.stop { background: rgba(255,69,58,.82); color: #fff; }
+  .wt-btns button#wtTmrStop { background: rgba(255,69,58,.82); color: #fff; }
+  .wt-cust { display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 5px; margin-top: 6px; }
+  .wt-cust.show { display: flex; }
+  .wt-cust input { width: 42px; padding: 4px 6px; border-radius: 9px; border: 1px solid rgba(255,255,255,.22); background: rgba(0,0,0,.32); color: #fff; font-size: 12px; text-align: center; outline: none; font-variant-numeric: tabular-nums; margin: 0; height: 26px; }
+  .wt-cust input::-webkit-outer-spin-button, .wt-cust input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .wt-cust button { padding: 4px 9px; border-radius: 999px; border: 0; font-size: 11px; font-weight: 600; background: rgba(142,142,147,.48); color: #fff; cursor: pointer; }
+  .wt-cust button.pri { background: rgba(48,209,88,.82); color: #fff; }
+  .wt-pane { display: none; flex: 1; flex-direction: column; justify-content: center; }
+  .wt-pane.on { display: flex; }
+  .card[data-size="1x1"].wtmr .wt-val { font-size: 24px; }
+  .card[data-size="1x1"].wtmr .wt-btns button[data-wt="300"], .card[data-size="1x1"].wtmr .wt-btns button[data-wt="600"] { display: none; }
 </style>
 <div id="snapGroups"></div>
 <div id="snapGhost"></div>
+<div id="snapGuideX" class="snap-guide"></div>
+<div id="snapGuideY" class="snap-guide"></div>
 <div id="wmenu" data-hit></div>
 <div id="editBar" data-hit><span>拖曳小工具至任意位置</span><button type="button" id="editDone">完成排版</button></div>
 <div id="col">
-  <div class="card glass clock" data-wid="clock" data-hit><div class="t" id="t"></div><div class="d" id="d"></div></div>
+  <div class="card glass clock" data-wid="clock" data-hit><div class="t" id="t"></div><div class="d" id="d"></div><div class="world-clocks" id="worldClocks"></div></div>
   <div class="card glass weather" data-wid="weather" data-hit>
     <h3><span>天氣</span><span class="wx-hdr-r"><span class="wx-age" id="wxAge"></span><button class="wx-ref" id="wxRef" title="重新整理">↻</button></span></h3>
     <div id="wxBody"><div class="empty">載入天氣中…</div></div>
+    <div class="wx-extra" id="wxExtra"></div>
   </div>
   <div class="card glass perf" data-wid="perf" data-hit>
     <h3><span>性能監控</span><span id="perfHint" style="font-size:11px;opacity:.7;font-weight:400">即時</span></h3>
-    <div class="rings">
-      <div class="ring"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rCpu" cx="34" cy="34" r="26" stroke="#5ac8fa"/></svg><div class="ring-v" id="vCpu">0%</div></div><div class="ring-l">CPU</div><div class="ring-s" id="sCpu">處理器</div></div>
-      <div class="ring"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rRam" cx="34" cy="34" r="26" stroke="#30d158"/></svg><div class="ring-v" id="vRam">0%</div></div><div class="ring-l">RAM</div><div class="ring-s" id="sRam">—</div></div>
-      <div class="ring"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rGpu" cx="34" cy="34" r="26" stroke="#bf5af2"/></svg><div class="ring-v" id="vGpu">0%</div></div><div class="ring-l">GPU</div><div class="ring-s" id="sGpu">顯示卡</div></div>
+    <div class="rings" id="perfRings">
+      <div class="ring" id="ringCpu"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rCpu" cx="34" cy="34" r="26" stroke="#5ac8fa"/></svg><div class="ring-v" id="vCpu">0%</div></div><div class="ring-l">CPU</div><div class="ring-s" id="sCpu">處理器</div></div>
+      <div class="ring" id="ringRam"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rRam" cx="34" cy="34" r="26" stroke="#30d158"/></svg><div class="ring-v" id="vRam">0%</div></div><div class="ring-l">RAM</div><div class="ring-s" id="sRam">—</div></div>
+      <div class="ring" id="ringGpu"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rGpu" cx="34" cy="34" r="26" stroke="#bf5af2"/></svg><div class="ring-v" id="vGpu">0%</div></div><div class="ring-l">GPU</div><div class="ring-s" id="sGpu">顯示卡</div></div>
+      <div class="ring" id="ringVram" style="display:none"><div class="ring-box"><svg viewBox="0 0 68 68"><circle class="ring-bg" cx="34" cy="34" r="26"/><circle class="ring-fg" id="rVram" cx="34" cy="34" r="26" stroke="#ff9f0a"/></svg><div class="ring-v" id="vVram">0%</div></div><div class="ring-l">VRAM</div><div class="ring-s" id="sVram">顯存</div></div>
     </div>
   </div>
   <div class="card glass music" data-wid="music" data-hit>
@@ -250,6 +352,7 @@
       <button id="muPP" class="pp" title="播放 / 暫停"><svg id="muPPIc" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
       <button id="muNext" title="下一首"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
     </div>
+    <div class="mu-vol"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg><input type="range" id="muVolSl" min="0" max="100" value="50"></div>
   </div>
   <div class="card glass cal" data-wid="calendar" data-hit>
     <h3><span id="mon"></span><span class="nav"><button id="prev">‹</button><button id="today">今天</button><button id="next">›</button></span></h3>
@@ -258,6 +361,36 @@
   <div class="card glass todo" data-wid="todo" data-hit><h3>待辦事項</h3><div id="todos"></div><input id="todoIn" placeholder="新增待辦，按 Enter"></div>
   <div class="card glass cd" data-wid="countdown" data-hit><h3>倒數日</h3><div id="cds"></div>
     <div class="add" style="position:relative;"><input id="cdName" placeholder="名稱" style="flex:1;min-width:0;"><input id="cdDate" type="date" style="position:absolute;right:0;bottom:0;width:34px;height:34px;opacity:0;pointer-events:none;" tabindex="-1"><button type="button" id="cdDateBtn" title="選擇日期" style="flex:none;width:34px;height:34px;padding:0;box-sizing:border-box;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.10);color:inherit;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></div></div>
+  <div class="card glass wtmr" data-wid="timer" data-hit style="display:none">
+    <div class="wt-tabs" id="wtTabs"><button type="button" data-wtab="tmr" class="on">計時器</button><button type="button" data-wtab="sw">碼錶</button></div>
+    <div class="wt-pane on" id="wtPaneTmr">
+      <div class="wt-val" id="wtTmrVal">0:00</div>
+      <div class="wt-btns" id="wtTmrBtns">
+        <button type="button" data-wt="60">1分</button>
+        <button type="button" data-wt="180">3分</button>
+        <button type="button" data-wt="300">5分</button>
+        <button type="button" id="wtTmrCustom">自訂</button>
+        <button type="button" id="wtTmrPause" style="display:none">暫停</button>
+        <button type="button" id="wtTmrStop" class="stop" style="display:none">停止</button>
+      </div>
+      <div class="wt-cust" id="wtCustRow">
+        <input type="number" id="wtCustHour" min="0" max="99" placeholder="時" inputmode="numeric">
+        <span style="opacity:.75;font-size:12px">:</span>
+        <input type="number" id="wtCustMin" min="0" max="999" placeholder="分" inputmode="numeric">
+        <span style="opacity:.75;font-size:12px">:</span>
+        <input type="number" id="wtCustSec" min="0" max="59" placeholder="秒" inputmode="numeric">
+        <button type="button" id="wtCustGo" class="pri">開始</button>
+        <button type="button" id="wtCustCancel">取消</button>
+      </div>
+    </div>
+    <div class="wt-pane" id="wtPaneSw">
+      <div class="wt-val" id="wtSwVal">0:00.0</div>
+      <div class="wt-btns">
+        <button type="button" id="wtSwGo" class="pri">開始</button>
+        <button type="button" id="wtSwClr">重設</button>
+      </div>
+    </div>
+  </div>
 </div>
 <script src="shared.js"></script>
 <script src="i18n.js"></script>
@@ -266,10 +399,22 @@ addEventListener('error', (e) => { if (window.dg && dg.log) dg.log('wd ERR: ' + 
 addEventListener('unhandledrejection', (e) => { if (window.dg && dg.log) dg.log('wd REJ: ' + String(e.reason)); });
 if (window.dg && dg.log) dg.log('wd boot');
 const WD = ['日','一','二','三','四','五','六'];
+let extraClocks = [];
+function drawWorldClocks() {
+  const box = document.getElementById('worldClocks'); if (!box) return;
+  if (!extraClocks.length) { box.textContent = ''; return; }
+  const now = new Date();
+  box.innerHTML = extraClocks.map((c) => {
+    let tm = '--:--';
+    try { tm = new Intl.DateTimeFormat('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: c.tz }).format(now); } catch {}
+    return `<span class="wc-it"><small>${esc(c.label || c.tz)}</small><b>${tm}</b></span>`;
+  }).join('');
+}
 function tick() {
   const n = new Date();
   t.textContent = pad(n.getHours()) + ':' + pad(n.getMinutes());
   d.textContent = `${n.getMonth() + 1}月${n.getDate()}日 星期${WD[n.getDay()]}`;
+  drawWorldClocks();
 }
 // the clock shows minutes: one tick per minute, also while the widgets are out of sight (so the time is right when they come back)
 function tickLoop() { tick(); if (GLASS_ON) drawCds(); setTimeout(tickLoop, 60000 - (Date.now() % 60000) + 50); }
@@ -331,15 +476,30 @@ cdDate.onchange = addCd;
 function applyCards(c) {
   c = c || {};
   for (const [k, sel] of [['clock', '.clock'], ['weather', '.weather'], ['perf', '.perf'], ['music', '.music'], ['calendar', '.cal'], ['todo', '.todo'], ['countdown', '.cd']]) document.querySelector(sel).style.display = c[k] === false ? 'none' : '';
+  const tmEl = document.querySelector('.wtmr'); if (tmEl) tmEl.style.display = c.timer === true ? '' : 'none';
   layoutBlocks();
 }
 let wdSizes = {};
-const normSize = (sz) => (sz === '1x1' || sz === '2x1' || sz === '1x2' || sz === '2x2' || sz === '2x4' || sz === '4x1' || sz === '4x2') ? sz : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[sz] || '2x2');
+const ALL_SIZES = ['1x1', '2x1', '1x2', '4x1', '2x2', '2x4', '4x2'];
+const WIDGET_SIZES = {
+  clock: ['1x1', '2x1', '4x1', '2x2', '2x4', '4x2'],
+  weather: ['1x1', '2x1', '4x1', '2x2', '4x2'],
+  perf: ['1x1', '2x1', '4x1', '2x2', '4x2'],
+  calendar: ['1x1', '2x2', '2x4', '4x2'],
+  todo: ['1x1', '2x1', '1x2', '2x2', '2x4', '4x2'],
+  timer: ['2x2', '2x4', '4x2'],
+};
+const allowedSizes = (id) => WIDGET_SIZES[id] || ALL_SIZES;
+const normSize = (sz, id) => {
+  const mapped = (sz === '1x1' || sz === '2x1' || sz === '1x2' || sz === '2x2' || sz === '2x4' || sz === '4x1' || sz === '4x2') ? sz : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[sz] || '2x2');
+  const ok = allowedSizes(id);
+  return ok.includes(mapped) ? mapped : (ok.includes('2x2') ? '2x2' : ok[0]);
+};
 function applySizes(s) {
   wdSizes = (s && typeof s === 'object') ? s : {};
   for (const el of blockEls()) {
     const id = el.dataset.wid;
-    el.dataset.size = normSize(wdSizes[id]);
+    el.dataset.size = normSize(wdSizes[id], id);
   }
   layoutBlocks(false);
 }
@@ -385,7 +545,27 @@ function syncWinBounds() {
   }
 }
 const wmenu = document.getElementById('wmenu');
+let wmenuCloseT = 0;
+function syncWmenuThumb(instant) {
+  if (!wmenu) return;
+  const on = wmenu.querySelector('button.on');
+  if (!on) return;
+  let th = wmenu.querySelector('.wm-thumb');
+  const created = !th;
+  if (created) {
+    th = document.createElement('span');
+    th.className = 'wm-thumb';
+    wmenu.classList.add('has-thumb');
+    wmenu.prepend(th);
+  }
+  const snap = instant || created;
+  if (snap) th.style.transition = 'none';
+  th.style.width = on.offsetWidth + 'px';
+  th.style.transform = 'translate3d(' + on.offsetLeft + 'px, 0, 0)';
+  if (snap) { void th.offsetWidth; th.style.transition = ''; }
+}
 function hideWmenu() {
+  clearTimeout(wmenuCloseT); wmenuCloseT = 0;
   if (!wmenu || !wmenu.classList.contains('show')) return;
   wmenu.classList.remove('show');
   if (window.dgSendHits) dgSendHits();
@@ -413,28 +593,36 @@ function exitEditMode() {
 if (editDone) editDone.onclick = (e) => { e.stopPropagation(); exitEditMode(); };
 function openWmenuAt(card, cx, cy) {
   if (!card || !wmenu) return;
+  clearTimeout(wmenuCloseT); wmenuCloseT = 0;
   const id = card.dataset.wid, cur = card.dataset.size || '2x2';
   wmenu.innerHTML = '';
-  for (const k of ['1x1', '2x1', '1x2', '4x1', '2x2', '2x4', '4x2']) {
+  wmenu.classList.remove('has-thumb');
+  const ok = allowedSizes(id);
+  for (const k of ok) {
     const b = document.createElement('button');
     b.type = 'button';
     b.title = k.replace('x', '×');
     if (cur === k) b.className = 'on';
     b.innerHTML = `<svg viewBox="0 0 28 24">${WS_SVG[k]}</svg>`;
     b.onclick = (ev) => {
-      ev.stopPropagation(); hideWmenu();
+      ev.stopPropagation();
+      wmenu.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      syncWmenuThumb(false);
       const next = { ...wdSizes, [id]: k };
       applySizes(next);
       dg.cfg.set('widgetSizes', next);
+      clearTimeout(wmenuCloseT);
+      wmenuCloseT = setTimeout(() => hideWmenu(), 300);
     };
     wmenu.appendChild(b);
   }
-  const mw = 362, mh = 54;
+  const mw = ok.length * 50 + 16, mh = 54;
   wmenu.style.left = Math.round(Math.min(Math.max(8, innerWidth - mw - 8), Math.max(8, cx - mw / 2))) + 'px';
   const cr = card.getBoundingClientRect();
   const topY = cy < 12 ? (cr.bottom + 10) : cy;
   wmenu.style.top = Math.round(Math.min(Math.max(8, innerHeight - mh - 8), Math.max(8, topY))) + 'px';
   wmenu.classList.add('show');
+  syncWmenuThumb(true);
   if (window.dgSendHits) dgSendHits();
 }
 let lastWmenuAt = 0;
@@ -499,8 +687,160 @@ async function loadWeather(force) {
 wxRef.onclick = () => { wxAge.textContent = ''; wxBody.innerHTML = '<div class="empty">更新中…</div>'; loadWeather(true); setTimeout(() => loadWeather(false), 2000); };
 loadWeather(false);
 setInterval(updateWxAge, 30 * 1000);
-setInterval(() => { if (GLASS_ON) loadWeather(false); }, 15 * 60 * 1000);
+setInterval(() => { if (GLASS_ON) { loadWeather(false); loadExtraWeather(); } }, 5 * 60 * 1000);
 
+// ---- Combined Timer & Stopwatch desktop widget (syncs live to Dynamic Island via cfg 'liveTimer')
+(() => {
+  let tEnd = 0, tTotal = 0, tPaused = false, tRemain = 0, swRun = false, swAt = 0, swAcc = 0;
+  const tv = document.getElementById('wtTmrVal'), tp = document.getElementById('wtTmrPause'), ts = document.getElementById('wtTmrStop');
+  const sv = document.getElementById('wtSwVal'), sg = document.getElementById('wtSwGo'), sc = document.getElementById('wtSwClr');
+  const tb = document.getElementById('wtTabs'), tbtns = document.getElementById('wtTmrBtns');
+  if (!tv || !sv) return;
+  const fmt = (sec) => (sec >= 3600 ? Math.floor(sec / 3600) + ':' + String(Math.floor(sec / 60) % 60).padStart(2, '0') : Math.floor(sec / 60)) + ':' + String(sec % 60).padStart(2, '0');
+  const fmtSw = (ms) => { const s = Math.floor(ms / 1000); return fmt(s) + '.' + Math.floor((ms % 1000) / 100); };
+  const publish = () => {
+    if (!window.dg || !dg.cfg) return;
+    if (tDone) {
+      dg.cfg.set('liveTimer', { mode: 'timer', done: true, total: tDone });
+    } else if (tPaused && tRemain > 0) {
+      dg.cfg.set('liveTimer', { mode: 'timer', end: 0, total: tTotal || tRemain, paused: true, remain: tRemain });
+    } else if (tEnd && tEnd > Date.now()) {
+      dg.cfg.set('liveTimer', { mode: 'timer', end: tEnd, total: tTotal || Math.max(1, Math.round((tEnd - Date.now()) / 1000)), paused: false, remain: 0 });
+    } else if (swRun || swAcc > 0) {
+      dg.cfg.set('liveTimer', { mode: 'sw', running: swRun, startAt: swAt, acc: swAcc });
+    } else {
+      dg.cfg.set('liveTimer', null);
+    }
+  };
+  // A finished timer keeps chiming until it is dismissed, here or on the island.
+  let tDone = 0, ringCtx = null, ringT = 0;
+  const chimeOnce = () => {
+    [880, 1174.66, 1318.51].forEach((freq, i) => {
+      const t = ringCtx.currentTime + i * 0.22;
+      const osc = ringCtx.createOscillator(), gain = ringCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0.0001, t);
+      gain.gain.exponentialRampToValueAtTime(0.24, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.55);
+      osc.connect(gain); gain.connect(ringCtx.destination);
+      osc.start(t); osc.stop(t + 0.58);
+    });
+  };
+  const ringStart = () => {
+    if (ringT) return;
+    try { const AC = window.AudioContext || window.webkitAudioContext; ringCtx = new AC(); chimeOnce(); ringT = setInterval(chimeOnce, 1500); } catch {}
+  };
+  const ringStop = () => { clearInterval(ringT); ringT = 0; if (ringCtx) { try { ringCtx.close(); } catch {} ringCtx = null; } };
+  // runs ten times a second: a text is written only when it changes, so nothing is redrawn or re-translated for no reason
+  const say = (el, text) => { if (el._said !== text) { el._said = text; el.textContent = text; } };
+  const paint = () => {
+    const left = tPaused ? Math.max(0, tRemain) : (tEnd ? Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)) : 0);
+    if (!tPaused && tEnd && left <= 0) {
+      if (Date.now() - tEnd < 60000) tDone = tTotal || 60;
+      tEnd = 0; tTotal = 0; publish();
+    }
+    if (tDone) ringStart(); else ringStop();
+    say(tv, tDone ? '時間到' : fmt(left));
+    if (tbtns) tbtns.querySelectorAll('[data-wt], #wtTmrCustom').forEach((b) => { b.style.display = tDone ? 'none' : ''; });
+    if (ts) say(ts, tDone ? '取消' : '停止');
+    const tOn = left > 0 || tDone > 0;
+    if (ts) ts.style.display = tOn ? '' : 'none';
+    if (tp) {
+      tp.style.display = tOn ? '' : 'none';
+      say(tp, tDone ? '重新計時' : tPaused ? '繼續' : '暫停');
+      tp.classList.toggle('pri', tPaused || tDone > 0);
+      tp.classList.remove('stop');
+    }
+    const ms = swAcc + (swRun ? (Date.now() - swAt) : 0);
+    say(sv, fmtSw(ms));
+    if (sg) { say(sg, swRun ? '暫停' : '開始'); sg.classList.toggle('stop', swRun); sg.classList.toggle('pri', !swRun); }
+  };
+  if (tb) tb.onclick = (e) => {
+    const b = e.target.closest('[data-wtab]'); if (!b) return;
+    e.stopPropagation();
+    const t = b.dataset.wtab;
+    tb.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    document.getElementById('wtPaneTmr').classList.toggle('on', t === 'tmr');
+    document.getElementById('wtPaneSw').classList.toggle('on', t === 'sw');
+  };
+  const custRow = document.getElementById('wtCustRow');
+  const custHour = document.getElementById('wtCustHour');
+  const custMin = document.getElementById('wtCustMin');
+  const custSec = document.getElementById('wtCustSec');
+  const custGo = document.getElementById('wtCustGo');
+  const custCancel = document.getElementById('wtCustCancel');
+  const closeCust = () => { if (custRow) custRow.classList.remove('show'); };
+  const startCust = () => {
+    const mm = Math.max(0, Math.min(999, parseInt(custMin && custMin.value, 10) || 0));
+    const ss = Math.max(0, Math.min(59, parseInt(custSec && custSec.value, 10) || 0));
+    const hh = Math.max(0, Math.min(99, parseInt(custHour && custHour.value, 10) || 0));
+    const total = hh * 3600 + mm * 60 + ss;
+    if (total <= 0) return;
+    tPaused = false; tRemain = 0; tTotal = total; tEnd = Date.now() + total * 1000;
+    closeCust(); paint(); publish();
+  };
+  if (custRow) ['pointerdown', 'mousedown', 'click'].forEach((ev) => custRow.addEventListener(ev, (e) => e.stopPropagation()));
+  if (custGo) custGo.onclick = (e) => { e.stopPropagation(); startCust(); };
+  if (custCancel) custCancel.onclick = (e) => { e.stopPropagation(); closeCust(); };
+  [custHour, custMin, custSec].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); startCust(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closeCust(); }
+    });
+  });
+  if (tbtns) tbtns.onclick = (e) => {
+    const b = e.target.closest('[data-wt]');
+    if (b) { e.stopPropagation(); closeCust(); tPaused = false; tRemain = 0; tTotal = Number(b.dataset.wt); tEnd = Date.now() + tTotal * 1000; paint(); publish(); return; }
+    if (e.target.closest('#wtTmrCustom')) {
+      e.stopPropagation();
+      if (custRow) {
+        const open = custRow.classList.toggle('show');
+        if (open && custHour) setTimeout(() => { custHour.focus(); custHour.select(); }, 20);
+      }
+      return;
+    }
+    if (e.target.closest('#wtTmrPause')) {
+      e.stopPropagation();
+      if (tDone) { tTotal = tDone; tDone = 0; tEnd = Date.now() + tTotal * 1000; }
+      else if (tPaused) { tPaused = false; tEnd = Date.now() + tRemain * 1000; tRemain = 0; }
+      else if (tEnd) { tRemain = Math.max(0, Math.ceil((tEnd - Date.now()) / 1000)); tEnd = 0; tPaused = tRemain > 0; }
+      paint(); publish(); return;
+    }
+    if (e.target.closest('#wtTmrStop')) { e.stopPropagation(); closeCust(); tDone = 0; tPaused = false; tRemain = 0; tEnd = 0; tTotal = 0; paint(); publish(); }
+  };
+  if (sg) sg.onclick = (e) => {
+    e.stopPropagation();
+    if (swRun) { swAcc += Date.now() - swAt; swRun = false; }
+    else { swAt = Date.now(); swRun = true; }
+    paint(); publish();
+  };
+  if (sc) sc.onclick = (e) => { e.stopPropagation(); swRun = false; swAcc = 0; swAt = 0; paint(); publish(); };
+  // the island can dismiss or restart a finished timer, and may notice the end first
+  if (window.dg && dg.cfg) dg.cfg.onChange((k, v) => {
+    if (k !== 'liveTimer') return;
+    if (v && v.done) { if (!tDone) { tDone = Number(v.total) || 60; tEnd = 0; tPaused = false; paint(); } return; }
+    tDone = 0;
+    if (v && v.mode === 'timer') { tPaused = !!v.paused; tRemain = Number(v.remain) || 0; tTotal = Number(v.total) || 60; tEnd = tPaused ? 0 : (Number(v.end) || 0); }
+    else if (v && v.mode === 'sw') { swRun = !!v.running; swAt = Number(v.startAt) || Date.now(); swAcc = Number(v.acc) || 0; }
+    else if (tEnd || tPaused) { tEnd = 0; tPaused = false; tRemain = 0; tTotal = 0; }
+    else { swRun = false; swAcc = 0; swAt = 0; }
+    paint();
+  });
+  // Hydrate state across reloads if a timer/stopwatch is already running
+  if (window.dg && dg.cfg) dg.cfg.get('liveTimer').then((lt) => {
+    if (!lt || typeof lt !== 'object') return;
+    if (lt.done) { tDone = Number(lt.total) || 60; paint(); return; }
+    if (lt.mode === 'timer') {
+      tPaused = !!lt.paused; tRemain = Number(lt.remain) || 0; tTotal = Number(lt.total) || 60;
+      tEnd = (!tPaused && lt.end > Date.now()) ? lt.end : 0;
+    } else if (lt.mode === 'sw') { swRun = !!lt.running; swAt = lt.startAt || Date.now(); swAcc = lt.acc || 0; }
+    paint();
+  }).catch(() => {});
+  setInterval(() => { if ((tEnd && !tPaused) || swRun) paint(); }, 100);
+  paint();
+})();
 // ---- Performance rings widget
 const RING_C = 2 * Math.PI * 26;
 function setRing(fg, valEl, pct, baseColor) {
@@ -509,6 +849,58 @@ function setRing(fg, valEl, pct, baseColor) {
   fg.style.stroke = p >= 90 ? '#ff453a' : p >= 75 ? '#ff9f0a' : baseColor;
   valEl.textContent = p + '%';
 }
+let extraWxCities = [];
+async function loadExtraWeather() {
+  const box = document.getElementById('wxExtra'); if (!box) return;
+  if (!extraWxCities.length) { box.textContent = ''; return; }
+  const rows = [];
+  for (const city of extraWxCities.slice(0, 4)) {
+    try {
+      const gr = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name=' + encodeURIComponent(city));
+      const gj = await gr.json();
+      const loc = gj && gj.results && gj.results[0];
+      if (!loc) { rows.push(`<div class="wx-ex-row"><span>${esc(city)}</span><span class="wx-ex-t">—</span></div>`); continue; }
+      const wr = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,weather_code&timezone=auto`);
+      const wj = await wr.json();
+      const cur = wj && wj.current;
+      if (cur && cur.temperature_2m != null) {
+        rows.push(`<div class="wx-ex-row"><span>${wxEmoji(Number(cur.weather_code))} ${esc(loc.name || city)}</span><span class="wx-ex-t">${Math.round(Number(cur.temperature_2m))}°</span></div>`);
+      } else {
+        rows.push(`<div class="wx-ex-row"><span>${esc(city)}</span><span class="wx-ex-t">—</span></div>`);
+      }
+    } catch {
+      rows.push(`<div class="wx-ex-row"><span>${esc(city)}</span><span class="wx-ex-t">—</span></div>`);
+    }
+  }
+  box.innerHTML = rows.join('');
+}
+function applyPerfMetrics(m) {
+  const cfgM = (m && typeof m === 'object') ? m : { cpu: true, ram: true, gpu: true, vram: false };
+  const map = { cpu: 'ringCpu', ram: 'ringRam', gpu: 'ringGpu', vram: 'ringVram' };
+  let n = 0;
+  for (const k of ['cpu', 'ram', 'gpu', 'vram']) {
+    const el = document.getElementById(map[k]);
+    let on = k === 'vram' ? !!cfgM[k] : cfgM[k] !== false;
+    if (on && n >= 3) on = false;
+    if (el) el.style.display = on ? '' : 'none';
+    if (on) n++;
+  }
+  const box = document.getElementById('perfRings');
+  if (box) box.style.gridTemplateColumns = `repeat(${Math.max(1, n)}, 1fr)`;
+}
+function applyMusicVol(on) {
+  const card = document.querySelector('.card.music');
+  if (card) card.classList.toggle('show-vol', !!on);
+}
+const muVolSl = document.getElementById('muVolSl');
+let muVolDrag = false;
+if (window.dg && dg.vol && muVolSl) {
+  dg.vol.get().then((v) => { if (v && !muVolDrag) muVolSl.value = Math.round((v.v || 0) * 100); }).catch(() => {});
+  dg.vol.on((v) => { if (v && !muVolDrag) muVolSl.value = Math.round((v.v || 0) * 100); });
+  muVolSl.addEventListener('pointerdown', (e) => { e.stopPropagation(); muVolDrag = true; });
+  muVolSl.addEventListener('pointerup', () => { muVolDrag = false; });
+  muVolSl.addEventListener('input', (e) => { e.stopPropagation(); dg.vol.set(Math.max(0, Math.min(1, (+muVolSl.value) / 100))); });
+}
 async function pollPerf() {
   if (!window.dg || !dg.wdPerf) return;
   const p = await dg.wdPerf().catch(() => null);
@@ -516,6 +908,9 @@ async function pollPerf() {
   setRing(rCpu, vCpu, p.cpu, '#5ac8fa');
   setRing(rRam, vRam, p.ram, '#30d158');
   setRing(rGpu, vGpu, p.gpu, '#bf5af2');
+  const rv = document.getElementById('rVram'), vv = document.getElementById('vVram'), sv = document.getElementById('sVram');
+  if (rv && vv) setRing(rv, vv, p.vram, '#ff9f0a');
+  if (sv && p.vramTotal > 0) sv.textContent = `${p.vramUsed}/${Math.round(p.vramTotal)}G`;
   if (p.ramTotal > 0) sRam.textContent = `${p.ramUsed}/${Math.round(p.ramTotal)}G`;
   if (p.gpuName) sGpu.textContent = p.gpuName;
 }
@@ -540,9 +935,25 @@ function muTime(pos, dur) {
   if (p.textContent !== a) p.textContent = a;
   if (d.textContent !== b) d.textContent = b;
 }
+let muSeeking = false, muBase = { pos: 0, at: 0 };
+function muCurPos() {
+  if (!lastMedia) return 0;
+  const p = (muBase.pos || 0) + (lastMedia.playing ? (Date.now() - muBase.at) / 1000 : 0);
+  return lastMedia.dur > 0 ? Math.min(lastMedia.dur, Math.max(0, p)) : Math.max(0, p);
+}
+function tickMusicProg() {
+  if (!lastMedia || muSeeking) return;
+  const p = muCurPos();
+  if (lastMedia.dur > 0) muProg.style.width = Math.max(0, Math.min(100, p * 100 / lastMedia.dur)) + '%';
+  else muProg.style.width = lastMedia.playing ? '100%' : '0%';
+  muTime(p, lastMedia.dur);
+}
+setInterval(() => { if (lastMedia && lastMedia.playing && !muSeeking) tickMusicProg(); }, 500);
 function drawMedia(m) {
+  const prev = lastMedia;
   lastMedia = m && !m.none ? m : null;
   if (!lastMedia) {
+    muBase = { pos: 0, at: 0 };
     muSet(muState, '未播放');
     muSet(muTitle, '沒有正在播放的音樂');
     muSet(muArtist, '開啟播放器即可控制');
@@ -552,6 +963,8 @@ function drawMedia(m) {
     muPPIc.innerHTML = '<path d="M8 5v14l11-7z"/>';
     return;
   }
+  const ch = !prev || lastMedia.pos !== prev.pos || lastMedia.title !== prev.title || lastMedia.playing !== prev.playing;
+  if (ch) muBase = { pos: lastMedia.pos || 0, at: lastMedia.upd > 1e12 ? lastMedia.upd : Date.now() };
   const playing = !!lastMedia.playing;
   muSet(muState, playing ? '播放中' : '已暫停');
   muSet(muTitle, lastMedia.title || '未知曲目');
@@ -560,9 +973,7 @@ function drawMedia(m) {
   if (cover && cover !== badCover) { setArt(`<img src="${esc(cover)}">`).onerror = () => { badCover = cover; setArt(note); }; }
   else setArt('<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>');
   muPPIc.innerHTML = playing ? '<path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>' : '<path d="M8 5v14l11-7z"/>';
-  if (lastMedia.dur > 0) muProg.style.width = Math.max(0, Math.min(100, (lastMedia.pos || 0) * 100 / lastMedia.dur)) + '%';
-  else muProg.style.width = playing ? '100%' : '0%';
-  muTime(lastMedia.pos, lastMedia.dur);
+  if (!muSeeking) tickMusicProg();
 }
 if (window.dg && dg.media) {
   dg.media.last().then(drawMedia).catch(() => {});
@@ -571,9 +982,53 @@ if (window.dg && dg.media) {
   muPP.onclick = (e) => { e.stopPropagation(); dg.media.cmd('playpause'); };
   muNext.onclick = (e) => { e.stopPropagation(); dg.media.cmd('next'); };
   muOpen.onclick = () => { if (justDragged) return; if (lastMedia) dg.media.open(lastMedia); };
+  const bar = document.querySelector('.mu-bar');
+  if (bar) {
+    let dragPct = 0;
+    const pctAt = (clientX) => {
+      const r = bar.getBoundingClientRect();
+      return r.width > 0 ? Math.max(0, Math.min(1, (clientX - r.left) / r.width)) : 0;
+    };
+    const preview = (pct) => {
+      muProg.style.width = (pct * 100).toFixed(2) + '%';
+      if (lastMedia && lastMedia.dur > 0) muTime(pct * lastMedia.dur, lastMedia.dur);
+    };
+    bar.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !lastMedia || !(lastMedia.dur > 0)) return;
+      e.stopPropagation();
+      muSeeking = true;
+      bar.classList.add('dragging');
+      try { bar.setPointerCapture(e.pointerId); } catch {}
+      dragPct = pctAt(e.clientX);
+      preview(dragPct);
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!muSeeking) return;
+      e.stopPropagation();
+      dragPct = pctAt(e.clientX);
+      preview(dragPct);
+    });
+    const finishSeek = (e, commit) => {
+      if (!muSeeking) return;
+      if (e) e.stopPropagation();
+      muSeeking = false;
+      bar.classList.remove('dragging');
+      try { if (e && bar.hasPointerCapture(e.pointerId)) bar.releasePointerCapture(e.pointerId); } catch {}
+      if (commit && lastMedia && lastMedia.dur > 0) {
+        const sec = Math.max(0, Math.min(lastMedia.dur, Math.round(dragPct * lastMedia.dur)));
+        lastMedia.pos = sec;
+        preview(dragPct);
+        dg.media.cmd('seek:' + sec);
+      }
+    };
+    bar.addEventListener('pointerup', (e) => finishSeek(e, true));
+    bar.addEventListener('pointercancel', (e) => finishSeek(e, false));
+    bar.addEventListener('click', (e) => e.stopPropagation());
+    bar.addEventListener('mousedown', (e) => e.stopPropagation());
+  }
 }
 enableHitTest();
-const SNAP_GAP = 16, SNAP_DIST = 26, EDGE_PAD = 18, BLOCK_W = 272, GRP_PAD = 10;
+const SNAP_GAP = 8, SNAP_DIST = 24, EDGE_PAD = 18, BLOCK_W = 264, GRP_PAD = 10;
 const blockEls = () => [...document.querySelectorAll('.card[data-wid]')];
 const visBlocks = () => blockEls().filter((el) => getComputedStyle(el).display !== 'none');
 let wdLocked = false, wdSide = 'right', wdLayout = null, dragState = null, justDragged = false;
@@ -611,9 +1066,11 @@ function defaultLayout(side) {
   }
   return out;
 }
+let wdGroupBg = true;
 function drawSnapGroups() {
   const box = document.getElementById('snapGroups');
   if (!box) return;
+  if (!wdGroupBg) { if (box.children.length) box.textContent = ''; return; }
   const list = visBlocks().map((el) => ({
     el,
     l: parseFloat(el.style.left) || 0,
@@ -665,7 +1122,7 @@ function hasOverlap(el, x, y, placed) {
   const me = blockRect(el, x, y);
   for (const o of placed) {
     if (o.el === el) continue;
-    if (rectsOverlap(me, o, SNAP_GAP - 2)) return true;
+    if (rectsOverlap(me, o, SNAP_GAP - 0.5)) return true;
   }
   return false;
 }
@@ -746,49 +1203,108 @@ function saveLayout() {
 }
 function computeSnap(el, rx, ry) {
   const w = el.offsetWidth || BLOCK_W, h = el.offsetHeight || 100;
-  let bestX = null, bestDX = SNAP_DIST + 1;
-  let bestY = null, bestDY = SNAP_DIST + 1;
-  const tryX = (val) => { const d = Math.abs(val - rx); if (d < bestDX) { bestDX = d; bestX = val; } };
-  const tryY = (val) => { const d = Math.abs(val - ry); if (d < bestDY) { bestDY = d; bestY = val; } };
-  // Screen edges
-  tryX(EDGE_PAD);
-  tryX(FULL_W - w - EDGE_PAD);
-  tryY(EDGE_PAD);
-  tryY(FULL_H - h - EDGE_PAD);
-  // Magnetic snap to all 4 sides + edge/center alignments of nearby blocks
+  let bestX = null, bestDX = Infinity, rankX = 9, guideX = null;
+  let bestY = null, bestDY = Infinity, rankY = 9, guideY = null;
+  // rank 0: the grid itself (screen margins, a card's edge, 8px beside a card); 1: a card's centre; 2: the screen's centre.
+  // A lower rank wins even when a higher one is a few pixels nearer, so the screen centre never pulls a card off the grid.
+  const tryX = (val, gx, gTop, gBot, rank = 0, reach = SNAP_DIST) => {
+    const d = Math.abs(val - rx);
+    if (d <= reach && (rank < rankX || (rank === rankX && d < bestDX))) { rankX = rank; bestDX = d; bestX = val; guideX = { pos: gx, a: gTop, b: gBot }; }
+  };
+  const tryY = (val, gy, gLeft, gRight, rank = 0, reach = SNAP_DIST) => {
+    const d = Math.abs(val - ry);
+    if (d <= reach && (rank < rankY || (rank === rankY && d < bestDY))) { rankY = rank; bestDY = d; bestY = val; guideY = { pos: gy, a: gLeft, b: gRight }; }
+  };
+  // Screen edges & centers
+  tryX(EDGE_PAD, EDGE_PAD, 8, FULL_H - 8);
+  tryX(FULL_W - w - EDGE_PAD, FULL_W - EDGE_PAD, 8, FULL_H - 8);
+  tryX(Math.round((FULL_W - w) / 2), Math.round(FULL_W / 2), 8, FULL_H - 8, 2, 10);
+  tryY(EDGE_PAD, EDGE_PAD, 8, FULL_W - 8);
+  tryY(FULL_H - h - EDGE_PAD, FULL_H - EDGE_PAD, 8, FULL_W - 8);
+  tryY(Math.round((FULL_H - h) / 2), Math.round(FULL_H / 2), 8, FULL_W - 8, 2, 10);
+
+  const others = [];
   for (const o of visBlocks()) {
     if (o === el) continue;
     const ox = parseFloat(o.style.left) || 0, oy = parseFloat(o.style.top) || 0;
     const ow = o.offsetWidth || BLOCK_W, oh = o.offsetHeight || 100;
-    const yOverlap = (ry + h > oy - SNAP_GAP - SNAP_DIST) && (ry < oy + oh + SNAP_GAP + SNAP_DIST);
-    const xOverlap = (rx + w > ox - SNAP_GAP - SNAP_DIST) && (rx < ox + ow + SNAP_GAP + SNAP_DIST);
-    const xCloseToSide = Math.min(Math.abs(rx - (ox + ow + SNAP_GAP)), Math.abs((rx + w + SNAP_GAP) - ox)) <= SNAP_DIST;
-    const yCloseToSide = Math.min(Math.abs(ry - (oy + oh + SNAP_GAP)), Math.abs((ry + h + SNAP_GAP) - oy)) <= SNAP_DIST;
-    // Horizontal side-by-side attachment (only when actually close to left/right edge of o!)
-    if (yOverlap && xCloseToSide) {
-      tryX(ox + ow + SNAP_GAP);  // attach to right of o
-      tryX(ox - w - SNAP_GAP);   // attach to left of o
-      tryY(oy);                  // align tops
-      tryY(oy + oh - h);         // align bottoms
-      tryY(oy + (oh - h) / 2);   // align centers
+    others.push({ el: o, x: ox, y: oy, w: ow, h: oh, r: ox + ow, b: oy + oh });
+  }
+
+  for (const o of others) {
+    const gTop = Math.min(ry, o.y) - 6, gBot = Math.max(ry + h, o.b) + 6;
+    const gLeft = Math.min(rx, o.x) - 6, gRight = Math.max(rx + w, o.r) + 6;
+    const ySpanClose = (ry + h > o.y - SNAP_GAP - SNAP_DIST) && (ry < o.b + SNAP_GAP + SNAP_DIST);
+    const xSpanClose = (rx + w > o.x - SNAP_GAP - SNAP_DIST) && (rx < o.r + SNAP_GAP + SNAP_DIST);
+
+    // Side-by-side attachment (exact 8px gap)
+    if (ySpanClose) {
+      tryX(o.r + SNAP_GAP, o.r + SNAP_GAP / 2, gTop, gBot);
+      tryX(o.x - w - SNAP_GAP, o.x - SNAP_GAP / 2, gTop, gBot);
     }
-    // Vertical stacked attachment (only when actually close to top/bottom edge of o!)
-    if (xOverlap && yCloseToSide) {
-      tryY(oy + oh + SNAP_GAP);  // attach below o
-      tryY(oy - h - SNAP_GAP);   // attach above o
-      tryX(ox);                  // align lefts
-      tryX(ox + ow - w);         // align rights
-      tryX(ox + (ow - w) / 2);   // align centers
+    if (xSpanClose) {
+      tryY(o.b + SNAP_GAP, o.b + SNAP_GAP / 2, gLeft, gRight);
+      tryY(o.y - h - SNAP_GAP, o.y - SNAP_GAP / 2, gLeft, gRight);
+    }
+
+    // Edge & center alignment guides (works even across a gap!)
+    tryX(o.x, o.x, gTop, gBot);                                     // left-to-left
+    tryX(o.r - w, o.r, gTop, gBot);                                 // right-to-right
+    tryX(Math.round(o.x + (o.w - w) / 2), Math.round(o.x + o.w / 2), gTop, gBot, 1); // center-X
+    tryY(o.y, o.y, gLeft, gRight);                                  // top-to-top
+    tryY(o.b - h, o.b, gLeft, gRight);                              // bottom-to-bottom
+    tryY(Math.round(o.y + (o.h - h) / 2), Math.round(o.y + o.h / 2), gLeft, gRight, 1); // center-Y
+  }
+
+  const rawSnapped = bestX !== null || bestY !== null;
+  let cx = bestX !== null ? bestX : rx;
+  let cy = bestY !== null ? bestY : ry;
+  let cand = clampBlock(el, cx, cy);
+
+  // If combining both X and Y snap causes an overlap, try keeping only the tighter axis before falling back
+  if (hasOverlap(el, cand.x, cand.y, others)) {
+    const onlyX = bestX !== null ? clampBlock(el, bestX, ry) : null;
+    const onlyY = bestY !== null ? clampBlock(el, rx, bestY) : null;
+    const okX = onlyX && !hasOverlap(el, onlyX.x, onlyX.y, others);
+    const okY = onlyY && !hasOverlap(el, onlyY.x, onlyY.y, others);
+    if (okX && (!okY || bestDX <= bestDY)) { cand = onlyX; guideY = null; }
+    else if (okY) { cand = onlyY; guideX = null; }
+    else {
+      // Fall back to resolving from raw cursor position so the ghost stays near the pointer
+      const base = clampBlock(el, rx, ry);
+      cand = resolveNonOverlapping(el, base.x, base.y, others);
+      guideX = null; guideY = null;
     }
   }
-  const snapped = bestX !== null || bestY !== null;
-  const cand = clampBlock(el, bestX !== null ? bestX : rx, bestY !== null ? bestY : ry);
-  const others = visBlocks().filter((o) => o !== el).map((o) => blockRect(o, parseFloat(o.style.left) || 0, parseFloat(o.style.top) || 0));
-  const p = resolveNonOverlapping(el, cand.x, cand.y, others);
-  return { x: p.x, y: p.y, snapped: snapped || p.x !== cand.x || p.y !== cand.y };
+  const overlappingRaw = hasOverlap(el, Math.round(rx), Math.round(ry), others);
+  return { x: cand.x, y: cand.y, snapped: rawSnapped || overlappingRaw, guideX, guideY };
+}
+function showGuides(gx, gy) {
+  const ex = document.getElementById('snapGuideX');
+  const ey = document.getElementById('snapGuideY');
+  if (ex) {
+    if (gx) {
+      const top = Math.max(0, Math.round(gx.a));
+      const bot = Math.min(FULL_H, Math.round(gx.b));
+      ex.style.left = Math.round(gx.pos) + 'px';
+      ex.style.top = top + 'px';
+      ex.style.height = Math.max(8, bot - top) + 'px';
+      ex.classList.add('show');
+    } else ex.classList.remove('show');
+  }
+  if (ey) {
+    if (gy) {
+      const left = Math.max(0, Math.round(gy.a));
+      const right = Math.min(FULL_W, Math.round(gy.b));
+      ey.style.top = Math.round(gy.pos) + 'px';
+      ey.style.left = left + 'px';
+      ey.style.width = Math.max(8, right - left) + 'px';
+      ey.classList.add('show');
+    } else ey.classList.remove('show');
+  }
 }
 function showGhost(el, x, y, on) {
-  if (!on) { snapGhost.classList.remove('show'); return; }
+  if (!on) { snapGhost.classList.remove('show'); showGuides(null, null); return; }
   snapGhost.style.left = x + 'px';
   snapGhost.style.top = y + 'px';
   snapGhost.style.width = (el.offsetWidth || BLOCK_W) + 'px';
@@ -824,7 +1340,7 @@ function startBlockDrag(card, cx, cy, pid) {
 }
 col.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || wdLocked) return;
-  if (e.target.closest('button, input, .ck, .x')) return;
+  if (e.target.closest('button, input, .ck, .x, .mu-bar')) return;
   const card = e.target.closest('.card[data-wid]');
   if (!card) return;
   e.preventDefault();
@@ -832,7 +1348,7 @@ col.addEventListener('pointerdown', (e) => {
 });
 col.addEventListener('mousedown', (e) => {
   if (e.button !== 0 || wdLocked || dragState) return;
-  if (e.target.closest('button, input, .ck, .x')) return;
+  if (e.target.closest('button, input, .ck, .x, .mu-bar')) return;
   const card = e.target.closest('.card[data-wid]');
   if (!card) return;
   e.preventDefault();
@@ -857,6 +1373,7 @@ function moveBlockDrag(cx, cy, pid) {
   const snap = computeSnap(dragState.el, placed.x, placed.y);
   dragState.snap = snap;
   showGhost(dragState.el, snap.x, snap.y, snap.snapped);
+  showGuides(snap.guideX, snap.guideY);
   drawSnapGroups();
   if (window.repaintGlass) repaintGlass();
   sendGR();
@@ -897,12 +1414,19 @@ addEventListener('pointerup', stopBlockDrag);
 addEventListener('mouseup', stopBlockDrag);
 addEventListener('pointercancel', stopBlockDrag);
 addEventListener('blur', () => { stopBlockDrag(null); hideWmenu(); });
-Promise.all([dg.cfg.get('widgetCards'), dg.cfg.get('widgetSizes'), dg.cfg.get('widgetsLocked'), dg.cfg.get('widgetsSide'), dg.cfg.get('widgetLayout')]).then(([cards, sizes, locked, side, layout]) => {
+Promise.all([dg.cfg.get('widgetCards'), dg.cfg.get('widgetSizes'), dg.cfg.get('widgetsLocked'), dg.cfg.get('widgetsSide'), dg.cfg.get('widgetLayout'), dg.cfg.get('widgetClocks'), dg.cfg.get('widgetWeatherCities'), dg.cfg.get('widgetPerfMetrics'), dg.cfg.get('widgetMusicVol'), dg.cfg.get('widgetGroupBg')]).then(([cards, sizes, locked, side, layout, wClocks, wCities, wPerf, wMvol, wGrpBg]) => {
   wdSide = side || 'right';
   wdLayout = layout || null;
+  wdGroupBg = wGrpBg !== false;
+  extraClocks = Array.isArray(wClocks) ? wClocks : [];
+  extraWxCities = Array.isArray(wCities) ? wCities : [];
   applyLocked(locked);
   applySizes(sizes);
   applyCards(cards);
+  applyPerfMetrics(wPerf);
+  applyMusicVol(wMvol);
+  drawWorldClocks();
+  loadExtraWeather();
   requestAnimationFrame(layoutBlocks);
 });
 dg.cfg.onChange((k, v) => {
@@ -911,6 +1435,12 @@ dg.cfg.onChange((k, v) => {
   else if (k === 'widgetsLocked') applyLocked(v);
   else if (k === 'widgetsSide') { wdSide = v || 'right'; if (wdSide !== 'custom') { wdLayout = null; layoutBlocks(true); requestAnimationFrame(() => layoutBlocks(false)); } }
   else if (k === 'widgetLayout') { wdLayout = v || null; layoutBlocks(v === null); if (v === null) requestAnimationFrame(() => layoutBlocks(false)); }
+  else if (k === 'widgetClocks') { extraClocks = Array.isArray(v) ? v : []; drawWorldClocks(); }
+  else if (k === 'widgetWeatherCities') { extraWxCities = Array.isArray(v) ? v : []; loadExtraWeather(); }
+  else if (k === 'widgetWeatherCity') { wxBody.innerHTML = '<div class="empty">更新中…</div>'; setTimeout(() => loadWeather(false), 150); }
+  else if (k === 'widgetPerfMetrics') applyPerfMetrics(v);
+  else if (k === 'widgetMusicVol') applyMusicVol(v);
+  else if (k === 'widgetGroupBg') { wdGroupBg = v !== false; drawSnapGroups(); }
 });
 (async () => { todosData = await dg.cfg.get('todos') || []; cdData = await dg.cfg.get('countdowns') || []; drawTodos(); drawCds(); layoutBlocks(); })();
 tickLoop();

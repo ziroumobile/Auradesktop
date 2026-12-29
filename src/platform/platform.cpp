@@ -30,6 +30,13 @@ bool Platform::fullscreenOn(int64_t displayId) {
   in.haveFg = s.have && s.pid != p->selfPid && !s.exe.empty(); in.fgExe = s.exe;
   auto id = DecideFullscreen(in); return id && *id == displayId;
 }
+bool Platform::maximisedNowOn(int64_t displayId) {
+  for (auto& d : Disp(*p)) if (d.id == displayId) {
+    HMONITOR mon = p->be->monitorAt(d.bounds.x + d.bounds.w / 2, d.bounds.y + d.bounds.h / 2);
+    for (auto& z : zWindows()) if (z.mon == mon && z.main) return z.max;
+  }
+  return false;
+}
 bool Platform::maximisedFrontOn(int64_t displayId) {
   // the front-most program window ON that display (by monitor handle, not by rectangle overlap) decides, wherever the keyboard focus is.
   auto ds = Disp(*p); const Display* d = nullptr; for (auto& e : ds) if (e.id == displayId) d = &e; if (!d) return false;
@@ -54,6 +61,7 @@ bool Platform::taskbarVisible() { return p->be->taskbarVisible(); }
 int Platform::hideTaskbar(int prev, bool have) { return p->be->hideTaskbar(prev, have); }
 void Platform::restoreTaskbar(int prev, bool have) { p->be->restoreTaskbar(prev, have); }
 void Platform::sendToBottom(HWND h) { p->be->sendToBottom(h); }
+void Platform::followDesktop(HWND h) { p->be->followDesktop(h); }
 void Platform::reserveTop(HWND h, Rect r, int hp) { p->be->reserveTop(h, r, hp); }
 void Platform::releaseBar(HWND h) { p->be->releaseBar(h); }
 void Platform::excludeFromCapture(HWND h, bool on) { p->be->excludeFromCapture(h, on); }

@@ -124,8 +124,9 @@ void Controller::Handlers() {
     Log::d("[widgets] bounds cropped=%d (%d,%d,%d,%d)", cropped_ ? 1 : 0, cur.x, cur.y, cur.w, cur.h);
   });
   app_.bridge.on("wd:perf", [](Window&, const Json&, Reply reply) { reply(SamplePerf()); });
-  app_.bridge.on("wd:weather", [](Window&, const Json& a, Reply reply) {
+  app_.bridge.on("wd:weather", [this](Window&, const Json& a, Reply reply) {
     bool force = a.is_array() && !a.empty() && a[0].is_boolean() && a[0].get<bool>();
+    SetWeatherCity(app_.cfg.getStr("widgetWeatherCity", ""));
     reply(GetWeather(force));
   });
   app_.bridge.onSend("wd:drag", [this](Window& from, const Json& a) {
@@ -189,6 +190,16 @@ void Controller::OnCfg(const std::string& k, const Json&) {
 
 void Controller::Tick(int64_t now) {
   if (modeDue_ && now >= modeDue_) { modeDue_ = 0; RefreshMode("cfg"); SyncBackers(); }
+  if (visible_ && win_ && win_->alive() && win_->hwnd()) {
+    HWND wh = win_->hwnd();
+    if (IsIconic(wh) || !IsWindowVisible(wh)) {
+      ShowWindow(wh, IsIconic(wh) ? SW_SHOWNOACTIVATE : SW_SHOWNA);
+      app_.plat.sendToBottom(wh);
+      active_ = true;
+      SyncBackers();
+    }
+    app_.plat.followDesktop(wh);
+  }
   if (dragging_) {
     if (!app_.plat.leftDown()) EndDrag();
     else StepDrag();
@@ -225,7 +236,7 @@ void Controller::UpdateActive() {
     if (act) RefreshMode("active");
     SyncBackers();                             // active: made again, inactive: destroyed
   }
-  if (visible_ && active_) BackersBelow();     // the window goes to the bottom of the z-order again and again
+  if (visible_) BackersBelow();     // keep the window and its backers at the bottom of the z-order
 }
 
 void Controller::OnWatch() {
@@ -239,7 +250,8 @@ std::vector<Backer> Controller::plan() const {
 }
 
 void Controller::SyncBackers() {
-  bool want = win_ && win_->alive() && mode_ == "backers" && visible_;
+  bool winVis = win_ && win_->hwnd() && IsWindowVisible(win_->hwnd()) && !IsIconic(win_->hwnd());
+  bool want = win_ && win_->alive() && mode_ == "backers" && visible_ && winVis;
   std::vector<Backer> p = want ? plan() : std::vector<Backer>{};
   while (ids_.size() > p.size()) { app_.glass.destroy(ids_.back()); ids_.pop_back(); }
   for (size_t i = 0; i < p.size(); i++) {
@@ -250,7 +262,7 @@ void Controller::SyncBackers() {
 }
 
 void Controller::BackersBelow() {
-  if (!win_ || !win_->hwnd()) return;
+  if (!win_ || !win_->hwnd() || !IsWindowVisible(win_->hwnd()) || IsIconic(win_->hwnd())) { SyncBackers(); return; }
   HWND wh = win_->hwnd();
   // Check whether any normal visible window sits below `wh` (avoid calling sendToBottom every 1.5s when already at the bottom!)
   bool needLower = (GetWindowLongPtrW(wh, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;

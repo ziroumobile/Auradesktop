@@ -10,12 +10,17 @@ struct ISys {
   virtual std::optional<FgInfo> foreground() = 0;               // window in front, ours excluded
   virtual std::optional<ImeState> inputMethod() = 0;
   virtual void toggleImeMode() = 0;
+  virtual Json imeList() { return Json::array(); }
+  virtual void imeSelect(const std::string& hklHex, int wantNative) {}
+  virtual std::string userName() { return {}; }
+  virtual void openOsk() {}
   virtual void pressWinCombo(int vk) = 0;
   virtual void pressWinKey() = 0;
   virtual void openUrl(const std::wstring& url) = 0;            // ms-settings:...
   virtual Json netInfo() = 0;                                   // {ssid, signal}
   // {act:"list"} -> {err, list:[{ssid, signal, secure, saved, connected}]}; {act:"connect", ssid} -> {ok, needKey}
   virtual Json wifi(const Json&) { return Json{{"err", "none"}, {"list", Json::array()}}; }
+  virtual Json bluetooth(const Json&) { return Json{{"hasBt", false}, {"radioOn", false}, {"list", Json::array()}}; }
   virtual Json startupList() = 0;                               // [{name, exe, on, running, scope, valName}]
   virtual void startupOpen(const std::wstring& exe) = 0;
   virtual bool startupAction(const Json& req) = 0;
