@@ -2,6 +2,15 @@
 #include "extras.h"
 #include "../../core/registry.h"
 #include <cstdarg>
+#include <shobjidl.h>
+#include <shellapi.h>
+#include <shlwapi.h>
+#include <algorithm>
+#include <vector>
+#include <wrl/client.h>
+#include "../../core/internal.h"
+#include "../../wallpaper/wallpaper.h"
+#include "../../platform/liquid.h"
 
 namespace dgn {
 namespace wd {
@@ -59,6 +68,11 @@ void Controller::Start() {
   Handlers();
   PxRect r = WinRect(); Display d = Target();
   win_ = app_.wm.create("widgets", d.id, Rect{r.x, r.y, r.w, r.h}, "widgets.html");
+  if (win_) {   // shortcuts dragged onto a folder card; the filters let Explorer (not elevated) reach us
+    HWND h = win_->hwnd();
+    for (UINT msg : {(UINT)WM_DROPFILES, (UINT)WM_COPYDATA, 0x0049u}) ChangeWindowMessageFilterEx(h, msg, MSGFLT_ALLOW, nullptr);
+    DragAcceptFiles(h, TRUE);
+  }
   if (win_) {
     win_->setLevel(WinLevel::Bottom);
     win_->setIgnoreMouse(true);    // full workArea window: click-through everywhere except over [data-hit] widget blocks
@@ -91,6 +105,16 @@ void Controller::Handlers() {
       for (auto& c : o.at("cards")) { Card k; k.l = c.value("l", 0.0); k.t = c.value("t", 0.0); k.w = c.value("w", 0.0); k.h = c.value("h", 0.0); k.r = c.value("r", 0.0); cards_.push_back(k); }
     SyncBackers();
   });
+  // liquid glass popups: a native live pane under the rectangles the page reports (see platform/liquid.h)
+  app_.bridge.onSend("lg:panes", [this](Window& from, const Json& a) {
+    std::vector<LiquidRect> panes;
+    if (a.is_array() && !a.empty() && a[0].is_array())
+      for (auto& p : a[0]) panes.push_back({p.value("l", 0.f), p.value("t", 0.f), p.value("w", 0.f), p.value("h", 0.f), p.value("r", 0.f), p.value("v", -1.f), p.value("b", 0.f)});
+    // the dock's window grows to the whole screen while dragging or moving: nothing of the dock's is that big
+    if (from.kind() == "dock") panes.erase(std::remove_if(panes.begin(), panes.end(), [](const LiquidRect& p) { return std::min(p.w, p.h) > 300.f; }), panes.end());
+    if (&from == win_ && liquid_ == panes.empty()) { liquid_ = !panes.empty(); SyncBackers(); }   // the live glass stands in for the blur backers
+    LiquidPanes(from.hwnd(), panes, a.is_array() && a.size() > 1 && a[1].is_boolean() && a[1].get<bool>());
+  });
   app_.bridge.on("wall:get", [this](Window& from, const Json&, Reply reply) {
     Rect wb = from.boundsPx(); auto ds = app_.wm.displays(); Display best{}; long long ba = -1; bool any = false;
     for (auto& d : ds) {
@@ -100,7 +124,17 @@ void Controller::Handlers() {
     if (!any) best = app_.wm.primaryDisplay();
     double s = best.scale > 0 ? best.scale : 1.0; bool settings = from.kind() == "settings";
     Json r = Json::object();
-    r["url"] = wall_->GetPictureDataUrl(best.id, settings ? 0 : 1920, settings);
+    // the widgets may draw the picture itself (glass refraction), so it must be the one really on screen: our own photo
+    // wallpaper comes before the Windows one; "still" is false when neither can be trusted (something is moving there)
+    std::string url; bool still = true;
+    if (from.kind() == "widgets") {
+      const std::wstring ph = GetHooks().livePhotoPath ? GetHooks().livePhotoPath() : std::wstring();
+      if (!ph.empty() && ph != L"*") url = WallpaperService::DataUrlOfFile(ph);
+      if (url.empty()) still = ph.empty() && !WallpaperService::Instance().LiveWallpaperActive();
+      Log::d("[widgets] wall:get photo=%d still=%d bytes=%zu", url.empty() ? 0 : 1, still ? 1 : 0, url.size());
+    }
+    r["still"] = still;
+    r["url"] = url.empty() ? wall_->GetPictureDataUrl(best.id, settings ? 0 : 1920, settings) : url;
     Rect ref = (from.kind() == "widgets") ? Rect{FullWinRect().x, FullWinRect().y, FullWinRect().w, FullWinRect().h} : wb;
     r["pw"] = best.bounds.w; r["dx"] = Rnd(best.bounds.x / s); r["dy"] = Rnd(best.bounds.y / s); r["dw"] = Rnd(best.bounds.w / s); r["dh"] = Rnd(best.bounds.h / s);
     r["wx"] = Rnd(ref.x / s); r["wy"] = Rnd(ref.y / s);
@@ -122,6 +156,98 @@ void Controller::Handlers() {
     }
     PxRect cur = WinRect();
     Log::d("[widgets] bounds cropped=%d (%d,%d,%d,%d)", cropped_ ? 1 : 0, cur.x, cur.y, cur.w, cur.h);
+  });
+  // the folder card: a file chooser
+  app_.bridge.on("wd:pick", [](Window& from, const Json&, Reply reply) {
+    Json out = Json::array();
+    Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&dlg)))) {
+      DWORD o = 0; dlg->GetOptions(&o); dlg->SetOptions(o | FOS_ALLOWMULTISELECT | FOS_FORCEFILESYSTEM | FOS_NODEREFERENCELINKS);
+      Microsoft::WRL::ComPtr<IShellItemArray> items; DWORD n = 0;
+      if (SUCCEEDED(dlg->Show(from.hwnd())) && SUCCEEDED(dlg->GetResults(&items)) && items && SUCCEEDED(items->GetCount(&n))) {
+        for (DWORD i = 0; i < n; i++) {
+          Microsoft::WRL::ComPtr<IShellItem> it; PWSTR p = nullptr, d = nullptr;
+          if (FAILED(items->GetItemAt(i, &it)) || FAILED(it->GetDisplayName(SIGDN_FILESYSPATH, &p)) || !p) continue;
+          if (SUCCEEDED(it->GetDisplayName(SIGDN_NORMALDISPLAY, &d)) && d) out.push_back({{"name", U8(d)}, {"target", U8(p)}});
+          CoTaskMemFree(p); CoTaskMemFree(d);
+        }
+      }
+    }
+    reply(out);
+  });
+  // the photo card: one picture, chosen by the user, read back as a data: URL
+  app_.bridge.on("wd:photoPick", [](Window& from, const Json&, Reply reply) {
+    Json out = Json::array();
+    Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&dlg)))) {
+      COMDLG_FILTERSPEC f[] = {{L"照片", L"*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif"}};
+      dlg->SetFileTypes(1, f);
+      DWORD o = 0; dlg->GetOptions(&o); dlg->SetOptions(o | FOS_FORCEFILESYSTEM | FOS_FILEMUSTEXIST | FOS_ALLOWMULTISELECT);
+      Microsoft::WRL::ComPtr<IShellItemArray> items; DWORD n = 0;
+      if (SUCCEEDED(dlg->Show(from.hwnd())) && SUCCEEDED(dlg->GetResults(&items)) && items && SUCCEEDED(items->GetCount(&n))) {
+        for (DWORD i = 0; i < n && out.size() < 10; i++) {
+          Microsoft::WRL::ComPtr<IShellItem> it; PWSTR p = nullptr;
+          if (SUCCEEDED(items->GetItemAt(i, &it)) && SUCCEEDED(it->GetDisplayName(SIGDN_FILESYSPATH, &p)) && p) { out.push_back(U8(p)); CoTaskMemFree(p); }
+        }
+      }
+    }
+    reply(out);
+  });
+  app_.bridge.on("wd:photo", [](Window&, const Json& a, Reply reply) {
+    if (!a.is_array() || a.empty() || !a[0].is_string()) { reply(""); return; }
+    const std::wstring path = W(a[0].get<std::string>());
+    const size_t dot = path.rfind(L'.');
+    bool ok = false;
+    for (const wchar_t* x : {L".jpg", L".jpeg", L".png", L".bmp", L".webp", L".gif"}) if (dot != std::wstring::npos && _wcsicmp(path.c_str() + dot, x) == 0) ok = true;
+    WIN32_FILE_ATTRIBUTE_DATA d{};
+    ok = ok && GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &d) && !d.nFileSizeHigh && d.nFileSizeLow < 40u * 1024 * 1024;
+    reply(ok ? WallpaperService::DataUrlOfFile(path) : std::string());
+  });
+  // the power card: the page asks twice before restart / shut down
+  app_.bridge.onSend("wd:power", [this](Window& from, const Json& a) {
+    if (&from != win_ || !a.is_array() || a.empty() || !a[0].is_string()) return;
+    const std::string what = a[0].get<std::string>();
+    if (what == "lock") LockWorkStation();
+    else if (what == "restart") ShellExecuteW(nullptr, L"open", L"shutdown.exe", L"/r /t 0", nullptr, SW_HIDE);
+    else if (what == "shutdown") ShellExecuteW(nullptr, L"open", L"shutdown.exe", L"/s /t 0", nullptr, SW_HIDE);
+  });
+  // a "path" entry on the folder card: pick a real folder, then list it (read only) as the user walks into it
+  app_.bridge.on("wd:dirPick", [](Window& from, const Json&, Reply reply) {
+    std::string out;
+    Microsoft::WRL::ComPtr<IFileOpenDialog> dlg;
+    if (SUCCEEDED(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_ALL, IID_PPV_ARGS(&dlg)))) {
+      DWORD o = 0; dlg->GetOptions(&o); dlg->SetOptions(o | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
+      Microsoft::WRL::ComPtr<IShellItem> it; PWSTR p = nullptr;
+      if (SUCCEEDED(dlg->Show(from.hwnd())) && SUCCEEDED(dlg->GetResult(&it)) && it && SUCCEEDED(it->GetDisplayName(SIGDN_FILESYSPATH, &p)) && p) { out = U8(p); CoTaskMemFree(p); }
+    }
+    reply(out);
+  });
+  app_.bridge.on("wd:dirList", [](Window&, const Json& a, Reply reply) {
+    if (!a.is_array() || a.empty() || !a[0].is_string()) { reply(Json{{"ok", false}}); return; }
+    std::wstring dir = W(a[0].get<std::string>());
+    if (dir.empty()) { reply(Json{{"ok", false}}); return; }
+    if (dir.back() != L'\\') dir += L'\\';
+    struct E { std::wstring name; bool dir; };
+    std::vector<E> list;
+    WIN32_FIND_DATAW d{};
+    HANDLE h = FindFirstFileExW((dir + L"*").c_str(), FindExInfoBasic, &d, FindExSearchNameMatch, nullptr, FIND_FIRST_EX_LARGE_FETCH);
+    if (h == INVALID_HANDLE_VALUE) { reply(Json{{"ok", false}}); return; }
+    do {
+      if (d.dwFileAttributes & (FILE_ATTRIBUTE_HIDDEN | FILE_ATTRIBUTE_SYSTEM)) continue;
+      if (!wcscmp(d.cFileName, L".") || !wcscmp(d.cFileName, L"..")) continue;
+      list.push_back({d.cFileName, (d.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0});
+    } while (list.size() < 2000 && FindNextFileW(h, &d));
+    FindClose(h);
+    std::sort(list.begin(), list.end(), [](const E& x, const E& y) { return x.dir != y.dir ? x.dir : StrCmpLogicalW(x.name.c_str(), y.name.c_str()) < 0; });
+    const size_t total = list.size();
+    if (list.size() > 100) list.resize(100);
+    Json out = Json::array();
+    for (const E& e : list) {
+      std::wstring shown = e.name;
+      if (!e.dir && shown.size() > 4 && (!_wcsicmp(shown.c_str() + shown.size() - 4, L".lnk") || !_wcsicmp(shown.c_str() + shown.size() - 4, L".url"))) shown.resize(shown.size() - 4);
+      out.push_back({{"name", U8(shown)}, {"target", U8(dir + e.name)}, {"dir", e.dir}});
+    }
+    reply(Json{{"ok", true}, {"items", out}, {"more", total - out.size()}});
   });
   app_.bridge.on("wd:perf", [](Window&, const Json&, Reply reply) { reply(SamplePerf()); });
   app_.bridge.on("wd:weather", [this](Window&, const Json& a, Reply reply) {
@@ -251,7 +377,7 @@ std::vector<Backer> Controller::plan() const {
 
 void Controller::SyncBackers() {
   bool winVis = win_ && win_->hwnd() && IsWindowVisible(win_->hwnd()) && !IsIconic(win_->hwnd());
-  bool want = win_ && win_->alive() && mode_ == "backers" && visible_ && winVis;
+  bool want = win_ && win_->alive() && mode_ == "backers" && !liquid_ && visible_ && winVis;
   std::vector<Backer> p = want ? plan() : std::vector<Backer>{};
   while (ids_.size() > p.size()) { app_.glass.destroy(ids_.back()); ids_.pop_back(); }
   for (size_t i = 0; i < p.size(); i++) {

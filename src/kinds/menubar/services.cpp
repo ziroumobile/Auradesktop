@@ -1,4 +1,6 @@
 #include "services.h"
+#include "../dock/dock_os.h"
+#include <map>
 #include "util.h"
 #include <regex>
 #include <algorithm>
@@ -207,6 +209,16 @@ Json ReadWpnToasts() {
 
 void Services::handlers() {
   bus_.on("notif:list", [](IWin&, const Json&, Reply r) { r(ReadWpnToasts()); });
+  // the program's own icon for the banner, asked for once per program
+  bus_.on("notif:icon", [](IWin&, const Json& a, Reply r) {
+    Json v = a.is_array() && !a.empty() ? a[0] : a;
+    static std::map<std::string, std::string> cache; static std::unique_ptr<dgn::dock::DockOs> os = dgn::dock::MakeWindowsDockOs();
+    if (!v.is_string()) { r(""); return; }
+    const std::string id = v.get<std::string>();
+    auto it = cache.find(id);
+    if (it == cache.end()) it = cache.emplace(id, os->iconDataUrl("shell:AppsFolder\\" + id, 0)).first;
+    r(it->second);
+  });
   bus_.on("ime:list", [this](IWin&, const Json&, Reply r) { r(sys_.imeList()); });
   bus_.on("sys:user", [this](IWin&, const Json&, Reply r) { r(sys_.userName()); });
   bus_.on("fg:get", [this](IWin& w, const Json&, Reply r) { if (hooks_.pageAsked) hooks_.pageAsked(w); r(fgInfo()); });

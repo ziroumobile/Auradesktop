@@ -165,7 +165,7 @@
   .is-search { position: absolute; inset: 0; display: flex; align-items: center; gap: 10px; padding: 0 12px 0 18px; opacity: 0; pointer-events: none; transition: opacity .18s ease .08s; }
   #pill.search .is-search { opacity: 1; pointer-events: auto; }
   .is-search svg { width: 18px; height: 18px; stroke: rgba(255,255,255,.60); fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-  #isSearchIn { flex: 1; min-width: 0; text-align: left; background: none; border: 0; outline: none; color: #fff; font: 500 15px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; user-select: text; }
+  #isSearchIn { flex: 1; min-width: 0; text-align: left; background: none; border: 0; outline: none; color: #fff; font: 500 15px "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; user-select: text; }
   #isSearchIn::placeholder { color: rgba(255,255,255,.45); }
   #isSearchClose { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12); color: rgba(255,255,255,.8); font-size: 13px; flex: none; position: relative; }
   /* 44x44 hit area around the 24px circle; the 10px reach is exactly the gap to the input */
@@ -283,7 +283,7 @@
   #neck.timer-only .mini .tmr { display: flex; }
   /* search results, under the capsule (same dark glass) */
   #sres { position: fixed; left: 50%; transform: translateX(-50%); width: calc(440px * var(--is-w, 1)); max-height: 420px; overflow-y: auto; box-sizing: border-box; padding: 8px; border-radius: 22px; display: none; text-align: left; color: #fff;
-    background: rgba(30,31,36,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.45); font: 13px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+    background: rgba(30,31,36,.94); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 14px 34px rgba(0,0,0,.45); font: 13px "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; }
   #sres.on { display: block; } #sres::-webkit-scrollbar { width: 0; }
   #sres .sh { font-size: 11px; font-weight: 600; opacity: .5; padding: 7px 10px 3px; }
   #sres .sr { display: flex; align-items: center; gap: 11px; padding: 6px 10px; border-radius: 11px; cursor: pointer; } #sres .sr.on { background: #0a84ff; }
@@ -317,7 +317,7 @@
 <div id="sres" data-hit data-noi18n></div>
 <svg id="drop" viewBox="0 0 280 58" preserveAspectRatio="none" aria-hidden="true"><path/></svg>
 </div>
-<script src="shared.js"></script>
+<script src="light.js"></script><script src="shared.js"></script>
 <script src="i18n.js"></script>
 <script>
 enableHitTest();

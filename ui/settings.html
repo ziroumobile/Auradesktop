@@ -8,7 +8,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root { --line: rgba(255,255,255,.08); --card: rgba(255,255,255,.045); --muted: #8e94a8; --acc: #5b7cff; --acc2: #8b5cf6; }
   body { display: flex; height: 100vh; overflow: hidden; color: #eceef5; user-select: none;
-    font: 14px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif;
+    font: 14px "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif;
     background: radial-gradient(900px 500px at 85% -10%, rgba(91,124,255,.16), transparent 60%), radial-gradient(700px 500px at -10% 110%, rgba(139,92,246,.13), transparent 60%), #0d0e13; }
   nav { width: 188px; flex: none; padding: 22px 12px; border-right: 1px solid var(--line); background: rgba(255,255,255,.02); display: flex; flex-direction: column; gap: 3px; }
   .brand { display: flex; align-items: center; gap: 10px; padding: 2px 10px 20px; }
@@ -19,7 +19,7 @@
   .mb-pin-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px 5px 12px; border-radius: 999px; background: rgba(255,255,255,.09); border: 1px solid var(--line); font-size: 13px; }
   .mb-pin-x { width: 18px; height: 18px; border: 0; border-radius: 50%; background: rgba(255,255,255,.12); color: rgba(255,255,255,.78); font-size: 12px; line-height: 1; display: grid; place-items: center; cursor: pointer; padding: 0; transition: background .14s ease, color .14s ease; }
   .mb-pin-x:hover { background: rgba(255,255,255,.26); color: #fff; }
-  body.glass-white .mb-pin-chip { background: rgba(20,22,28,.24); border-color: rgba(255,255,255,.24); }
+  body.glass-white .mb-pin-chip { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.24); }
   body.glass-white .mb-pin-x { background: rgba(255,255,255,.18); color: #fff; }
   body.glass-white .mb-pin-x:hover { background: rgba(255,255,255,.34); }
   nav button[data-p="general"] { margin-top: auto; }
@@ -61,11 +61,11 @@
   .gitem input[type=range] { width: 100%; }
   .num-box { display: inline-flex; align-items: center; gap: 4px; background: rgba(0,0,0,.28); border: 1px solid var(--line); border-radius: 8px; padding: 4px 9px; min-width: 58px; justify-content: flex-end; font-variant-numeric: tabular-nums; font-size: 12.5px; color: #dfe3f2; }
   .disp-sub { color: var(--muted); font-size: 12px; margin-top: 6px; }
-  body.gaussian .glass-panel, body.glass .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(22,24,30,.24); border: 1px solid rgba(255,255,255,.20); backdrop-filter: blur(4.5px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
-  body.glass .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(28,30,38,.44); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(4px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.36), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
+  body.gaussian .glass-panel, body.glass .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.20); backdrop-filter: blur(4.5px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
+  body.glass .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.22); backdrop-filter: blur(4px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.36), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
   body.glass main, body.glass nav { text-shadow: 0 1px 3px rgba(0,0,0,.50), 0 0 8px rgba(0,0,0,.22); }
   body.gaussian .btn-reset, body.gaussian .seg, body.gaussian .subtabs { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.20); color: #fff; }
-  body.glass .btn-reset, body.glass .seg, body.glass .subtabs { background: rgba(20,22,28,.20); border-color: rgba(255,255,255,.20); color: #fff; }
+  body.glass .btn-reset, body.glass .seg, body.glass .subtabs { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.20); color: #fff; }
   body.glass .btn-reset:hover { background: rgba(255,255,255,.18); border-color: rgba(255,255,255,.30); }
   body.gaussian .seg button, body.gaussian .subtabs button, body.glass .seg button, body.glass .subtabs button { color: rgba(255,255,255,.88); }
   .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
@@ -112,7 +112,7 @@
   .mb-chip button { width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,.10); border: 0; color: #fff; cursor: pointer; font: inherit; font-size: 12px; display: grid; place-items: center; padding: 0; }
   .mb-chip button:hover:not(:disabled) { background: rgba(255,255,255,.24); }
   .mb-chip button:disabled { opacity: .28; cursor: default; }
-  body.glass .mb-chip { background: linear-gradient(rgba(255,255,255,.04), rgba(255,255,255,.01)), rgba(20,22,28,.20); border-color: rgba(255,255,255,.20); }
+  body.glass .mb-chip { background: linear-gradient(rgba(255,255,255,.04), rgba(255,255,255,.01)), rgba(255,255,255,.08); border-color: rgba(255,255,255,.20); }
   #adminBanner { display: none; align-items: center; gap: 12px; max-width: 1360px; margin: 0 auto 18px; padding: 11px 15px; border-radius: 14px; background: rgba(255,159,10,.16); border: 1px solid rgba(255,179,64,.42); color: #fff; font-size: 13px; line-height: 1.45; }
   #adminBanner.show { display: flex; }
   #adminBanner svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #ffd080; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -172,7 +172,7 @@
   body.glass select, body.glass input[type=color] { background: rgba(255,255,255,.12); border-color: rgba(255,255,255,.24); box-shadow: inset 0 1px 0 rgba(255,255,255,.34); }
   body.glass .pin { background: linear-gradient(155deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(22,24,30,.28); border: 1px solid rgba(255,255,255,.22); box-shadow: inset 0 1px 0 rgba(255,255,255,.36), inset 0 -1px 0 rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.22); }
   body.glass .pin button { background: rgba(255,255,255,.14); }
-  body.glass-white .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.46); border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(4px) saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.26); }
+  body.glass-white .glass-panel { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(4px) saturate(1.45); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 28px rgba(0,0,0,.26); }
   body.glass-white main, body.glass-white nav { text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 0 8px rgba(0,0,0,.25); }
   body.glass-white { background: transparent; --line: rgba(255,255,255,.20); --muted: rgba(255,255,255,.88); text-shadow: 0 1px 3px rgba(0,0,0,.55), 0 0 8px rgba(0,0,0,.25); }
   body.glass-white input::placeholder { text-shadow: none; color: rgba(255,255,255,.68); } body.glass-white nav .ver { color: rgba(255,255,255,.74); } body.glass-white .val { color: rgba(255,255,255,.95); }
@@ -194,8 +194,8 @@
   body.glass-white .pin { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.28); border: 1px solid rgba(255,255,255,.26); box-shadow: inset 0 1px 0 rgba(255,255,255,.46), inset 0 -1px 0 rgba(255,255,255,.22), inset 1px 0 0 rgba(255,255,255,.16), inset -1px 0 0 rgba(255,255,255,.12), 0 10px 26px rgba(0,0,0,.24); }
   body.glass-white .pin button { background: rgba(255,255,255,.14); }
   body.glass-white main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); background-clip: content-box; }
-  body.glass-white .btn-reset, body.glass-white .seg, body.glass-white .subtabs { background: rgba(20,22,28,.20); border-color: rgba(255,255,255,.20); color: #fff; }
-  body.glass-white .dd-btn { background: linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.01)), rgba(20,22,28,.20); border-color: rgba(255,255,255,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.14); }
+  body.glass-white .btn-reset, body.glass-white .seg, body.glass-white .subtabs { background: rgba(255,255,255,.10); border-color: rgba(255,255,255,.20); color: #fff; }
+  body.glass-white .dd-btn { background: linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.01)), rgba(255,255,255,.08); border-color: rgba(255,255,255,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.14); }
   body.glass-white .dd-pop { background: rgba(34,38,48,.88); border: 1px solid rgba(255,255,255,.28); backdrop-filter: blur(18px) saturate(1.45); text-shadow: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.32), 0 16px 38px rgba(0,0,0,.42); }
   body.glass main::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3); background-clip: content-box; }
   /* custom dropdown (replaces the OS-drawn list of every <select>) */
@@ -211,8 +211,8 @@
   .dd-btn svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .7; transition: transform .2s; } .dd-btn.open svg { transform: rotate(180deg); }
   body.gaussian .dd-btn { background: linear-gradient(155deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(22,24,30,.24); border-color: rgba(255,255,255,.20); backdrop-filter: blur(4.5px) saturate(1.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.32), inset 0 -1px 0 rgba(255,255,255,.14); }
   body.gaussian .dd-btn:hover, body.gaussian .dd-btn.open { background: linear-gradient(155deg, rgba(255,255,255,.18), rgba(255,255,255,.06)), rgba(22,24,30,.24); border-color: rgba(255,255,255,.32); }
-  body.glass .dd-btn { background: linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.01)), rgba(20,22,28,.20); border-color: rgba(255,255,255,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.14); }
-  body.glass .dd-btn:hover, body.glass .dd-btn.open { background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(20,22,28,.16); border-color: rgba(255,255,255,.34); }
+  body.glass .dd-btn { background: linear-gradient(rgba(255,255,255,.03), rgba(255,255,255,.01)), rgba(255,255,255,.08); border-color: rgba(255,255,255,.20); box-shadow: inset 0 1px 0 rgba(255,255,255,.34), inset 0 -1px 0 rgba(255,255,255,.14); }
+  body.glass .dd-btn:hover, body.glass .dd-btn.open { background: linear-gradient(rgba(255,255,255,.12), rgba(255,255,255,.04)), rgba(255,255,255,.08); border-color: rgba(255,255,255,.34); }
   .dd-pop { position: fixed; z-index: 99; padding: 6px; border-radius: 14px; max-height: 320px; overflow-y: auto; color: #fff; opacity: 0; transform: scale(.96) translateY(-4px); transform-origin: top; pointer-events: none; transition: opacity .14s ease, transform .16s cubic-bezier(.2,.9,.3,1);
     background: rgba(28,30,38,.98); border: 1px solid rgba(255,255,255,.16); box-shadow: 0 16px 40px rgba(0,0,0,.58), 0 2px 10px rgba(0,0,0,.35); }
   .dd-pop.up { transform-origin: bottom; transform: scale(.96) translateY(4px); }
@@ -364,6 +364,8 @@
   #wdInfoModal.show .about-box { transform: scale(1) translateY(0); }
   #wdInfoModal .about-bio { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); color: rgba(245,245,247,.82); }
   body.t-glass-white #wdInfoModal .about-bio { background: rgba(0,0,0,.04); border-color: rgba(0,0,0,.08); color: rgba(29,29,31,.78); }
+  .fd-count { height: 30px; padding: 0 8px; border-radius: 9px; border: 1px solid rgba(255,255,255,.16); background: rgba(44,44,46,.95); color: #f5f5f7; font: inherit; font-size: 13px; outline: none; }
+  body.t-glass-white .fd-count { border-color: rgba(0,0,0,.14); background: #fff; color: #1d1d1f; }
   .wd-opt { margin-top: 12px; display: flex; flex-direction: column; gap: 10px; }
   .wd-opt-row { display: flex; align-items: center; gap: 8px; }
   .wd-opt-row input[type=text], .wd-opt-row select { flex: 1; min-width: 0; height: 34px; padding: 0 10px; border-radius: 10px; border: 1px solid rgba(255,255,255,.16); background: rgba(44,44,46,.95); color: #f5f5f7; font: inherit; font-size: 13px; outline: none; }
@@ -427,6 +429,36 @@
   .wp-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wp-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .wp-empty { grid-column: 1 / -1; text-align: center; padding: 26px 14px; font-size: 13px; color: var(--muted); border-radius: 14px; background: rgba(255,255,255,.04); }
+  /* ---------- 淺黑: colours only, a softer neutral grey (layout as before; the other themes are untouched) ---------- */
+  body:not(.glass):not(.glass-white):not(.gaussian) { --line: rgba(255,255,255,.09); --card: #2f3035; --muted: #a1a1a8; --acc: #0a84ff; --acc2: #0a84ff; color: #f5f5f7; background: #222327; }
+  body:not(.glass):not(.glass-white):not(.gaussian) nav { background: #292a2e; }
+  body:not(.glass):not(.glass-white):not(.gaussian) nav button { color: #c7c7cc; }
+  body:not(.glass):not(.glass-white):not(.gaussian) nav button:hover { background: rgba(255,255,255,.07); color: #fff; }
+  body:not(.glass):not(.glass-white):not(.gaussian) nav button.on { background: rgba(255,255,255,.14); color: #fff; box-shadow: none; }
+  body:not(.glass):not(.glass-white):not(.gaussian) nav .ver { color: #7c7d85; }
+  body:not(.glass):not(.glass-white):not(.gaussian) .card:hover { background: #36373d; border-color: rgba(255,255,255,.14); }
+  body:not(.glass):not(.glass-white):not(.gaussian) .card .ic { background: rgba(255,255,255,.10); color: #f5f5f7; }
+  body:not(.glass):not(.glass-white):not(.gaussian) .btn-reset, body:not(.glass):not(.glass-white):not(.gaussian) .seg, body:not(.glass):not(.glass-white):not(.gaussian) .subtabs, body:not(.glass):not(.glass-white):not(.gaussian) .dd-btn { background: #3a3b41; border-color: rgba(255,255,255,.08); }
+  body:not(.glass):not(.glass-white):not(.gaussian) .btn-reset:hover { background: #45464d; }
+  body:not(.glass):not(.glass-white):not(.gaussian) .seg button.on, body:not(.glass):not(.glass-white):not(.gaussian) .subtabs button.on { background: #0a84ff; box-shadow: none; }
+  body:not(.glass):not(.glass-white):not(.gaussian) input[type=checkbox]:checked { background: #0a84ff; }
+/* ---------- 淺白: layout as in the other themes (light.js recolours); surfaces: white cards on soft grey ---------- */
+html.t-light.t-light body:not(.glass):not(.glass-white):not(.gaussian) { --card: #fff; --line: rgba(0,0,0,.08); background: #f5f5f7; color: #1d1d1f; }
+html.t-light.t-light body:not(.glass):not(.glass-white):not(.gaussian) nav { background: #fff; }
+html.t-light.t-light body:not(.glass):not(.glass-white):not(.gaussian) .card, html.t-light.t-light body:not(.glass):not(.glass-white):not(.gaussian) .glass-panel { background: #fff; border-color: rgba(0,0,0,.08); box-shadow: 0 1px 2px rgba(0,0,0,.05); }
+html.t-light.t-light body:not(.glass):not(.glass-white):not(.gaussian) .card:hover { background: #fafafc; border-color: rgba(0,0,0,.16); }
+html.t-light [style*="color:#e2e6f3"], html.t-light [style*="color:#eceef5"] { color: #1d1d1f !important; }
+  .card .ctl select.fd-count + .dd-btn, select.fd-count + .dd-btn { min-width: 0; width: 64px; flex: none; padding: 5px 9px; }  /* the folder count: one digit, so the row fits in the card */
+  /* light background: the pale status colours need their dark versions */
+  html.t-light body:not(.glass):not(.glass-white):not(.gaussian) .wp-status.on { background: rgba(22,163,74,.14); color: #15803d; }
+  html.t-light body:not(.glass):not(.glass-white):not(.gaussian) .wp-status.paused { background: rgba(217,119,6,.16); color: #9a4d05; }
+  .card .top select.fd-count, .card .top select.fd-count + .dd-btn { margin-left: auto; }   /* the count sits beside the title; the size row has no room for it */
+  /* widget list: one line each, name on the left, its controls on the right */
+.card:has(.ctl > input[data-card]) { flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; min-height: 0; padding: 12px 16px; }
+.card:has(.ctl > input[data-card]) .top { flex: 1; min-width: 0; }
+.card:has(.ctl > input[data-card]) .t { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card:has(.ctl > input[data-card]) > .ctl { margin: 0; align-self: center; flex: none; }
+.card:has(.ctl > input[data-card]) .top select.fd-count, .card:has(.ctl > input[data-card]) .top select.fd-count + .dd-btn { margin-left: auto; }
 </style>
 <div id="winBar"><div id="winDrag"></div><div id="winBtns"><button type="button" data-w="min" title="最小化"><svg viewBox="0 0 12 12"><path d="M2 6h8"/></svg></button><button type="button" data-w="max" title="最大化／還原"><svg viewBox="0 0 12 12"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg></button><button type="button" class="x" data-w="close" title="關閉"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button></div></div>
 <nav>
@@ -443,7 +475,7 @@
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div><div class="t">以系統管理員身分執行</div></div><div class="d" id="adminD">讓 Dock 也能切換、最小化工作管理員這類系統管理員程式。開啟時 Windows 會確認一次，之後經由工作排程器啟動，不再詢問。</div><div class="ctl"><input type="checkbox" id="admin"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 3l18 18"/><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/></svg></div><div class="t">圖示隱藏</div></div><div class="d">雙擊桌面空白處隱藏或顯示桌面圖示。</div><div class="ctl"><input type="checkbox" data-key="dblClickHideIcons"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3"/><circle cx="12" cy="12" r="3"/></svg></div><div class="t">截圖時不擷取介面</div></div><div class="d">開啟後 Dock、選單列與靈動島不會出現在截圖與錄影裡。</div><div class="ctl"><input type="checkbox" data-key="hideFromCapture"></div></label>
-      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="txt"><div class="t">介面主題</div><div class="d">淺黑、自訂參數的高斯模糊，或液態玻璃（黑／白）</div></div><div class="ctl"><select data-key="uiTheme"><option value="dark">淺黑</option><option value="gaussian">高斯模糊</option><option value="glass">液態玻璃-黑</option><option value="glass-white">液態玻璃-白</option></select></div></div>
+      <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></div><div class="txt"><div class="t">介面主題</div><div class="d">淺黑、自訂參數的高斯模糊，或液態玻璃（黑／白）</div></div><div class="ctl"><select id="uiThemeSel"><option value="dark">淺黑</option><option value="light">白</option><option value="gaussian">高斯模糊</option><option value="glass">黑玻璃</option><option value="glass-white">白玻璃</option><option value="liquid">液態玻璃-黑</option><option value="liquid-white">液態玻璃-白</option></select></div></div>
       <div class="card wide"><div class="txt"><div class="t">Win 鍵開啟 Auradesktop 開始面板</div><div class="d">單獨按一下 Win 鍵開啟 Auradesktop 的開始面板。Win 組合鍵照常使用，遊戲與全螢幕時保留 Windows 開始功能表。</div></div><div class="ctl"><input type="checkbox" data-key="startPanel"></div></div>
       <div class="card wide"><div class="txt"><div class="t">Alt+Tab 使用 Auradesktop 切換畫面</div><div class="d">操作與 Windows 原生相同，外觀套用目前主題。全螢幕遊戲時仍用原生畫面。</div></div><div class="ctl"><input type="checkbox" data-key="altTab"></div></div>
       <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 8v4M12 16h.01"/><circle cx="12" cy="12" r="9"/></svg></div><div class="t">回報</div></div><div class="d">在 GitHub Issue 回報問題或提出建議。</div><div class="ctl"><button type="button" class="btn-reset" id="btnContact">前往回報</button></div></div>
@@ -459,7 +491,7 @@
       <div class="pl-right"><div class="pl-msg" id="plMsg">沒有正在播放的音樂</div><div class="pl-lyrics" id="plLyrics" data-noi18n></div><div class="pl-off" title="歌詞快慢"><button type="button" id="plSlow">−</button><span id="plOff" data-noi18n></span><button type="button" id="plFast">+</button></div></div>
     </div>
   </section>
-  <section id="wallpaper"><div class="sec-hd"><div><h2>動態桌布</h2><p class="sub">支援本地影片（MP4 / WebM / MKV / MOV / AVI / M4V）與 Wallpaper Engine 影片資料夾</p></div><button type="button" class="btn-reset" data-reset="wallpaper">恢復預設</button></div>
+  <section id="wallpaper"><div class="sec-hd"><div><h2>動態桌布</h2><p class="sub">支援本地影片（MP4 / WebM / MKV / MOV / AVI / M4V）、照片（JPG / PNG / WebP / BMP / GIF）與 Wallpaper Engine 影片資料夾</p></div><button type="button" class="btn-reset" data-reset="wallpaper">恢復預設</button></div>
     <div class="card wide full">
       <div class="wp-bar" style="width:100%">
         <div class="wp-bar-l">
@@ -475,9 +507,9 @@
       </div>
     </div>
     <div class="wp-drop" id="wpDrop">
-      <div class="wp-drop-txt">點擊右側匯入，或直接拖曳影片檔（MP4 / WebM / MOV / MKV）與影片資料夾到此處</div>
+      <div class="wp-drop-txt">點擊右側匯入，或直接拖曳影片、照片與資料夾到此處</div>
       <div class="wp-drop-acts">
-        <button type="button" class="btn-reset pri" id="wpPickVideo">匯入影片</button>
+        <button type="button" class="btn-reset pri" id="wpPickVideo">匯入影片 / 照片</button>
         <button type="button" class="btn-reset" id="wpPickFolder">匯入資料夾</button>
       </div>
     </div>
@@ -528,6 +560,7 @@
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9"/></svg></div><div class="t">網路</div></div><div class="ctl"><input type="checkbox" data-mb="net"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div><div class="t">搜尋</div></div><div class="ctl"><input type="checkbox" data-mb="search"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div><div class="t">控制中心</div></div><div class="ctl"><input type="checkbox" data-mb="cc"></div></label>
+      <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M21 14.6A9.4 9.4 0 0 1 9.4 3 9.4 9.4 0 1 0 21 14.6z" fill="currentColor" stroke="none"/></svg></div><div class="t">勿擾模式</div></div><div class="ctl"><input type="checkbox" data-mb="dnd"></div></label>
     </div>
     <div class="h3-row"><h3>右側圖示順序</h3><button type="button" class="btn-reset" data-reset="mbOrder">恢復預設</button></div>
     <div class="glass-panel">
@@ -652,14 +685,17 @@
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><div class="t">鎖定小工具位置</div></div><div class="d">開啟後防止誤觸拖曳小工具。</div><div class="ctl"><input type="checkbox" data-key="widgetsLocked"></div></label>
       <label class="card tg"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="4"/><rect x="6.5" y="7.5" width="5" height="9" rx="1.5"/><rect x="13" y="7.5" width="4.5" height="4" rx="1.2"/></svg></div><div class="t">顯示群組底板</div></div><div class="d">相鄰小工具後方顯示淺黑群組毛玻璃底板。</div><div class="ctl"><input type="checkbox" data-key="widgetGroupBg"></div></label>
       <div class="card wide"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></div><div class="txt"><div class="t">位置</div><div class="d">可單獨拖曳每塊小工具任意擺放，靠近上下左右邊緣會自動像積木一樣磁吸拼接</div></div><div class="ctl"><select data-key="widgetsSide"><option value="right">螢幕右側</option><option value="left">螢幕左側</option><option value="custom">自訂拼接（可拖曳）</option></select><button type="button" class="btn-reset" id="wdResetPos">重置位置</button></div></div>
-      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">時鐘</div><button type="button" class="wd-info" data-wid="clock" data-wtitle="時鐘" data-wdesc="顯示目前時間與日期，並可新增其他地區時鐘。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="clock"></div><input type="checkbox" data-card="clock"></div></div>
-      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 8.2 4 4 0 0 0 6.5 16h11z"/></svg></div><div class="t">天氣</div><button type="button" class="wd-info" data-wid="weather" data-wtitle="天氣" data-wdesc="顯示目前氣溫與天氣。更換城市後直接顯示新的地區；按 × 回到自動定位。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="weather"></div><input type="checkbox" data-card="weather"></div></div>
-      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/></svg></div><div class="t">性能圓環</div><button type="button" class="wd-info" data-wid="perf" data-wtitle="性能圓環" data-wdesc="選擇要即時顯示的硬體監控數據（最多同時顯示 3 項）。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="perf"></div><input type="checkbox" data-card="perf"></div></div>
-      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="t">桌面音樂</div><button type="button" class="wd-info" data-wid="music" data-wtitle="桌面音樂" data-wdesc="顯示目前播放曲目，可設定是否顯示音量控制條。" title="詳情">i</button></div><div class="ctl"><div class="wsize-bar" data-wsize="music"></div><input type="checkbox" data-card="music"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div class="t">月曆</div></div><div class="ctl"><div class="wsize-bar" data-wsize="calendar"></div><input type="checkbox" data-card="calendar"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></svg></div><div class="t">待辦事項</div></div><div class="ctl"><div class="wsize-bar" data-wsize="todo"></div><input type="checkbox" data-card="todo"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg></div><div class="t">倒數日</div></div><div class="ctl"><div class="wsize-bar" data-wsize="countdown"></div><input type="checkbox" data-card="countdown"></div></div>
-      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></div><div class="t">計時器／碼錶</div></div><div class="ctl"><div class="wsize-bar" data-wsize="timer"></div><input type="checkbox" data-card="timer"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><div class="t">時鐘</div><button type="button" class="wd-info" data-wid="clock" data-wtitle="時鐘" data-wdesc="顯示目前時間與日期，並可新增其他地區時鐘。" title="詳情">i</button></div><div class="ctl"><input type="checkbox" data-card="clock"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M17.5 19a4.5 4.5 0 0 0 .5-9A6 6 0 0 0 6.3 8.2 4 4 0 0 0 6.5 16h11z"/></svg></div><div class="t">天氣</div><button type="button" class="wd-info" data-wid="weather" data-wtitle="天氣" data-wdesc="顯示目前氣溫與天氣。更換城市後直接顯示新的地區；按 × 回到自動定位。" title="詳情">i</button></div><div class="ctl"><input type="checkbox" data-card="weather"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-2"/></svg></div><div class="t">性能圓環</div><button type="button" class="wd-info" data-wid="perf" data-wtitle="性能圓環" data-wdesc="選擇要即時顯示的硬體監控數據（最多同時顯示 3 項）。" title="詳情">i</button></div><div class="ctl"><input type="checkbox" data-card="perf"></div></div>
+      <div class="card wd-card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div><div class="t">桌面音樂</div><button type="button" class="wd-info" data-wid="music" data-wtitle="桌面音樂" data-wdesc="顯示目前播放曲目，可設定是否顯示音量控制條。" title="詳情">i</button></div><div class="ctl"><input type="checkbox" data-card="music"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></div><div class="t">月曆</div></div><div class="ctl"><input type="checkbox" data-card="calendar"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L6.8 5M3.5 12l1.2 1.2L6.8 11M3.5 18l1.2 1.2L6.8 17"/></svg></div><div class="t">待辦事項</div></div><div class="ctl"><input type="checkbox" data-card="todo"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg></div><div class="t">倒數日</div></div><div class="ctl"><input type="checkbox" data-card="countdown"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6M12 2v3"/></svg></div><div class="t">計時器／碼錶</div></div><div class="ctl"><input type="checkbox" data-card="timer"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg></div><div class="t">照片</div><select id="phCards" class="fd-count" title="照片卡片數量"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option></select></div><div class="ctl"><input type="checkbox" data-card="photo"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3v8M7.2 6.4a8 8 0 1 0 9.6 0"/></svg></div><div class="t">電源按鈕</div></div><div class="ctl"><div class="wsize-bar" data-wsize="power"></div><input type="checkbox" data-card="power"></div></div>
+      <div class="card"><div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></div><div class="t">桌面資料夾</div><select id="fdCards" class="fd-count" title="資料夾數量"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select></div><div class="ctl"><input type="checkbox" data-card="folders"></div></div>
     </div>
   </section>
   <section id="island"><div class="sec-hd"><div><h2>靈動島</h2><p class="sub">設定大小、顯示螢幕、展開方式與動畫效果</p></div><button type="button" class="btn-reset" data-reset="island">恢復預設</button></div>
@@ -701,6 +737,7 @@
     </div>
   </section>
 </main>
+<script src="light.js"></script>
 <script src="i18n.js"></script>
 <script>
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -784,6 +821,7 @@ dg.wall.onMove(() => {});
 dg.wall.onChange(() => {});
 const applyTheme = (t) => {
   try { if (t) localStorage.setItem('dgUiTheme', t); } catch {}
+  lightLook(t === 'light');
   document.body.classList.toggle('glass', t === 'glass');
   document.body.classList.toggle('glass-white', t === 'glass-white');
   document.body.classList.toggle('gaussian', t === 'gaussian');
@@ -791,12 +829,12 @@ const applyTheme = (t) => {
 try { const _ct = localStorage.getItem('dgUiTheme'); if (_ct) applyTheme(_ct); } catch {}
 dg.cfg.onChange((k, v) => { if (k === 'uiTheme') applyTheme(v); });
 const PRESETS = {
-  general: { uiTheme: 'gaussian', startPanel: false, altTab: false, dblClickHideIcons: false, hideFromCapture: false },
-  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true }, menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'] },
+  general: { uiTheme: 'gaussian', liquidGlass: false, startPanel: false, altTab: false, dblClickHideIcons: false, hideFromCapture: false },
+  menubar: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true, menubarClockFmt: 'default', menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, perf: true, snip: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, dnd: true, cc: true }, menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'dnd', 'cc'] },
   mbBehavior: { showMenubar: true, menubarPos: 'top', menubarHideMax: true, menubarClear: true },
   mbClockFmt: { menubarClockFmt: 'default' },
-  mbItems: { menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, cc: true } },
-  mbOrder: { menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'] },
+  mbItems: { menubarItems: { logo: true, app: true, weather: true, bt: true, bat: true, ime: true, media: true, tray: true, vol: true, net: true, search: true, dnd: true, cc: true } },
+  mbOrder: { menubarOrder: ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'dnd', 'cc'] },
   taskbar: { taskbar: 'off', taskbarColor: '#212121', taskbarAlpha: 40 },
   dockSize: { dockSize: 42, dockGap: 8 },
   dockPos: { dockPos: 'bottom', dockAlign: 'center', dockBottom: 6 },
@@ -865,14 +903,17 @@ function bind() {
   }
   syncSegs();
   for (const el of $$('[data-card]')) {
-    el.checked = (cfg.widgetCards || {})[el.dataset.card] !== false;
+    const v = (cfg.widgetCards || {})[el.dataset.card];
+    el.checked = ['folders', 'timer', 'photo', 'power'].includes(el.dataset.card) ? v === true : v !== false;
     el.onchange = () => { cfg.widgetCards = { ...(cfg.widgetCards || {}), [el.dataset.card]: el.checked }; dg.cfg.set('widgetCards', cfg.widgetCards); };
   }
   const WS_SVG = {
     '1x1': '<rect x="8" y="6" width="12" height="12" rx="3"/><rect x="10.4" y="8.4" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M10.4 15.2h7.2"/>',
     '2x1': '<rect x="4" y="6.5" width="20" height="11" rx="3"/><rect x="6.6" y="9" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M6.6 14.8h14.8"/>',
     '1x2': '<rect x="8" y="2.5" width="12" height="19" rx="3"/><rect x="10.4" y="5.2" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M10.4 13h7.2M10.4 16.2h7.2"/>',
-    '4x1': '<rect x="2" y="7" width="24" height="10" rx="3"/><rect x="4.5" y="9.5" width="2.8" height="2.2" rx=".6" fill="currentColor" stroke="none"/><path d="M4.5 14.3h19"/>',
+    '1x0.5': '<rect x="6" y="8" width="16" height="8" rx="4"/><path d="M10.5 12h.01M14 12h.01M17.5 12h.01"/>',
+  '0.5x1': '<rect x="10" y="3" width="8" height="18" rx="4"/><path d="M14 7.5h.01M14 12h.01M14 16.5h.01"/>',
+  '4x1': '<rect x="2" y="7" width="24" height="10" rx="3"/><rect x="4.5" y="9.5" width="2.8" height="2.2" rx=".6" fill="currentColor" stroke="none"/><path d="M4.5 14.3h19"/>',
     '2x2': '<rect x="5" y="3" width="18" height="18" rx="3.4"/><rect x="7.8" y="5.8" width="3.2" height="2.6" rx=".7" fill="currentColor" stroke="none"/><path d="M7.8 12.2h12.4M7.8 15h12.4M7.8 17.6h7.6"/>',
     '2x4': '<rect x="6.5" y="1.5" width="15" height="21" rx="3.2"/><rect x="9" y="4.2" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M9 11.5h10M9 14.5h10M9 17.5h7"/>',
     '4x2': '<rect x="1.5" y="2.5" width="25" height="19" rx="3.6"/><rect x="4.4" y="5.4" width="3.4" height="2.8" rx=".7" fill="currentColor" stroke="none"/><path d="M4.4 12.4h19.2M4.4 15.4h19.2M4.4 18.2h12.5"/>'
@@ -884,18 +925,22 @@ function bind() {
     perf: ['1x1', '2x1', '4x1', '2x2', '4x2'],
     calendar: ['1x1', '2x2', '2x4', '4x2'],
     todo: ['1x1', '2x1', '1x2', '2x2', '2x4', '4x2'],
-    timer: ['2x2', '2x4', '4x2'],
+    timer: ['2x2', '4x2'],
+    folders: ['2x2', '2x4', '4x2'],
+    power: ['1x0.5', '0.5x1'],
   };
   for (const el of $$('[data-wsize]')) {
     const k = el.dataset.wsize;
     const raw = (cfg.widgetSizes || {})[k];
     const ok = ALLOWED_WS[k] || ALL_WS;
-    const mapped = (raw === '1x1' || raw === '2x1' || raw === '1x2' || raw === '2x2' || raw === '2x4' || raw === '4x1' || raw === '4x2') ? raw : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[raw] || '2x2');
+    const mapped = (raw === '1x0.5' || raw === '0.5x1' || raw === '1x1' || raw === '2x1' || raw === '1x2' || raw === '2x2' || raw === '2x4' || raw === '4x1' || raw === '4x2') ? raw : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[raw] || '2x2');
     const cur = ok.includes(mapped) ? mapped : (ok.includes('2x2') ? '2x2' : ok[0]);
     el.innerHTML = ok.map((sz) => `<button type="button" data-sz="${sz}" title="${sz.replace('x', '×')}" class="${cur === sz ? 'on' : ''}"><svg viewBox="0 0 28 24">${WS_SVG[sz]}</svg></button>`).join('');
     $$('button', el).forEach((b) => b.onclick = () => {
       const sz = b.dataset.sz;
       cfg.widgetSizes = { ...(cfg.widgetSizes || {}), [k]: sz };
+      if (k === 'photo') for (let n = 2; n <= 10; n++) cfg.widgetSizes['photo' + n] = sz;
+      if (k === 'folders') for (let n = 2; n <= 8; n++) cfg.widgetSizes['folders' + n] = sz;
       dg.cfg.set('widgetSizes', cfg.widgetSizes);
       $$('button', el).forEach((x) => x.classList.toggle('on', x === b));
     });
@@ -907,8 +952,8 @@ function bind() {
   syncClockFmt();
   drawMbOrder();
 }
-const MB_ORDER_DEF = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'];
-const MB_LABELS = { weather: '天氣', bt: '藍牙', bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', search: '搜尋', cc: '控制中心' };
+const MB_ORDER_DEF = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'dnd', 'cc'];
+const MB_LABELS = { weather: '天氣', bt: '藍牙', bat: '電池', perf: '效能監視', snip: '截圖', ime: '輸入法（中／繁）', media: '媒體控制', tray: '常駐程式', vol: '音量', net: '網路', search: '搜尋', dnd: '勿擾模式', cc: '控制中心' };
 const MB_ICONS = {
   search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
   weather: '<svg viewBox="0 0 24 24"><path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/></svg>',
@@ -921,6 +966,7 @@ const MB_ICONS = {
   tray: '<svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>',
   vol: '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>',
   net: '<svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg>',
+  dnd: '<svg viewBox="0 0 24 24"><path d="M21 14.6A9.4 9.4 0 0 1 9.4 3 9.4 9.4 0 1 0 21 14.6z" fill="#fff" stroke="none"/></svg>',
   cc: '<svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>'
 };
 function normMbOrder(o) {
@@ -1921,7 +1967,7 @@ document.querySelectorAll('#dockTabs button').forEach((btn) => {
   }
 
   function typeLabel(t) {
-    return t === 'builtin' ? '內建' : t === 'video' ? '影片' : t === 'web' ? '網頁' : '網址';
+    return t === 'builtin' ? '內建' : t === 'video' ? '影片' : t === 'image' ? '照片' : t === 'web' ? '網頁' : '網址';
   }
 
   let wpGridSig = '';
@@ -1984,7 +2030,7 @@ document.querySelectorAll('#dockTabs button').forEach((btn) => {
         thumb.replaceChild(im, ph);
       };
       if (thumbCache.has(it.id)) setImg(thumbCache.get(it.id));
-      else if (it.thumb || it.type === 'video') {
+      else if (it.thumb || it.type === 'video' || it.type === 'image') {
         dg.wp.thumb(it.id).then((u) => { thumbCache.set(it.id, u || ''); if (u && ph.parentNode === thumb) setImg(u); }).catch(() => {});
       }
 
@@ -2003,7 +2049,7 @@ document.querySelectorAll('#dockTabs button').forEach((btn) => {
       if (it.type !== 'builtin') {
         const acts = document.createElement('div');
         acts.className = 'wp-acts';
-        if (it.type === 'video' || it.type === 'web') {
+        if (it.type === 'video' || it.type === 'image' || it.type === 'web') {
           const dirBtn = document.createElement('button');
           dirBtn.type = 'button'; dirBtn.className = 'wp-act-btn dir'; dirBtn.title = '開啟所在資料夾';
           dirBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
@@ -2121,6 +2167,17 @@ document.querySelectorAll('#dockTabs button').forEach((btn) => {
     });
   }
 
+  // files dropped on the window arrive from the native side
+  if (dg.wp.onDrop) dg.wp.onDrop(async (paths) => {
+    if (!paths || !paths.length || !wpSec || !wpSec.classList.contains('on')) return;
+    let lastErr = '', okCnt = 0;
+    for (const p of paths) {
+      const r = await dg.wp.addPath(p);
+      if (r && r.ok) okCnt += r.count || 1; else if (r && r.error) lastErr = r.error;
+    }
+    if (okCnt) { showMsg(`已匯入 ${okCnt} 個動態桌布並套用！`, true); refreshWp(); } else if (lastErr) showMsg(lastErr, false);
+  });
+
   dg.cfg.onChange((k) => {
     if (k && k.startsWith('wp')) refreshWp();
   });
@@ -2134,6 +2191,40 @@ document.querySelectorAll('#dockTabs button').forEach((btn) => {
   fillDisplays();
   refreshWp();
 })();
+// a card removed on the desktop changes the counts and switches here too
+if (window.dg) dg.cfg.onChange((k, v) => {
+  const id = k === 'widgetPhotoCards' ? 'phCards' : k === 'widgetFolderCards' ? 'fdCards' : '';
+  const sel = id && document.getElementById(id);
+  if (sel) sel.value = String(v);
+  if (k === 'widgetCards') for (const el of document.querySelectorAll('[data-card="photo"], [data-card="folders"]')) if (v) el.checked = v[el.dataset.card] === true;
+});
+{ // how many photo cards are on the desktop
+  const sel = document.getElementById('phCards');
+  if (sel && window.dg) {
+    dg.cfg.get('widgetPhotoCards').then((n) => { sel.value = String(Math.min(10, Math.max(1, Number(n) || 1))); });
+    sel.onchange = () => dg.cfg.set('widgetPhotoCards', Number(sel.value));
+  }
+}
+{ // how many folder cards are on the desktop
+  const sel = document.getElementById('fdCards');
+  if (sel && window.dg) {
+    dg.cfg.get('widgetFolderCards').then((n) => { sel.value = String(Math.min(8, Math.max(1, Number(n) || 1))); });
+    sel.onchange = () => dg.cfg.set('widgetFolderCards', Number(sel.value));
+  }
+}
+
+// 介面主題: 液態玻璃 is one of the two glass themes plus a switch, so everything else keeps treating it as that glass
+{
+  const sel = document.getElementById('uiThemeSel'), now = {};
+  const show = () => { sel.value = now.liquidGlass && now.uiTheme === 'glass' ? 'liquid' : now.liquidGlass && now.uiTheme === 'glass-white' ? 'liquid-white' : now.uiTheme || 'gaussian'; };
+  dg.cfg.all().then((c) => { Object.assign(now, c); show(); });
+  dg.cfg.onChange((k, v) => { if (k === 'uiTheme' || k === 'liquidGlass') { now[k] = v; show(); } });
+  sel.addEventListener('change', () => {
+    const v = sel.value, liquid = v.startsWith('liquid'), base = v === 'liquid' ? 'glass' : v === 'liquid-white' ? 'glass-white' : v;
+    now.liquidGlass = liquid; now.uiTheme = base;
+    dg.cfg.set('liquidGlass', liquid); dg.cfg.set('uiTheme', base); applyTheme(base);
+  });
+}
 </script>
 
 <style>
@@ -2170,3 +2261,4 @@ body.t-glass-white .about-bio{background:rgba(15,23,42,.04);border-color:rgba(15
     <div class="wd-opt" id="wdInfoBody"></div>
   </div>
 </div>
+<script src="liquid.js"></script>

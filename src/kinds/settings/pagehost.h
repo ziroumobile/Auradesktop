@@ -62,6 +62,7 @@ class PageHost {
   void capturePng(const std::wstring& path, std::function<void(bool)> done);
   void destroy();                                           // idempotent
   void focusPage();                                         // WebView2 MoveFocus(programmatic)
+  int backdrop() const { return backdropMode_; }
   void setBackdrop(int mode);                               // 0=off (dark), 1=clear glass, 2=live HostBackdropBrush blur
   HWND renderChild() const;                                 // Chrome_RenderWidgetHostHWND, for input tests
   int msgCount = 0;

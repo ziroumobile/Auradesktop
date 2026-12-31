@@ -1,6 +1,6 @@
 img { -webkit-user-drag: none; user-select: none; }
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-html, body { background: transparent; overflow: hidden; font-family: "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; color: #fff; }
+html, body { background: transparent; overflow: hidden; font-family: "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; color: #fff; }
 button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 /* Two looks for every Auradesktop surface: body.t-dark (soft black) and body.t-glass (liquid glass).
    No backdrop-filter anywhere: it cannot see the desktop from a transparent window and it is expensive. */

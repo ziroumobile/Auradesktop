@@ -29,14 +29,14 @@ window.dg={
  apps:{get:()=>inv('sessions:get'),on:cb=>on('sessions',cb),vol:(k,v)=>send('appvol:set',k,v),mute:(k,o)=>send('appmute:set',k,o)},
  pv:{windows:(k,f)=>inv('pv:windows',k,!!f),activate:i=>send('pv:activate',i),close:i=>send('pv:close',i),state:o=>send('pv:state',o),onDismiss:cb=>on('pv:dismiss',cb),inside:()=>inv('pv:inside'),cards:(l,b)=>send('pv:cards',l,b),onThumbs:cb=>on('pv:thumbs',cb),onPeeking:cb=>on('pv:peeking',cb)},
  widgetsSize:h=>send('wd:size',h),widgetsActive:cb=>on('widgets:active',cb),widgetsMode:cb=>on('widgets:mode',cb),
- wall:{get:()=>inv('wall:get'),onChange:cb=>on('wall:changed',cb),onMove:cb=>on('wall:move',cb)},mbExpand:o=>send('mb:expand',o),
+ wall:{get:()=>inv('wall:get'),onChange:cb=>on('wall:changed',cb),onMove:cb=>on('wall:move',cb)},lgPanes:(p,l)=>send('lg:panes',p,l),mbExpand:o=>send('mb:expand',o),
  bright:{get:()=>inv('bright:get'),set:v=>send('bright:set',v)},
  netInfo:()=>inv('net:info'),startup:{list:()=>inv('startup:list'),open:e=>send('startup:open',e),action:r=>inv('startup:action',r)},
  sys:w=>send('sys:open',w),onWinFocus:cb=>on('win:focus',cb),onPeek:cb=>on('peek',cb),onOverlay:cb=>on('overlay',cb),
  update:{info:()=>inv('update:info'),check:()=>inv('update:check'),download:()=>inv('update:download'),apply:()=>inv('update:apply'),onProgress:cb=>on('update:progress',cb)},
  search:q=>inv('search:query',q),
  startApps:()=>inv('start:apps'),startRecent:()=>inv('start:recent'),startAct:(a,t)=>send('start:act',a,t),startUser:()=>inv('start:user'),startPainted:()=>send('start:painted'),startClose:r=>send('start:close',!!r),startPower:w=>send('start:power',w),onStartShow:cb=>on('start:show',cb),onStartHide:cb=>on('start:hide',cb),
- wp:{state:()=>inv('wp:state'),pickVideo:()=>inv('wp:pickVideo'),pickFolder:()=>inv('wp:pickFolder'),addUrl:(u,t)=>inv('wp:addUrl',u,t||''),addPath:p=>inv('wp:addPath',p),thumb:id=>inv('wp:thumb',id),apply:id=>inv('wp:apply',id),remove:id=>inv('wp:remove',id),openFolder:id=>inv('wp:openFolder',id),togglePause:()=>inv('wp:togglePause'),stop:()=>inv('wp:stop')},
+ wp:{state:()=>inv('wp:state'),pickVideo:()=>inv('wp:pickVideo'),pickFolder:()=>inv('wp:pickFolder'),addUrl:(u,t)=>inv('wp:addUrl',u,t||''),addPath:p=>inv('wp:addPath',p),onDrop:cb=>on('wp:drop',cb),thumb:id=>inv('wp:thumb',id),apply:id=>inv('wp:apply',id),remove:id=>inv('wp:remove',id),openFolder:id=>inv('wp:openFolder',id),togglePause:()=>inv('wp:togglePause'),stop:()=>inv('wp:stop')},
  launchpadDone:()=>send('launchpad:done'),onLaunchpadHide:cb=>on('launchpad:hide',cb),onLaunchpadShow:cb=>on('launchpad:show',cb)
 };
 })();)JS";

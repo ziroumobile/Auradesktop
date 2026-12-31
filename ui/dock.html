@@ -137,6 +137,12 @@
   body.t-glass-white #cm { background: linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.02)), rgba(18,20,28,.68); color: #f3f5f8; border: 1px solid rgba(255,255,255,.26); backdrop-filter: blur(18px) saturate(1.45); box-shadow: 0 14px 36px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.28); }
   #pv .hd, .wc .tt { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.55); }
   #pv .hd { font-size: 12px; margin: 0 4px 8px; opacity: .95; white-space: nowrap; } #pv .hd b { font-weight: 650; opacity: 1; }
+  /* a dock standing at a side stacks the window cards, one above the other */
+  body[data-pos="left"] #pv, body[data-pos="right"] #pv { max-height: calc(100vh - 24px); overflow-y: auto; }
+  body[data-pos="left"] #pv::-webkit-scrollbar, body[data-pos="right"] #pv::-webkit-scrollbar { display: none; }
+  body[data-pos="left"] #pv .row, body[data-pos="right"] #pv .row { flex-direction: column; }
+  body[data-pos="left"] #pv .wc, body[data-pos="right"] #pv .wc { flex: none; width: 190px; }
+  body[data-pos="left"] #pv .hd, body[data-pos="right"] #pv .hd { max-width: 182px; overflow: hidden; text-overflow: ellipsis; }
   #pv .row { display: flex; gap: 8px; } /* many windows: the cards shrink to fit the screen instead of running off it */
   .pv-media { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,.12); }
   .pv-media[hidden] { display: none; }
@@ -217,7 +223,7 @@
 <div id="cm" class="glass" data-hit></div>
 <div id="pv" class="glass" data-hit><div class="hd"></div><div class="row"></div><div class="pv-media" id="pvMedia" hidden><button type="button" data-mc="prev" title="上一首"><svg viewBox="0 0 24 24"><path d="M12 6 2.5 12 12 18zM21.5 6 12 12l9.5 6z"/></svg></button><button type="button" data-mc="playpause" title="播放 / 暫停"><svg id="pvPP" viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5z"/></svg></button><button type="button" data-mc="next" title="下一首"><svg viewBox="0 0 24 24"><path d="M2.5 6 12 12l-9.5 6zM12 6l9.5 6-9.5 6z"/></svg></button></div></div>
 <script>window.NOWALL = true;</script>
-<script src="shared.js"></script>
+<script src="light.js"></script><script src="shared.js"></script>
 <script src="i18n.js"></script>
 <script>
 enableHitTest();
@@ -473,11 +479,11 @@ async function render() {
 const $ = (s) => document.querySelector(s);
 // ---------------- interaction ----------------
 // macOS-style launch bounce: keeps hopping until the app shows up as running.
-function bounce(el) {
+function bounce(el, times = 6) {
   if (el._bouncing) return; el._bouncing = true;
   let n = 0;
   const hop = () => {
-    if (n++ >= 6 || !el.isConnected || (n > 1 && el.classList.contains('run'))) { el._bouncing = false; return; }
+    if (n++ >= times || !el.isConnected || (n > 1 && el.classList.contains('run'))) { el._bouncing = false; return; }
     const d1 = Math.round(BASE * 0.5), d2 = Math.round(BASE * 0.16);
     const mv = (v) => DOCK_POS === 'top' ? `0 ${v}px` : DOCK_POS === 'left' ? `${v}px 0` : DOCK_POS === 'right' ? `-${v}px 0` : `0 -${v}px`;
     const a = el.animate([
@@ -533,12 +539,12 @@ if (window.dg && dg.media) {
   });
 }
 pv.addEventListener('animationend', () => glassPos(pv)); pv.addEventListener('transitionend', (e) => { if (e.target === pv) glassPos(pv); });
-function pvClose(keepState) { clearTimeout(pvTimer); if (pv.classList.contains('show')) dg.log('card closed by ' + ((new Error().stack || '').split('\n')[2] || '').trim()); pvHoverId = null; pvPeeking = false; pvForced = false; clearTimeout(pvTimer); pvTok++; pvFor = null; if (pv.classList.contains('show')) { pv.classList.remove('show'); document.body.classList.remove('pvon'); if (!keepState) dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
+function pvClose(keepState) { clearTimeout(pvTimer); if (pv.classList.contains('show')) dg.log('card closed by ' + ((new Error().stack || '').split('\n')[2] || '').trim()); pvHoverId = null; pvPeeking = false; document.body.classList.remove('peeking'); pvForced = false; clearTimeout(pvTimer); pvTok++; pvFor = null; if (pv.classList.contains('show')) { pv.classList.remove('show'); document.body.classList.remove('pvon'); if (!keepState) dg.pv.state(false); if (window.dgSendHits) dgSendHits(); } }
 const pvCache = new Map(); let pvHoverId = null, pvPeeking = false;
 // the card rects go to the main process, which decides the big preview from the pointer position
 function pvCards() { if (!pv.classList.contains('show')) return dg.pv.cards([]); dg.pv.cards([...pv.querySelectorAll('.wc')].map((el) => { const r = el.getBoundingClientRect(); return { id: +el.dataset.id, l: r.left, t: r.top, r: r.right, b: r.bottom }; }), (() => { const r = pv.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; })()); }
 pv.addEventListener('transitionend', pvCards);
-dg.pv.onPeeking((on, inBox) => { pvPeeking = on; clearTimeout(pvHide); if (!on && !inBox && pvFor) pvLater(); }); // ended away from the card: close it unless the pointer comes back (mouseover/mouseenter cancel this)
+dg.pv.onPeeking((on, inBox) => { pvPeeking = on; document.body.classList.toggle('peeking', on); clearTimeout(pvHide); if (!on && !inBox && pvFor) pvLater(); }); // ended away from the card: close it unless the pointer comes back (mouseover/mouseenter cancel this)
 async function pvOpen(it, force) {
   if (!pvEnabled && !force) return; // force: a click on an icon with several windows asks for the card even with hover previews off
   const tok = ++pvTok, key = it.dataset.key, cached = pvCache.get(key);
@@ -642,7 +648,7 @@ dock.addEventListener('click', (e) => {
   if (dockDragBlockClick) { dockDragBlockClick = false; e.preventDefault(); e.stopPropagation(); return; }
   const it = nearestIcon(e); if (!it) return;
   if (it.dataset.kind === 'start') return START_AURA ? dg.dockExtra('start') : dg.sys('start');
-  if (it.dataset.kind) return dg.dockExtra(it.dataset.kind);
+  if (it.dataset.kind) { bounce(it, 3); return dg.dockExtra(it.dataset.kind); }   // the bin never reports running: a few hops, then done
   if (it.dataset.key) {
     if ((+it.dataset.n || 0) >= 2) { if (pvFor === it && pv.classList.contains('show')) { clearTimeout(pvHide); return; } return pvOpen(it, true); } // several windows: the card, a thumbnail picks one
     return dg.activate(it.dataset.key); // one window: bring to front / minimise
@@ -1117,13 +1123,13 @@ dg.onRunning((d) => { state = d; render(); });
 let lastGR = '', fastUntil = 0;
 function sendGR() {
   let dk = null, pc = null;
-  if (!dock.classList.contains('out') && !dock.classList.contains('tucked')) {   // sliding away: drop the blur backer at once, it cannot keep up with the slide
+  if (!document.body.classList.contains('lg-mode') && !dock.classList.contains('out') && !dock.classList.contains('tucked')) {   // sliding away: drop the blur backer at once, it cannot keep up with the slide
     const r = dockBg.getBoundingClientRect();
     if (r.width > 4 && r.height > 4 && r.top < innerHeight - 2 && r.bottom > 2 && r.left < innerWidth - 2 && r.right > 2) {
       dk = { l: Math.round(r.left), t: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height), r: Math.min(DOCK_RADIUS, Math.round(Math.min(r.width, r.height) / 2)) };
     }
   }
-  if (pv.classList.contains('show') && (pvEnabled || pvForced)) pc = { l: pv.offsetLeft, t: pv.offsetTop, w: pv.offsetWidth, h: pv.offsetHeight, r: 22 };
+  if (!document.body.classList.contains('lg-mode') && pv.classList.contains('show') && (pvEnabled || pvForced)) pc = { l: pv.offsetLeft, t: pv.offsetTop, w: pv.offsetWidth, h: pv.offsetHeight, r: 22 };
   const k = JSON.stringify([dk, pc]); if (k !== lastGR) { lastGR = k; dg.glassRects({ dock: dk, pv: pc }); }
 }
 const bumpGR = () => { fastUntil = Date.now() + 900; };
@@ -1144,3 +1150,4 @@ new MutationObserver(() => { restDirty = true; bumpGR(); }).observe(document.bod
   playIn();
 })();
 </script>
+<script src="liquid.js"></script>

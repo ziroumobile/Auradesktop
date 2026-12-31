@@ -7,6 +7,8 @@
 #include <chrono>
 #include "ui_service.h"
 #include "wallcapture.h"
+#include "../../wallpaper/wallpaper.h"
+#include "../../platform/liquid.h"
 #include "autostart/autostart.h"
 #include <shellapi.h>
 #include <winhttp.h>
@@ -209,7 +211,19 @@ static void CreateSettings(bool show) {
   o.px = {d.workArea.x + (d.workArea.w - w) / 2, d.workArea.y + (d.workArea.h - hh) / 2, w, hh};
   const char* env = getenv("DGN_SETTINGS_POS"); if (env) { int x, y; if (sscanf(env, "%d,%d", &x, &y) == 2) { o.px.x = x; o.px.y = y; } }   // tests: park it offscreen
   g_win = std::make_unique<PageHost>(o, S.ch);
-  g_win->setHook(Hook); S.add(g_win.get());
+  g_win->setHook([](PageHost& p, UINT m, WPARAM wp, LPARAM lp, LRESULT& res) -> bool {
+    if (m != WM_DROPFILES) return Hook(p, m, wp, lp, res);
+    HDROP drop = (HDROP)wp; Json paths = Json::array();
+    const UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+    for (UINT k = 0; k < n && k < 200; k++) { wchar_t f[1024]; if (DragQueryFileW(drop, k, f, 1024)) paths.push_back(U8(f)); }
+    DragFinish(drop);
+    p.send("wp:drop", Json::array({paths}));
+    res = 0; return true;
+  });
+  S.add(g_win.get());
+  // files dropped on this window: it is composition hosted, so the page itself never sees them; the filters let Explorer (not elevated) reach us
+  for (UINT msg : {(UINT)WM_DROPFILES, (UINT)WM_COPYDATA, 0x0049u}) ChangeWindowMessageFilterEx(g_win->hwnd(), msg, MSGFLT_ALLOW, nullptr);
+  DragAcceptFiles(g_win->hwnd(), TRUE);
   BOOL dark = 1; DwmSetWindowAttribute(g_win->hwnd(), DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof dark);
   ApplySettingsBackdrop(g_win.get(), S.app->cfg.get("uiTheme"));
   if (!show) return;
@@ -546,19 +560,32 @@ void RegisterSettings(App& app) {
       try { j->out = StartApps(); } catch (...) {}
       CoUninitialize(); j->done = true;
     }).detach();
-    PollSearch(j, r); }, true, false);
+    PollSearch(j, r); });
   C.on("lyrics:get", [](PageHost*, const Json& a, Reply r) {
     if (!a.size() || !a[0].is_string()) { R(r, Json()); return; }
     auto j = std::make_shared<LyricJob>(); std::string url = a[0].get<std::string>();
     std::thread([j, url] { j->body = LyricHttp(url); j->done = true; }).detach();
     PollLyric(j, r); });
   C.on("dbg:log", [](PageHost*, const Json& a, Reply) { Log::d("page: %s", a.size() && a[0].is_string() ? a[0].get<std::string>().c_str() : ""); }, false, false);
+  // liquid glass: a native live pane under the whole window and its cards (see platform/liquid.h)
+  C.on("lg:panes", [](PageHost* from, const Json& a, Reply) {
+    if (!from || !from->hwnd()) return;
+    std::vector<LiquidRect> panes;
+    if (a.is_array() && !a.empty() && a[0].is_array())
+      for (auto& p : a[0]) panes.push_back({p.value("l", 0.f), p.value("t", 0.f), p.value("w", 0.f), p.value("h", 0.f), p.value("r", 0.f), p.value("v", -1.f), p.value("b", 0.f)});
+    if (!panes.empty() && from->backdrop() != 0) from->setBackdrop(0);   // the system blur layer would cover the glass
+    if (panes.empty()) ApplySettingsBackdrop(from, UiService::I().app->cfg.get("uiTheme"));
+    LiquidPanes(from->hwnd(), panes, a.is_array() && a.size() > 1 && a[1].is_boolean() && a[1].get<bool>());
+  }, false, false);
   C.on("wall:get", [](PageHost* from, const Json&, Reply r) {   // the wallpaper picture + where this window sits on its display (css px of that display)
     if (!from || !from->hwnd()) { R(r, Json()); return; }
     HWND h = from->hwnd(); Display d = DisplayOf(h); double sc = d.scale > 0 ? d.scale : 1.0;
     POINT o{0, 0}; ClientToScreen(h, &o);
     std::string url; auto it = g_liveShots.find(d.id);
-    if (from == g_win.get() && it != g_liveShots.end()) url = it->second; else if (GetDeps().wallpaperUrl) url = GetDeps().wallpaperUrl(d.id, std::min(d.bounds.w, 3840));
+    // our own photo wallpaper is what is really on the desktop: it comes before any capture or the Windows picture
+    const std::wstring photo = GetHooks().livePhotoPath ? GetHooks().livePhotoPath() : std::wstring();
+    if (!photo.empty() && photo != L"*") url = WallpaperService::DataUrlOfFile(photo);
+    if (!url.empty()) {} else if (from == g_win.get() && it != g_liveShots.end()) url = it->second; else if (GetDeps().wallpaperUrl) url = GetDeps().wallpaperUrl(d.id, std::min(d.bounds.w, 3840));
     if (url.empty()) { R(r, Json()); return; }
     R(r, Json{{"url", url}, {"pw", d.bounds.w}, {"dx", d.bounds.x / sc}, {"dy", d.bounds.y / sc}, {"dw", d.bounds.w / sc}, {"dh", d.bounds.h / sc}, {"wx", o.x / sc}, {"wy", o.y / sc}}); }, true, false);
   C.on("launch", [](PageHost*, const Json& a, Reply) { if (a.size() && a[0].is_string() && GetDeps().launch) GetDeps().launch(a[0].get<std::string>()); }, false, false);

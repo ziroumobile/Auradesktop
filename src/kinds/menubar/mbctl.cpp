@@ -30,8 +30,13 @@ int MenubarController::hzOf(const Bar& b) const { return b.tall ? b.tallH : MB_W
 Rect MenubarController::barRect(const Display& d, const Bar& b) const {
   // Only the bar's strip while no menu is open: a monitor-sized invisible window makes window-mode screenshots capture the whole screen.
   Rect r{d.bounds.x, d.bounds.y, d.bounds.w, d.bounds.h};
-  if (b.tall) return r;
   const std::string pos = posOf();
+  if (b.tall) {
+    // room for any popup, but never the whole screen: Wallpaper Engine takes that for a fullscreen app and pauses the desktop
+    if (pos == "left" || pos == "right") { const int w = r.w * 85 / 100; if (pos == "right") r.x += r.w - w; r.w = w; }
+    else { const int h = r.h * 85 / 100; if (pos == "bottom") r.y += r.h - h; r.h = h; }
+    return r;
+  }
   const int t = PxOf(MB_WIN, d.scale);
   if (pos == "left") r.w = t;
   else if (pos == "right") { r.x += r.w - t; r.w = t; }

@@ -1,6 +1,7 @@
 // Registration of window kinds: each step adds   DGN_REGISTER(Dock, RegisterDock)   in one of its own .cpp files.
 // main.cpp calls every registered function (in registration-name order) once the core is ready; it needs no edits per step.
 #pragma once
+#include <string>
 #include <vector>
 #include "api.h"
 
@@ -29,6 +30,7 @@ struct Hooks {
   std::function<bool()> launchpadVisible;                // step 5: checkFullscreen ignores our own fullscreen overlay
   std::function<HWND()> settingsHwnd;                    // step 5: a maximised settings window may tuck the menu bar
   std::function<bool()> liveWallpaperActive;             // built-in Web/Video live wallpaper running behind desktop icons
+  std::function<std::wstring()> livePhotoPath;          // the live wallpaper's file when it is a still picture, else empty
   std::function<void()> shutdownLiveWallpaper;           // clean teardown on app exit
   std::function<bool()> startPanelVisible;               // start panel open: keep Dock visible over fullscreen apps
 };

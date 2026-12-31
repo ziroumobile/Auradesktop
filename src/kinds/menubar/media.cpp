@@ -1,3 +1,6 @@
+#include <windows.h>
+#include <uiautomation.h>
+#include <wrl/client.h>
 #include "media.h"
 #include "util.h"
 #include <winrt/Windows.Foundation.h>
@@ -23,6 +26,34 @@
 using Microsoft::WRL::ComPtr;
 using namespace winrt::Windows::Media::Control;
 namespace dgn::s3 {
+namespace {
+// Apple Music refuses the system's "change position", but its own scrubber takes a value (in seconds) through UI Automation.
+// Its window has to exist: closed to the tray there is nothing to drag.
+void SeekAppleMusic(double sec) {
+  Microsoft::WRL::ComPtr<IUIAutomation> ui;
+  if (FAILED(CoCreateInstance(__uuidof(CUIAutomation), nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&ui)))) return;
+  VARIANT id; VariantInit(&id); id.vt = VT_BSTR; id.bstrVal = SysAllocString(L"LCDScrubber");
+  Microsoft::WRL::ComPtr<IUIAutomationCondition> want; ui->CreatePropertyCondition(UIA_AutomationIdPropertyId, id, &want);
+  VariantClear(&id);
+  if (!want) return;
+  Microsoft::WRL::ComPtr<IUIAutomationElement> root; if (FAILED(ui->GetRootElement(&root)) || !root) return;
+  Microsoft::WRL::ComPtr<IUIAutomationCondition> any; ui->CreateTrueCondition(&any);
+  Microsoft::WRL::ComPtr<IUIAutomationElementArray> tops; if (FAILED(root->FindAll(TreeScope_Children, any.Get(), &tops)) || !tops) return;
+  int n = 0; tops->get_Length(&n);
+  for (int i = 0; i < n; i++) {
+    Microsoft::WRL::ComPtr<IUIAutomationElement> top; if (FAILED(tops->GetElement(i, &top)) || !top) continue;
+    int pid = 0; top->get_CurrentProcessId(&pid);
+    HANDLE p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, FALSE, (DWORD)pid); if (!p) continue;
+    wchar_t path[1024]; DWORD len = 1024; const bool ours = QueryFullProcessImageNameW(p, 0, path, &len) && wcsstr(path, L"AppleMusic");
+    CloseHandle(p);
+    // a packaged app's frame belongs to another process, so look into windows named after it too
+    BSTR name = nullptr; top->get_CurrentName(&name); const bool named = name && wcsstr(name, L"Apple Music"); SysFreeString(name);
+    if (!ours && !named) continue;
+    Microsoft::WRL::ComPtr<IUIAutomationElement> bar; if (FAILED(top->FindFirst(TreeScope_Descendants, want.Get(), &bar)) || !bar) continue;
+    Microsoft::WRL::ComPtr<IUIAutomationRangeValuePattern> range; if (SUCCEEDED(bar->GetCurrentPatternAs(UIA_RangeValuePatternId, IID_PPV_ARGS(&range))) && range) { range->SetValue(sec); return; }
+  }
+}
+}  // namespace
 namespace {
 std::string B64(const unsigned char* s, size_t n) {
   static const char* t = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; std::string o; size_t i = 0;
@@ -211,6 +242,7 @@ struct Media : IMediaBackend {
     GlobalSystemMediaTransportControlsSessionManager mgr{nullptr};
     try { mgr = GlobalSystemMediaTransportControlsSessionManager::RequestAsync().get(); } catch (...) { emit({{"none", true}}); return; }
     std::string last, artKey, art, prevArt, prevAlbum; bool trackSameAlbum = false, artStale = false; int artTries = 0, tick = 0;
+    double holdSec = -1; ULONGLONG holdAt = 0; std::string holdKey;   // just after a seek the player still reports the old place for a moment
     std::set<std::string> playedApps;
     auto isOwnWall = [](GlobalSystemMediaTransportControlsSession const& sess) -> bool {
       if (!sess) return false;
@@ -255,7 +287,11 @@ struct Media : IMediaBackend {
             } else if (c == "prev") {
               s.TrySkipPreviousAsync().get();
             } else if (c.rfind("seek:", 0) == 0) {   // seconds; the API wants 100 ns ticks
-              s.TryChangePlaybackPositionAsync((int64_t)(std::stod(c.substr(5)) * 1e7)).get();
+              const double sec = std::stod(c.substr(5));
+              holdSec = sec; holdAt = GetTickCount64(); holdKey = artKey;
+              const bool can = s.GetPlaybackInfo().Controls().IsPlaybackPositionEnabled();
+              if (!can || !s.TryChangePlaybackPositionAsync((int64_t)(sec * 1e7)).get())
+                if (winrt::to_string(s.SourceAppUserModelId()).find("AppleMusic") != std::string::npos) SeekAppleMusic(sec);
             }
           } catch (...) {}
         }
@@ -288,24 +324,34 @@ struct Media : IMediaBackend {
             std::string key = title + "|" + artist;
             if (key != artKey) {
               trackSameAlbum = !album.empty() && album == prevAlbum;
-              artKey = key; prevArt = art; art.clear(); artStale = false; artTries = 0; prevAlbum = album;
+              artKey = key; prevArt = art; artTries = 0; prevAlbum = album;
+              // the next track of the same album shows its cover at once (and is still re-read)
+              art = trackSameAlbum ? prevArt : std::string(); artStale = trackSameAlbum && !art.empty();
             }
             // Same album (e.g. consecutive tracks in one LP) legitimately shares the cover bytes.
             // Different album / browser tabs: ignore identical previous cover so stale art never bleeds across tabs.
-            if ((art.empty() || artStale) && (artTries < 24 || tick % 16 == 0)) { // some players publish the cover late: keep looking every few seconds
+            if ((art.empty() || artStale) && (artTries < 40 || tick % 16 == 0)) { // some players publish the cover late: keep looking every few seconds
               artTries++;
               std::string g = CoverOf(p, title, artist, app);
               if (!g.empty()) {
                 // identical to the previous cover: may be stale, but after a moment show it anyway and keep looking
                 if (trackSameAlbum || g != prevArt) { art = g; artStale = false; }
-                else if (artTries >= 6) { art = g; artStale = true; }
+                else if (artTries >= 8) { art = g; artStale = true; }
               }
             }
             int64_t upd = std::chrono::duration_cast<std::chrono::milliseconds>(tl.LastUpdatedTime().time_since_epoch()).count() - 11644473600000LL;
+            double posF = std::chrono::duration<double>(tl.Position()).count();
+            if (holdSec >= 0) {
+              const double since = (GetTickCount64() - holdAt) / 1000.0, want = holdSec + (isPlaying ? since : 0);
+              const int64_t nowMs = std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+              const double told = posF + (isPlaying && upd > 1000000000000LL ? (nowMs - upd) / 1000.0 : 0);
+              if (since > 4 || holdKey != artKey || (since > .3 && std::abs(told - want) < 3)) holdSec = -1;
+              else { posF = want; posSec = (int64_t)std::llround(want); upd = nowMs; }
+            }
             o = {{"none", false}, {"title", title}, {"artist", artist}, {"album", album},
                  {"playing", isPlaying},
                  {"pos", posSec},
-                 {"posf", std::chrono::duration<double>(tl.Position()).count()},
+                 {"posf", posF},
                  {"dur", durSec},
                  {"upd", upd}, {"app", app}, {"art", art}};
           }
@@ -315,7 +361,8 @@ struct Media : IMediaBackend {
       } catch (...) { emit({{"none", true}}); }
       {
         std::unique_lock<std::mutex> lk(mu);
-        cv.wait_for(lk, std::chrono::milliseconds(250), [this] { return stopping.load() || !cmds.empty(); });
+        // look again quickly while a new track still has no cover
+        cv.wait_for(lk, std::chrono::milliseconds(!artKey.empty() && art.empty() && artTries < 40 ? 80 : 250), [this] { return stopping.load() || !cmds.empty(); });
       }
     }
   }

@@ -132,6 +132,8 @@ void FetchWeatherWorker() {
           {"ok", true},
           {"loading", false},
           {"city", city},
+          {"lat", lat},
+          {"lon", lon},
           {"temp", std::round(cur.value("temperature_2m", 0.0) * 10.0) / 10.0},
           {"feels", std::round(cur.value("apparent_temperature", 0.0) * 10.0) / 10.0},
           {"humidity", (int)std::round(cur.value("relative_humidity_2m", 0.0))},

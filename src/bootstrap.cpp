@@ -88,7 +88,9 @@ void StartCore(Core& c, bool withTray) {
   GetHooks().quit = [&c] { c.shell->quit(); };
   GetHooks().prepareHandover = [&c] { return c.shell->prepareHandover(); };
   RunRegistered(c.app);                              // steps 2-6 register channels, hooks and their own windows
+  Log::d("[boot] registered all");
   c.shell->start();
+  Log::d("[boot] shell started");
   MsgHooks().push_back([&c](UINT m, WPARAM, LPARAM, LRESULT& r) -> bool { if (m == WM_DGN_OPEN) { c.shell->onTrayCommand("settings"); r = 0; return true; } return false; });
   if (withTray) TrayAdd(*c.shell);
 }

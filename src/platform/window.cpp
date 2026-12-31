@@ -3,6 +3,7 @@
 #include <wrl.h>
 #include <shlwapi.h>
 #include <windowsx.h>
+#include <shellapi.h>
 #include "WebView2.h"
 #include "WebView2EnvironmentOptions.h"
 #include "window_impl.h"
@@ -114,6 +115,7 @@ static void WireWebView(Window::Impl& i) {
     if (life.expired()) return S_OK; BOOL ok = FALSE; a->get_IsSuccess(&ok); ip->navOk = ok; bool first = !ip->ready; ip->ready = true;
     if (!ip->o.normal) MakeWvHostTransparent(ip->page);
     if (!first) return S_OK;
+    Log::d("[boot] page ready hwnd=%p", (void*)ip->hwnd);
     if (ip->onReady) { auto f = ip->onReady; f(); } return S_OK; }).Get(), &t);
   i.web->add_ProcessFailed(Callback<ICoreWebView2ProcessFailedEventHandler>([ip, life](ICoreWebView2*, ICoreWebView2ProcessFailedEventArgs* a) -> HRESULT {
     if (life.expired()) return S_OK; COREWEBVIEW2_PROCESS_FAILED_KIND k; a->get_ProcessFailedKind(&k);
@@ -200,13 +202,23 @@ static LRESULT CALLBACK OverlayProc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
           ReleaseCapture();
           ApplyWidgetRgn(h, i.hit, i.scale);
         }
-        if (m == WM_LBUTTONDOWN && i.o.focusable) SetFocus(h);
+        // only when the keyboard is elsewhere: taking it back from the web content on every click breaks the input method
+        if (m == WM_LBUTTONDOWN && i.o.focusable) { HWND f = GetFocus(); if (!f || (f != h && !IsChild(h, f))) SetFocus(h); }
         i.cc->SendMouseInput((COREWEBVIEW2_MOUSE_EVENT_KIND)m, (COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS)(wp & 0xFFFF), data, pt);
         return 0;
       }
       case WM_CAPTURECHANGED:
         if (i.kind == "widgets" && (HWND)lp != h) ApplyWidgetRgn(h, i.hit, i.scale);
         return 0;
+      case WM_DROPFILES: {
+        HDROP drop = (HDROP)wp; POINT pt{}; DragQueryPoint(drop, &pt);
+        const double s = i.scale > 0 ? i.scale : 1.0;
+        Json paths = Json::array(); const UINT n = DragQueryFileW(drop, 0xFFFFFFFF, nullptr, 0);
+        for (UINT k = 0; k < n && k < 32; k++) { wchar_t p[1024]; if (DragQueryFileW(drop, k, p, 1024)) paths.push_back(U8(p)); }
+        DragFinish(drop);
+        w->send("wd:drop", Json{{"paths", paths}, {"x", pt.x / s}, {"y", pt.y / s}});
+        return 0;
+      }
       case WM_MOUSELEAVE: i.tracking = false; if (i.cc) i.cc->SendMouseInput(COREWEBVIEW2_MOUSE_EVENT_KIND_LEAVE, COREWEBVIEW2_MOUSE_EVENT_VIRTUAL_KEYS_NONE, 0, POINT{0, 0}); return 0;
       case WM_SETCURSOR: if (LOWORD(lp) == HTCLIENT && i.cc) { HCURSOR c = nullptr; if (SUCCEEDED(i.cc->get_Cursor(&c)) && c) { SetCursor(c); return TRUE; } } break;
       case WM_SETFOCUS: if (i.ctl) i.ctl->MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC); if (i.onFocus) i.onFocus(true); return 0;

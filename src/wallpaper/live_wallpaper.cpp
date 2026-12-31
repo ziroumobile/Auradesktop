@@ -49,6 +49,12 @@ static bool IsVideoExt(const std::string& extLower) {
   return extLower == ".mp4" || extLower == ".webm" || extLower == ".mkv" || extLower == ".mov" || extLower == ".avi" || extLower == ".m4v";
 }
 
+static bool IsImageExt(const std::string& extLower) {
+  return extLower == ".jpg" || extLower == ".jpeg" || extLower == ".png" || extLower == ".bmp" || extLower == ".webp" || extLower == ".gif";
+}
+
+static bool IsMediaType(const std::string& t) { return t == "video" || t == "image"; }
+
 static bool IsHtmlExt(const std::string& extLower) {
   return extLower == ".html" || extLower == ".htm";
 }
@@ -336,6 +342,13 @@ class Engine {
   bool IsActive() const {
     return active_ && !surfaces_.empty();
   }
+  std::wstring PhotoPath() const {
+    // from the settings, not IsActive(): an auto-paused wallpaper still shows its picture. L"*": something that moves
+    if (!app_.cfg.getBool("wpEnabled", false)) return L"";
+    auto item = FindItem(app_.cfg.getStr("wpActiveId", ""));
+    if (!item) return L"";
+    return item->type == "image" ? W(item->src) : L"*";
+  }
 
  private:
   App& app_;
@@ -400,7 +413,7 @@ class Engine {
       it.entry = j.value("entry", "");
       it.thumb = j.value("thumb", "");
       it.addedAt = j.value("addedAt", (int64_t)0);
-      if (!it.id.empty() && it.type == "video") out.push_back(std::move(it));
+      if (!it.id.empty() && IsMediaType(it.type)) out.push_back(std::move(it));
     }
     return out;
   }
@@ -540,9 +553,10 @@ class Engine {
       return;
     }
     s.loadedSig = sig;
+    const bool wasReady = s.ready;   // read before clearing it, or the crossfade below is never taken
     s.ready = false;
 
-    if (it.type == "video") {
+    if (IsMediaType(it.type)) {
       fs::path vp = fs::u8path(it.src);
       std::error_code ec;
       if (!fs::exists(vp, ec)) {
@@ -553,13 +567,15 @@ class Engine {
       std::string fname = U8(vp.filename().wstring());
       if (w3) {
         w3->SetVirtualHostNameToFolderMapping(L"dg.local", S().uiDir.c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
-        w3->SetVirtualHostNameToFolderMapping(L"wpmedia.local", dir.wstring().c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
       }
+      const std::string host = "wpm" + std::to_string(std::hash<std::wstring>{}(dir.wstring())) + ".local";
+      if (w3) w3->SetVirtualHostNameToFolderMapping(W(host).c_str(), dir.wstring().c_str(), COREWEBVIEW2_HOST_RESOURCE_ACCESS_KIND_ALLOW);
       uint64_t seq = ++s.mediaSeq;
-      std::string mediaUrl = "https://wpmedia.local/" + UrlEncodePath(fname) + "?v=" + std::to_string(seq);
+      std::string mediaUrl = "https://" + host + "/" + UrlEncodePath(fname) + "?v=" + std::to_string(seq);
 
       // Fast path: keep wallpaper.html alive and crossfade directly inside the double-buffered <video> elements!
-      if (s.ready && s.loadedMode == "video") {
+      if (wasReady && s.loadedMode == "video") {
+        s.ready = true;
         Json opts = {
           {"paused", paused},
           {"muted", muted || vol == 0},
@@ -838,34 +854,37 @@ class Engine {
         }
       }
       if (item.type.empty()) {
-        // Plain folder: find first video file
-        fs::path firstVid;
+        // Plain folder: every video in it goes into the library (added last to first, so the first name ends on top)
+        std::vector<fs::path> vids;
         for (auto& de : fs::directory_iterator(p, ec)) {
-          if (!de.is_regular_file(ec)) continue;
-          std::string ext = ToLowerA(U8(de.path().extension().wstring()));
-          if (firstVid.empty() && IsVideoExt(ext)) { firstVid = de.path(); break; }
+          const std::string x = ToLowerA(U8(de.path().extension().wstring()));
+          if (de.is_regular_file(ec) && (IsVideoExt(x) || IsImageExt(x))) vids.push_back(de.path());
         }
-        if (!firstVid.empty()) {
-          item.type = "video";
-          item.src = U8(firstVid.wstring());
-          item.title = U8(firstVid.stem().wstring());
-        } else {
-          return Json{{"ok", false}, {"error", "此資料夾中找不到支援的影片檔案（MP4 / WebM / MKV / MOV）"}};
+        if (vids.empty()) return Json{{"ok", false}, {"error", "此資料夾中找不到支援的影片或照片（MP4 / WebM / MKV / MOV / JPG / PNG）"}};
+        std::sort(vids.begin(), vids.end());
+        if (vids.size() > 200) vids.resize(200);
+        Json last; int n = 0;
+        for (size_t i = vids.size(); i-- > 0;) {
+          Json one = ImportPath(vids[i].wstring(), autoApply && i == 0);
+          if (one.value("ok", false)) { last = one; n++; }
         }
+        if (!n) return Json{{"ok", false}, {"error", "無法讀取所選檔案路徑"}};
+        last["count"] = n;
+        return last;
       }
     } else {
       std::string ext = ToLowerA(U8(p.extension().wstring()));
-      if (IsVideoExt(ext)) {
-        item.type = "video";
+      if (IsVideoExt(ext) || IsImageExt(ext)) {
+        item.type = IsImageExt(ext) ? "image" : "video";
         item.src = U8(p.wstring());
         item.title = U8(p.stem().wstring());
       } else {
-        return Json{{"ok", false}, {"error", "僅支援影片檔案（MP4 / WebM / MKV / MOV / AVI / M4V）"}};
+        return Json{{"ok", false}, {"error", "僅支援影片（MP4 / WebM / MKV / MOV / AVI / M4V）與照片（JPG / PNG / WebP / BMP / GIF）"}};
       }
     }
 
     // Generate video thumbnail natively via Windows Shell if no preview yet
-    if (item.thumb.empty() && item.type == "video") {
+    if (item.thumb.empty() && IsMediaType(item.type)) {
       fs::path dst = ThumbsDir() / W(item.id + ".jpg");
       if (ExtractShellThumbJpeg(W(item.src), dst)) item.thumb = item.id + ".jpg";
     }
@@ -911,7 +930,7 @@ class Engine {
       {"library", [&] {
         Json out = Json::array();
         Json raw = app_.cfg.get("wpLibrary");
-        if (raw.is_array()) for (auto& j : raw) if (j.is_object() && j.value("type", "") == "video") out.push_back(j);
+        if (raw.is_array()) for (auto& j : raw) if (j.is_object() && IsMediaType(j.value("type", ""))) out.push_back(j);
         return out;
       }()},
       {"builtins", Json::array()}
@@ -930,9 +949,9 @@ class Engine {
         return;
       }
       COMDLG_FILTERSPEC filters[] = {
-        {L"影片檔案", L"*.mp4;*.webm;*.mkv;*.mov;*.avi;*.m4v"}
+        {L"影片與照片", L"*.mp4;*.webm;*.mkv;*.mov;*.avi;*.m4v;*.jpg;*.jpeg;*.png;*.bmp;*.webp;*.gif"}
       };
-      dlg->SetTitle(L"選擇影片桌布");
+      dlg->SetTitle(L"選擇桌布（影片或照片）");
       dlg->SetFileTypes(1, filters);
       dlg->SetOptions(FOS_FILEMUSTEXIST | FOS_PATHMUSTEXIST | FOS_FORCEFILESYSTEM);
       HWND owner = GetHooks().settingsHwnd ? GetHooks().settingsHwnd() : nullptr;
@@ -1019,7 +1038,7 @@ class Engine {
       fs::path tp;
       if (!it->thumb.empty()) {
         tp = ThumbsDir() / W(it->thumb);
-      } else if (it->type == "video") {
+      } else if (IsMediaType(it->type)) {
         tp = ThumbsDir() / W(it->id + ".jpg");
         std::error_code ec;
         if (!fs::exists(tp, ec)) ExtractShellThumbJpeg(W(it->src), tp);
@@ -1101,6 +1120,7 @@ void RegisterLiveWallpaper(App& app) {
   livewp::g_eng = eng;
   auto& hk = GetHooks();
   hk.liveWallpaperActive = [] { return livewp::g_eng && livewp::g_eng->IsActive(); };
+  hk.livePhotoPath = [] { return livewp::g_eng ? livewp::g_eng->PhotoPath() : std::wstring(); };
   hk.shutdownLiveWallpaper = [] { if (livewp::g_eng) livewp::g_eng->Shutdown(); };
   eng->Start();
 }

@@ -56,6 +56,7 @@ class Controller {
   App& app_; Deps d_; WallpaperService* wall_;
   Window* win_ = nullptr; std::string mode_ = "file"; bool active_ = true, visible_ = false; int flips_ = 0; double contentH_ = 0;
   std::vector<Card> cards_; std::vector<int> ids_; std::string layoutSig_;
+  bool liquid_ = false;   // liquid glass panes are up under the cards: no blur backers then
   int64_t modeDue_ = 0; bool tickReg_ = false;
   bool dragging_ = false; POINT dragCur0_{}; Rect dragWin0_{};
   bool cropped_ = false; PxRect cropDip_{};

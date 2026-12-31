@@ -1,5 +1,5 @@
 <!doctype html><meta charset="utf-8">
-<link rel="stylesheet" href="shared.css"><script>window.NOWALL = true; /* the blur behind this window is native */</script><script src="shared.js"></script>
+<link rel="stylesheet" href="shared.css"><script>window.NOWALL = true; /* the blur behind this window is native */</script><script src="light.js"></script><script src="shared.js"></script>
 <script src="i18n.js"></script>
 <style>
   /* Windows 11 Start menu layout. Colours match Auradesktop's 4 themes in shared.css. */
@@ -11,7 +11,7 @@
     --hover: rgba(255,255,255,.14); --btn: rgba(255,255,255,.12); --field: rgba(255,255,255,.09); --pane: rgba(255,255,255,.05); --menu: rgba(34,36,44,.86); text-shadow: 0 1px 2px rgba(0,0,0,.35); }
   body.t-glass-white { --bg: rgba(24,26,32,.20); --fg: #fff; --dim: rgba(255,255,255,.72); --line: rgba(255,255,255,.22); --foot: rgba(0,0,0,.12);
     --field: rgba(255,255,255,.09); --hover: rgba(255,255,255,.14); --btn: rgba(255,255,255,.12); --accent: #60cdff; --pane: rgba(255,255,255,.05); --menu: rgba(34,36,44,.76); text-shadow: 0 1px 3px rgba(0,0,0,.45); }
-  html, body { height: 100%; overflow: hidden; font: 12px/1.35 "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  html, body { height: 100%; overflow: hidden; font: 12px/1.35 "Segoe UI Variable Text", "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; }
   body { background: var(--bg); color: var(--fg); }
   /* GPU-composited transform / opacity only; keep layer promoted so opening has zero frame drop */
   #root { position: relative; height: 100%; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; transform: translate3d(0, 18px, 0) scale(.985); will-change: transform, opacity; transition: none; box-shadow: inset 0 1px 0 rgba(255,255,255,.16); }
@@ -28,7 +28,7 @@
   #home { overflow-y: auto; overflow-x: hidden; padding-bottom: 18px; }
   #home::-webkit-scrollbar { width: 5px; } #home::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 3px; } #home::-webkit-scrollbar-button { display: none; }
   .hd { flex: none; display: flex; align-items: center; justify-content: space-between; margin: 22px 46px 10px; height: 26px; position: relative; }
-  h2 { font-size: 14px; font-weight: 600; font-family: "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+  h2 { font-size: 14px; font-weight: 600; font-family: "SF Pro Display", "SF Pro Text", "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; }
   .chip { display: flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 6px; background: var(--btn); cursor: pointer; font-size: 12px; }
   .chip:hover { background: var(--hover); }
   .chip.ghost { background: transparent; border-color: transparent; padding: 0 8px; color: var(--fg); }
@@ -470,6 +470,7 @@ function applyTheme(t) {
   const cls = t === 'glass-white' ? 't-glass-white' : t === 'glass' ? 't-glass' : t === 'gaussian' ? 't-gaussian' : 't-dark';
   document.body.classList.remove('t-dark', 't-glass', 't-glass-white', 't-gaussian');
   document.body.classList.add(cls);
+  lightLook(t === 'light');
 }
 // Everything is drawn before the panel is opened; opening only animates it. Data is refreshed after the first frame.
 function show(theme) {

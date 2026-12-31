@@ -172,6 +172,101 @@
   .card[data-size="4x2"].music .mu-txt { flex: 1; width: auto; min-width: 0; }
   .card[data-size="4x2"].music .mu-t { font-size: 20px; }
   .card[data-size="4x2"].music .mu-a { font-size: 14.5px; }
+  /* bigger covers. Wide cards: the cover takes the full height on the left, everything else stacks beside it */
+  body .card.music[data-wid][data-size="2x1"],
+  body .card.music[data-wid][data-size="4x1"],
+  body .card.music[data-wid][data-size="4x2"] { display: grid; grid-template-rows: 1fr auto auto auto auto auto 1fr; justify-content: stretch; align-content: stretch; column-gap: 14px; row-gap: 0; }
+  body .card.music[data-wid][data-size="2x1"] .mu-row,
+  body .card.music[data-wid][data-size="4x1"] .mu-row,
+  body .card.music[data-wid][data-size="4x2"] .mu-row { display: contents; }
+  body .card.music[data-wid][data-size="2x1"] .mu-art,
+  body .card.music[data-wid][data-size="4x1"] .mu-art,
+  body .card.music[data-wid][data-size="4x2"] .mu-art { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+  body .card.music[data-wid][data-size="2x1"] .mu-txt,
+  body .card.music[data-wid][data-size="4x1"] .mu-txt,
+  body .card.music[data-wid][data-size="4x2"] .mu-txt { grid-column: 2; grid-row: 2; overflow: visible; min-width: 0; align-self: end; min-height: max-content; }
+  body .card.music[data-wid][data-size="2x1"] .mu-bar,
+  body .card.music[data-wid][data-size="4x1"] .mu-bar,
+  body .card.music[data-wid][data-size="4x2"] .mu-bar { grid-column: 2; grid-row: 3; height: 12px; margin: 3px 0 0; }
+  body .card.music[data-wid][data-size="2x1"] .mu-time,
+  body .card.music[data-wid][data-size="4x1"] .mu-time,
+  body .card.music[data-wid][data-size="4x2"] .mu-time { grid-column: 2; grid-row: 4; margin-top: 0; }
+  body .card.music[data-wid][data-size="2x1"] .mu-ctl,
+  body .card.music[data-wid][data-size="4x1"] .mu-ctl,
+  body .card.music[data-wid][data-size="4x2"] .mu-ctl { grid-column: 2; grid-row: 5; margin-top: 0; }
+  body .card.music[data-wid][data-size="2x1"] .mu-vol,
+  body .card.music[data-wid][data-size="4x1"] .mu-vol,
+  body .card.music[data-wid][data-size="4x2"] .mu-vol { grid-column: 2; grid-row: 6; }
+  body .card.music[data-wid][data-size="2x1"] { grid-template-columns: 100px minmax(0, 1fr); padding: 14px 14px; column-gap: 12px; }
+  body .card.music[data-wid][data-size="2x1"] .mu-art { width: 100px; height: 100px; border-radius: 16px; }
+  body .card.music[data-wid][data-size="2x1"].show-vol .mu-time { display: none; }
+  body .card.music[data-wid][data-size="4x1"] { grid-template-columns: 104px minmax(0, 1fr); padding: 12px 18px 12px 12px; column-gap: 18px; }
+  body .card.music[data-wid][data-size="4x1"] .mu-art { width: 104px; height: 104px; border-radius: 18px; }
+  body .card.music[data-wid][data-size="4x1"].show-vol .mu-time { display: none; }
+  body .card.music[data-wid][data-size="4x2"] { grid-template-columns: 228px minmax(0, 1fr); padding: 18px 22px 18px 18px; column-gap: 22px; }
+  body .card.music[data-wid][data-size="4x2"] .mu-art { width: 228px; height: 228px; border-radius: 24px; }
+  body .card.music[data-wid][data-size="4x2"] .mu-bar { margin-top: 18px; }
+  body .card.music[data-wid][data-size="4x2"] .mu-ctl { margin-top: 14px; }
+  /* tall and square cards: a centred cover with the title under it */
+  body .card.music[data-wid][data-size="1x1"] { padding: 8px 10px; gap: 2px; }
+  body .card.music[data-wid][data-size="1x1"] .mu-art { width: 56px; height: 56px; border-radius: 12px; }
+  body .card.music[data-wid][data-size="1x1"] .mu-ctl button { height: 22px; }
+  body .card.music[data-wid][data-size="1x2"] { padding: 10px 10px; gap: 4px; }
+  body .card.music[data-wid][data-size="1x2"] .mu-art { width: 108px; height: 108px; align-self: center; border-radius: 16px; }
+  body .card.music[data-wid][data-size="2x2"] { padding: 12px 18px; gap: 2px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-row { flex-direction: column; justify-content: center; gap: 6px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-art { width: 128px; height: 128px; border-radius: 20px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-art { width: 228px; height: 228px; align-self: center; border-radius: 24px; }
+  body .card.music[data-wid][data-size="1x2"] .mu-txt, body .card.music[data-wid][data-size="2x2"] .mu-txt, body .card.music[data-wid][data-size="2x4"] .mu-txt { width: 100%; flex: none; text-align: center; }
+  /* controls and progress sit low; the 1x2 title drops towards them */
+  body .card.music[data-wid][data-size="1x1"] { padding: 7px 10px 3px; justify-content: flex-start; }
+  body .card.music[data-wid][data-size="1x1"] .mu-row { flex: none; gap: 3px; }
+  body .card.music[data-wid][data-size="1x1"] .mu-art { width: 66px; height: 66px; border-radius: 13px; }
+  body .card.music[data-wid][data-size="1x1"] .mu-bar { margin: auto 0 0; }
+  body .card.music[data-wid][data-size="2x1"] { grid-template-rows: auto 1fr auto auto auto auto; }
+  body .card.music[data-wid][data-size="2x1"] .mu-txt { grid-row: 1; align-self: start; }
+  body .card.music[data-wid][data-size="2x1"] .mu-bar { grid-row: 3; margin: 0; }
+  body .card.music[data-wid][data-size="2x1"] .mu-time { grid-row: 4; }
+  body .card.music[data-wid][data-size="2x1"] .mu-ctl { grid-row: 5; margin-bottom: -4px; }
+  body .card.music[data-wid][data-size="2x1"] .mu-vol { grid-row: 6; }
+  body .card.music[data-wid][data-size="1x2"] .mu-row { justify-content: flex-start; }
+  body .card.music[data-wid][data-size="1x2"] .mu-txt { margin-top: auto; margin-bottom: 2px; }
+  /* everything under the cover (or beside it) rests on the bottom */
+  body .card.music[data-wid][data-size="4x1"], body .card.music[data-wid][data-size="4x2"] { grid-template-rows: 1fr auto auto auto auto auto; }
+  body .card.music[data-wid][data-size="4x1"] .mu-txt { grid-row: 2; }
+  body .card.music[data-wid][data-size="4x1"] .mu-ctl { margin-bottom: -4px; }
+  body .card.music[data-wid][data-size="4x2"] .mu-txt { grid-row: 2; }
+  body .card.music[data-wid][data-size="4x2"] .mu-ctl { margin-bottom: 2px; }
+  body .card.music[data-wid][data-size="2x2"] { padding: 10px 18px 5px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-row { justify-content: flex-start; }
+  body .card.music[data-wid][data-size="2x2"] .mu-art { width: 138px; height: 138px; border-radius: 22px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-txt { margin-top: auto; }
+  body .card.music[data-wid][data-size="2x2"] .mu-ctl button { height: 28px; }
+  body .card.music[data-wid][data-size="2x4"] { padding: 16px 12px 14px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-row { justify-content: flex-start; }
+  body .card.music[data-wid][data-size="2x4"] .mu-art { width: 240px; height: 240px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-txt { margin-top: auto; margin-bottom: 8px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-art { margin-top: 36px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-row { overflow: visible; }
+  body .card.music[data-wid][data-size="1x1"] .mu-txt { display: none; }
+  body .card.music[data-wid][data-size="1x1"] .mu-row { margin-top: auto; margin-bottom: auto; overflow: visible; }
+  body .card.music[data-wid][data-size="1x2"] .mu-art { margin-top: 14px; }
+  /* 2x2 and 1x1: bigger covers, the rest packed tight under them */
+  body .card.music[data-wid][data-size="2x2"] { padding: 8px 18px 2px; gap: 1px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-row { gap: 4px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-art { width: 152px; height: 152px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-bar { height: 10px; margin: 2px 0 0; }
+  body .card.music[data-wid][data-size="2x2"] .mu-time { margin-top: -2px; }
+  body .card.music[data-wid][data-size="2x2"] .mu-ctl button { height: 24px; }
+  body .card.music[data-wid][data-size="1x1"] { padding: 6px 10px 2px; gap: 2px; }
+  body .card.music[data-wid][data-size="1x1"] .mu-art { width: 80px; height: 80px; border-radius: 15px; }
+  /* 2x4: the whole group moves up and the volume bar is always there under the controls */
+  body .card.music[data-wid][data-size="2x4"] { justify-content: center; gap: 8px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-row { flex: none; overflow: visible; }
+  body .card.music[data-wid][data-size="2x4"] .mu-art { margin-top: 0; }
+  body .card.music[data-wid][data-size="2x4"] .mu-txt { margin: 22px 0 10px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-ctl { margin-top: 10px; }
+  body .card.music[data-wid][data-size="2x4"] .mu-vol { display: flex; margin-top: 20px; padding: 0 6px; box-sizing: border-box; }
   .card[data-size="1x1"].cal { justify-content: flex-start; padding: 8px 9px; }
   .card[data-size="1x1"].cal h3 { font-size: 10px; margin-bottom: 3px; }
   .card[data-size="1x1"].cal .nav { display: none; }
@@ -262,6 +357,7 @@
   .mu-row { display: flex; align-items: center; gap: 12px; cursor: pointer; }
   .mu-art { width: 52px; height: 52px; border-radius: 12px; flex: none; background: linear-gradient(135deg, #5e5ce6, #bf5af2); display: grid; place-items: center; overflow: hidden; box-shadow: 0 3px 10px rgba(0,0,0,.35); }
   .mu-art img { width: 100%; height: 100%; object-fit: cover; }
+  .mu-art:has(img) { background: none; }   /* the purple placeholder showed as a fringe round the rounded corners */
   .mu-art svg { width: 24px; height: 24px; fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .mu-txt { flex: 1; min-width: 0; }
   .mu-t { font-size: 14px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -316,6 +412,172 @@
   .wt-pane.on { display: flex; }
   .card[data-size="1x1"].wtmr .wt-val { font-size: 24px; }
   .card[data-size="1x1"].wtmr .wt-btns button[data-wt="300"], .card[data-size="1x1"].wtmr .wt-btns button[data-wt="600"] { display: none; }
+  /* folder card: iPhone-style folders of shortcuts */
+  .fd { overflow: hidden; }
+  .fd-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; margin-top: 10px; overflow-y: auto; max-height: calc(100% - 30px); align-content: start; }
+  .fd button { border: 0; background: none; color: inherit; font: inherit; padding: 0; cursor: pointer; min-width: 0; }
+  .fd-tile, .fd-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .fd-box { width: 64px; height: 64px; border-radius: 17px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); display: grid; grid-template-columns: repeat(3, 15px); grid-auto-rows: 15px; gap: 3px; padding: 6px; align-content: start; }
+  .fd-box img { width: 15px; height: 15px; object-fit: contain; }
+  /* press: sink and dim, release: spring back; an opening folder grows out of the card */
+  .fd button { transition: transform .28s cubic-bezier(.3,1.8,.5,1), filter .2s, background-color .15s, opacity .15s; }
+  .fd button:active { transform: scale(.88); filter: brightness(.78); transition-duration: .06s; }
+  .fd .fd-row:active, .fd .fd-file:active { transform: scale(.97); }
+  .fd-open.on, .fd-pick.on { animation: fdIn .26s cubic-bezier(.2,1.2,.4,1); }
+  .fd-grid.back { animation: fdBack .22s ease-out; }
+  @keyframes fdIn { from { transform: scale(.86); } }
+  @keyframes fdBack { from { transform: scale(1.08); } }
+  /* the page pauses all motion while it thinks it is idle (shared.css): a click here is not idle, and a frozen first frame must never be what stays */
+  body.paused .fd-open.on, body.paused .fd-pick.on, body.paused .fd-grid.back { animation-play-state: running !important; }
+  body.paused .fd button { transition: transform .28s cubic-bezier(.3,1.8,.5,1), filter .2s !important; }
+  .fd-box.fd-plus { display: grid; place-items: center; grid-template-columns: none; font-size: 28px; font-weight: 300; line-height: 1; place-content: center; padding: 0 0 3px; }
+  .fd-name { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* an open folder keeps the card's own glass: no dark sheet over it, the grid behind just steps aside */
+  .fd-open, .fd-pick { position: absolute; inset: 0; display: none; flex-direction: column; gap: 12px; padding: 14px 16px; }
+  .fd-open.on, .fd-pick.on { display: flex; }
+  .fd:has(.fd-open.on) > .fd-grid, .fd:has(.fd-pick.on) > .fd-grid { visibility: hidden; }
+  .fd:has(.fd-pick.on) > .fd-open { display: none; }
+  .fd-head { display: flex; align-items: center; gap: 6px; }
+  .fd-head span { width: 24px; flex: none; }
+  .fd-head input { flex: 1; min-width: 0; text-align: center; background: transparent; border: 0; border-radius: 10px; color: inherit; font-family: inherit; font-size: 17px; font-weight: 650; padding: 3px 6px; outline: none; user-select: text; }
+  .fd-head input:hover, .fd-head input:focus { background: rgba(255,255,255,.12); }
+  .fd .fd-head button { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 50%; opacity: .55; }
+  .fd .fd-head button:hover { opacity: 1; background: rgba(255,255,255,.16); }
+  .fd-head svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .fd-items { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 6px; overflow-y: auto; align-content: start; flex: 1; padding: 14px 10px; border-radius: 22px; background: rgba(255,255,255,.10); box-shadow: inset 0 0 0 1px rgba(255,255,255,.10); }
+  .fd-item img, .fd-item .fd-ph { width: 46px; height: 46px; object-fit: contain; }
+  .fd-ph { display: grid; place-items: center; border-radius: 12px; background: rgba(255,255,255,.16); font-size: 17px; }
+  .fd-item.more .fd-ph { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); font-size: 22px; font-weight: 300; }
+  .fd-pick .fd-head input { text-align: left; font-size: 13px; font-weight: 500; background: rgba(255,255,255,.12); padding: 7px 10px; }
+  .fd-list { overflow-y: auto; flex: 1; }
+  .fd .fd-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border-radius: 10px; font-size: 12.5px; text-align: left; }
+  .fd .fd-row:hover { background: rgba(255,255,255,.14); }
+  .fd-row img, .fd-row .fd-ph { width: 22px; height: 22px; font-size: 11px; flex: none; }
+  .fd-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fd .fd-file { align-self: stretch; padding: 8px; border-radius: 12px; background: rgba(255,255,255,.14); font-size: 12px; }
+  .fd-grid { gap: 8px 6px; margin-top: 0; max-height: 100%; }
+  .fd-cell { position: relative; min-width: 0; }
+  .fd-cell > button:not(.fd-x) { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 100%; }
+  .fd-box { width: 52px; height: 52px; border-radius: 14px; grid-template-columns: repeat(3, 12px); grid-auto-rows: 12px; gap: 3px; padding: 5px; }
+  .fd-box img, .fd-box .fd-ph { width: 12px; height: 12px; font-size: 8px; border-radius: 3px; }
+  .fd-grid > .fd-cell .fd-app > img, .fd-grid > .fd-cell .fd-app > .fd-ph { width: 52px; height: 52px; }
+  .fd-items { gap: 4px 6px; padding: 6px; border-radius: 18px; }
+  .fd-items .fd-app, .fd-items .fd-more { gap: 1px !important; }
+  .fd-open { gap: 8px; padding: 10px 14px; }
+  .fd-items .fd-app > img, .fd-items .fd-app > .fd-ph, .fd-items .fd-more > .fd-ph { width: 34px; height: 34px; }
+  .fd-items .fd-ph.fd-plus { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.35); font-size: 22px; font-weight: 300; }
+  .fd .fd-x { position: absolute; top: -5px; right: 50%; margin-right: -34px; width: 18px; height: 18px; border-radius: 50%; background: rgba(60,60,67,.92); color: #fff; font-size: 13px; line-height: 16px; opacity: 0; }
+  .fd .fd-items .fd-x { margin-right: -26px; }
+  .fd-cell:hover > .fd-x { opacity: 1; }
+  .fd .fd-x.sure { opacity: 1; background: #e0443e; }
+  /* a true 3 x 3: the nine places share the card (and the open folder) evenly */
+  .fd .fd-grid { flex: 1; min-height: 0; grid-template-rows: repeat(3, 1fr); align-content: stretch; align-items: center; }
+  .fd .fd-items { flex: 1; min-height: 0; grid-template-rows: repeat(3, 1fr); align-content: stretch; align-items: center; }
+  .fd .fd-items .fd-app > img, .fd .fd-items .fd-app > .fd-ph, .fd .fd-items .fd-more > .fd-ph { width: 42px; height: 42px; }
+  .fd-ask { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; gap: 10px; padding: 18px 22px; }
+  .fd-ask.on { display: flex; animation: fdIn .26s cubic-bezier(.2,1.2,.4,1); }
+  body.paused .fd-ask.on { animation-play-state: running !important; }
+  .fd:has(.fd-ask.on) > .fd-grid { visibility: hidden; }
+  .fd .fd-ask button { padding: 12px; border-radius: 14px; background: rgba(255,255,255,.14); font-size: 13px; font-weight: 600; }
+  .fd .fd-ask button.quiet { background: none; opacity: .65; font-weight: 500; padding: 6px; }
+  /* bigger folders, a header whose buttons and name share one centre line */
+  body .card.glass.fd[data-wid][data-size], body .card.fd[data-wid][data-size] { padding: 10px; }
+  .fd .fd-box { width: 62px; height: 62px; border-radius: 17px; grid-template-columns: repeat(3, 14px); grid-auto-rows: 14px; gap: 4px; padding: 6px; }
+  .fd .fd-box img, .fd .fd-box .fd-ph { width: 14px; height: 14px; }
+  .fd .fd-box.fd-plus { grid-template-columns: none; grid-auto-rows: auto; padding: 0 0 3px; }
+  .fd .fd-grid > .fd-cell .fd-app > img, .fd .fd-grid > .fd-cell .fd-app > .fd-ph { width: 62px; height: 62px; }
+  .fd .fd-open { padding: 8px; gap: 6px; }
+  .fd .fd-open .fd-head { display: grid; grid-template-columns: 68px 1fr 68px; align-items: center; gap: 0; height: 34px; flex: none; }
+  .fd .fd-open .fd-head input { width: 100%; height: 34px; line-height: 34px; padding: 0 4px; box-sizing: border-box; margin: 0; }
+  .fd .fd-open .fd-head input[readonly] { background: transparent; cursor: default; }
+  .fd .fd-open .fd-head button { width: 34px; height: 34px; margin: 0; padding: 0; opacity: .75; }
+  .fd .fd-open .fd-head svg { width: 18px; height: 18px; display: block; }
+  .fd .fd-open .fd-acts { display: flex; justify-content: flex-end; }
+  .fd .fd-open.editing [data-f="fdEdit"] { opacity: 1; background: #0a84ff; color: #fff; }
+  .fd .fd-open.editing .fd-x { opacity: 1; }
+  .fd-sure-text { text-align: center; font-size: 13.5px; font-weight: 650; margin-bottom: 4px; }
+  .fd .fd-ask button.danger { background: #e0443e; color: #fff; }
+  .fd:has(.fd-ask.on) > .fd-open { display: none; }
+  /* places by card size: 2x2 = 3 x 3, 2x4 = 3 x 5, 4x2 = 5 x 3 */
+  .fd { --fc: 3; --fr: 3; }
+  .fd[data-size="2x4"] { --fr: 5; }
+  .fd[data-size="4x2"] { --fc: 5; }
+  .fd .fd-grid, .fd .fd-items { grid-template-columns: repeat(var(--fc), 1fr); grid-template-rows: none; grid-auto-rows: calc((100% - (var(--fr) - 1) * 4px) / var(--fr)); row-gap: 4px; }
+  /* the folder name keeps its box, also when it is not being edited */
+  .fd .fd-open .fd-head input { border-radius: 11px; }
+  .fd .fd-open .fd-head input[readonly] { background: transparent; box-shadow: none; }
+  .fd .fd-open .fd-head input[readonly] { user-select: none; pointer-events: none; }
+  .fd .fd-open.editing .fd-head input { background: rgba(255,255,255,.24); box-shadow: inset 0 0 0 1.5px #0a84ff; }
+  /* three rows in a 264px card leave 78px each: smaller tiles so names never touch the row below */
+  .fd:not([data-size="2x4"]) .fd-grid .fd-box, .fd:not([data-size="2x4"]) .fd-grid > .fd-cell .fd-app > img, .fd:not([data-size="2x4"]) .fd-grid > .fd-cell .fd-app > .fd-ph { width: 56px; height: 56px; border-radius: 15px; }
+  .fd:not([data-size="2x4"]) .fd-grid .fd-box:not(.fd-plus) { grid-template-columns: repeat(3, 13px); grid-auto-rows: 13px; gap: 3px; padding: 5.5px; }
+  .fd:not([data-size="2x4"]) .fd-grid .fd-box img, .fd:not([data-size="2x4"]) .fd-grid .fd-box .fd-ph { width: 13px; height: 13px; }
+  .fd-menu { position: absolute; z-index: 5; display: none; flex-direction: column; min-width: 92px; padding: 5px; border-radius: 13px; background: rgba(50,50,56,.96); box-shadow: 0 8px 24px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.12); }
+  .fd-menu.on { display: flex; }
+  .fd .fd-menu button { padding: 7px 12px; border-radius: 9px; font-size: 12.5px; text-align: left; color: #fff; }
+  .fd .fd-menu button:hover { background: rgba(255,255,255,.14); }
+  .fd .fd-menu button.danger { color: #ff6b63; }
+  .fd .fd-open .fd-head input { width: calc(100% - 20px); margin: 0 10px; }   /* air between the name box and the buttons */
+  .fd .fd-head button { outline: none; }
+  /* photo card: the picture fills the card */
+  .card.glass.phw[data-wid] { padding: 0 !important; overflow: hidden; }   /* stays position:fixed like every card */
+  .phw img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+  .phw img[hidden], .phw button[hidden] { display: none; }
+  .phw [data-ph="phAdd"] { position: absolute; inset: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 600; color: inherit; cursor: pointer; }
+  .phw svg { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .phw [data-ph="phTools"] { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; opacity: 0; transition: opacity .15s; }
+  .phw:hover [data-ph="phTools"] { opacity: 1; }
+  .phw [data-ph="phTools"] button { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: rgba(0,0,0,.55) !important; color: #fff !important; cursor: pointer; }
+  .phw [data-ph="phTools"] svg { width: 14px; height: 14px; }
+  .phw [data-ph="phBar"] { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 999px; background: rgba(0,0,0,.6); }
+  .phw [data-ph="phBar"] input { flex: 1; min-width: 0; cursor: pointer !important; }
+  .phw [data-ph="phDone"] { flex: none; padding: 4px 12px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #0a84ff !important; color: #fff !important; cursor: pointer; }
+  .phw [data-ph="phNav"] { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); display: flex; align-items: center; gap: 2px; padding: 2px 4px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font-size: 10.5px; white-space: nowrap; opacity: 0; transition: opacity .15s; }
+  .phw:hover [data-ph="phNav"] { opacity: 1; }
+  .phw [data-ph="phNav"] button { width: 22px; height: 22px; display: grid; place-items: center; color: #fff !important; cursor: pointer; }
+  .phw [data-ph="phNav"] span { color: #fff !important; }
+  .phw [data-ph="phNav"] svg { width: 13px; height: 13px; }
+  .phw [data-ph="phNav"][hidden] { display: none !important; }
+  .phw.crop img { cursor: move; }
+  .phw [hidden], .phw [data-ph="phAdd"][hidden], .phw [data-ph="phTools"][hidden], .phw [data-ph="phBar"][hidden] { display: none !important; }
+  .card.glass.phw[data-wid] { border: 0 !important; box-shadow: none !important; }
+  .card.glass.phw[data-wid]::before, .card.glass.phw[data-wid]::after { display: none !important; }
+  /* power card: lock, restart, shut down */
+  .card.glass.pwr[data-wid] { display: flex; align-items: center; justify-content: space-evenly; gap: 6px; padding: 10px; }
+  /* half-unit sizes: 60 = (128 - 8) / 2 */
+  body .card.glass.pwr[data-wid][data-size="1x0.5"] { width: 128px; height: 60px; min-height: 0; padding: 0 6px; gap: 0; flex-direction: row; }
+  body .card.glass.pwr[data-wid][data-size="0.5x1"] { width: 60px; height: 128px; min-height: 0; padding: 6px 0; gap: 0; flex-direction: column; }
+  .card.pwr[data-size] button { width: 34px; height: 34px; }
+  .card.pwr[data-size] button svg { width: 21px; height: 21px; }
+  .pwr button { width: 46px; height: 46px; flex: none; display: grid; place-items: center; border-radius: 50%; color: inherit; cursor: pointer; transition: transform .12s, background .15s; }
+  .pwr button:hover { background: rgba(142,142,147,.24); }
+  .pwr button:active { transform: scale(.88); }
+  .pwr button.ask { background: #ff453a; color: #fff; }
+  .pwr svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  /* a path entry, opened: the trail above the files */
+  .fd-path { display: none; flex: none; gap: 2px; align-items: center; overflow: hidden; white-space: nowrap; font-size: 10.5px; opacity: .8; padding: 0 4px; }
+  .fd-open.browsing .fd-path { display: flex; }
+  .fd-path button { flex: none; padding: 1px 5px; border-radius: 6px; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+  .fd-path button:hover { background: rgba(142,142,147,.24); }
+  .fd .fd-open.browsing [data-f="fdEdit"] { visibility: hidden; }
+  .fd-note { grid-column: 1 / -1; align-self: center; text-align: center; font-size: 11px; opacity: .65; }
+  #wmenu button.wm-del { width: auto; min-width: 58px; padding: 0 10px; font-size: 12px; font-weight: 700; color: #ff453a !important; white-space: nowrap; }
+  #wmenu button.wm-del.ask { background: #ff453a !important; color: #fff !important; }
+  /* a small button in the middle, not the whole card: the rest of an empty card must still drag it */
+  .phw [data-ph="phAdd"] { inset: auto; left: 50%; top: 50%; width: auto; transform: translate(-50%, -50%); padding: 10px 16px; border-radius: 16px; }
+  /* crop bar: small enough for a 1x1 card */
+  .phw [data-ph="phBar"] { left: 6px; right: 6px; bottom: 6px; gap: 6px; padding: 3px 3px 3px 9px; background: rgba(0,0,0,.55) !important; }
+  .phw [data-ph="phBar"] input[type=range] { -webkit-appearance: none; appearance: none; height: 3px; border-radius: 2px; margin: 0; }
+  .phw [data-ph="phBar"] input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4) !important; }
+  .phw [data-ph="phDone"] { padding: 2px 8px; font-size: 10px; }
+  .phw [data-ph="phTools"] { top: 6px; right: 6px; gap: 4px; }
+  .phw [data-ph="phTools"] button { width: 23px; height: 23px; }
+  .phw [data-ph="phTools"] svg { width: 12px; height: 12px; }
+  .fd-cell.fd-moving { position: relative; z-index: 5; pointer-events: none; opacity: .85; }
+  .fd-cell.fd-target { border-radius: 14px; background: rgba(127,127,140,.28); box-shadow: 0 0 0 2px rgba(10,132,255,.7); }
+  /* pressing or dragging a tile must never bring up a sideways scrollbar */
+  .fd .fd-grid, .fd .fd-items, .fd [data-f="fdList"] { overflow-x: hidden; }
+  .fd ::-webkit-scrollbar:horizontal { height: 0; }
 </style>
 <div id="snapGroups"></div>
 <div id="snapGhost"></div>
@@ -391,10 +653,37 @@
       </div>
     </div>
   </div>
+  <div class="card glass phw" data-wid="photo" data-hit style="display:none">
+    <img data-ph="phImg" alt="" hidden>
+    <button type="button" data-ph="phAdd"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg><span>選擇照片</span></button>
+    <div data-ph="phTools" hidden>
+      <button type="button" data-ph="phCrop" title="調整顯示範圍"><svg viewBox="0 0 24 24"><path d="M6 2v14a2 2 0 0 0 2 2h14M2 6h14a2 2 0 0 1 2 2v14"/></svg></button>
+      <button type="button" data-ph="phMore" title="加入照片（最多 10 張）"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button type="button" data-ph="phDel" title="移除這張照片"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>
+    </div>
+    <div data-ph="phNav" hidden><button type="button" data-ph="phPrev" title="上一張"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span data-ph="phCount" data-noi18n></span><button type="button" data-ph="phNext" title="下一張"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <div data-ph="phBar" hidden><input type="range" data-ph="phZoom" min="1" max="4" step="0.01" value="1" title="縮放"><button type="button" data-ph="phDone">完成</button></div>
+  </div>
+  <div class="card glass pwr" data-wid="power" data-hit style="display:none">
+    <button type="button" data-power="lock" title="鎖定"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></button>
+    <button type="button" data-power="restart" title="重新啟動"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5"/><path d="M17.5 2.8v4.4h-4.4"/></svg></button>
+    <button type="button" data-power="shutdown" title="關機"><svg viewBox="0 0 24 24"><path d="M12 3v8"/><path d="M7.2 6.4a8 8 0 1 0 9.6 0"/></svg></button>
+  </div>
+  <div class="card glass fd" data-wid="folders" data-hit style="display:none"><div class="fd-grid" data-f="fdGrid"></div>
+    <div class="fd-menu" data-f="fdMenu"><button type="button" data-f="fdMenuOpen">開啟</button><button type="button" class="danger" data-f="fdMenuDel">清除</button></div>
+    <div class="fd-ask" data-f="fdAsk"><button type="button" data-f="fdNewDir">新增資料夾</button><button type="button" data-f="fdNewApp">新增程式</button><button type="button" data-f="fdNewPath">新增路徑</button><button type="button" class="quiet" data-f="fdAskBack">取消</button></div>
+    <div class="fd-ask" data-f="fdSure"><div class="fd-sure-text" data-f="fdSureText" data-noi18n></div><button type="button" class="danger" data-f="fdSureYes">清除資料夾</button><button type="button" class="quiet" data-f="fdSureNo">取消</button></div>
+    <div class="fd-open" data-f="fdOpen"><div class="fd-head"><div><button type="button" data-f="fdBack" title="返回"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button></div><input data-f="fdName" maxlength="30" readonly><div class="fd-acts"><button type="button" data-f="fdEdit" title="編輯"><svg viewBox="0 0 24 24"><path d="M4 20l4-1L19 8l-3-3L5 16z"/></svg></button><button type="button" data-f="fdClear" title="清除資料夾"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div></div><div class="fd-path" data-f="fdPath" data-noi18n></div><div class="fd-items" data-f="fdItems"></div></div>
+    <div class="fd-pick" data-f="fdPick"><div class="fd-head"><input data-f="fdFind" placeholder="搜尋程式"><button type="button" data-f="fdPickBack" title="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="fd-list" data-f="fdList" data-noi18n></div><button type="button" class="fd-file" data-f="fdFile">選擇檔案…</button></div>
+  </div>
 </div>
-<script src="shared.js"></script>
+<script src="light.js"></script><script src="shared.js"></script>
 <script src="i18n.js"></script>
 <script>
+// up to six folder cards: copies of the one in the markup, made before anything looks for cards
+(() => { let last = document.querySelector('.card.phw'); for (let n = 2; n <= 10; n++) { const c = last.cloneNode(true); c.dataset.wid = 'photo' + n; c.style.display = 'none'; last.after(c); last = c; } })();
+(() => { let last = document.querySelector('.card.fd'); for (let n = 2; n <= 8; n++) { const c = last.cloneNode(true); c.dataset.wid = 'folders' + n; c.style.display = 'none'; last.after(c); last = c; } })();
+let phCount = 1; let fdCount = 1, fdCards = {};
 addEventListener('error', (e) => { if (window.dg && dg.log) dg.log('wd ERR: ' + e.message + ' @' + e.lineno); });
 addEventListener('unhandledrejection', (e) => { if (window.dg && dg.log) dg.log('wd REJ: ' + String(e.reason)); });
 if (window.dg && dg.log) dg.log('wd boot');
@@ -477,6 +766,10 @@ function applyCards(c) {
   c = c || {};
   for (const [k, sel] of [['clock', '.clock'], ['weather', '.weather'], ['perf', '.perf'], ['music', '.music'], ['calendar', '.cal'], ['todo', '.todo'], ['countdown', '.cd']]) document.querySelector(sel).style.display = c[k] === false ? 'none' : '';
   const tmEl = document.querySelector('.wtmr'); if (tmEl) tmEl.style.display = c.timer === true ? '' : 'none';
+  fdCards = c;
+  document.querySelector('.pwr').style.display = c.power === true ? '' : 'none';
+  document.querySelectorAll('.card.phw').forEach((el, i) => { el.style.display = c.photo === true && i < phCount ? '' : 'none'; });
+  document.querySelectorAll('.card.fd').forEach((el, i) => { el.style.display = c.folders === true && i < fdCount ? '' : 'none'; });
   layoutBlocks();
 }
 let wdSizes = {};
@@ -487,11 +780,14 @@ const WIDGET_SIZES = {
   perf: ['1x1', '2x1', '4x1', '2x2', '4x2'],
   calendar: ['1x1', '2x2', '2x4', '4x2'],
   todo: ['1x1', '2x1', '1x2', '2x2', '2x4', '4x2'],
-  timer: ['2x2', '2x4', '4x2'],
+  timer: ['2x2', '4x2'],
+  folders: ['2x2', '2x4', '4x2'],
+  power: ['1x0.5', '0.5x1'],
 };
+for (let n = 2; n <= 8; n++) WIDGET_SIZES['folders' + n] = WIDGET_SIZES.folders;
 const allowedSizes = (id) => WIDGET_SIZES[id] || ALL_SIZES;
 const normSize = (sz, id) => {
-  const mapped = (sz === '1x1' || sz === '2x1' || sz === '1x2' || sz === '2x2' || sz === '2x4' || sz === '4x1' || sz === '4x2') ? sz : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[sz] || '2x2');
+  const mapped = (sz === '1x0.5' || sz === '0.5x1' || sz === '1x1' || sz === '2x1' || sz === '1x2' || sz === '2x2' || sz === '2x4' || sz === '4x1' || sz === '4x2') ? sz : ({ sm: '1x1', md: '2x2', bar: '4x1', lg: '4x2' }[sz] || '2x2');
   const ok = allowedSizes(id);
   return ok.includes(mapped) ? mapped : (ok.includes('2x2') ? '2x2' : ok[0]);
 };
@@ -507,6 +803,8 @@ const WS_SVG = {
   '1x1': '<rect x="8" y="6" width="12" height="12" rx="3"/><rect x="10.4" y="8.4" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M10.4 15.2h7.2"/>',
   '2x1': '<rect x="4" y="6.5" width="20" height="11" rx="3"/><rect x="6.6" y="9" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M6.6 14.8h14.8"/>',
   '1x2': '<rect x="8" y="2.5" width="12" height="19" rx="3"/><rect x="10.4" y="5.2" width="2.8" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M10.4 13h7.2M10.4 16.2h7.2"/>',
+  '1x0.5': '<rect x="6" y="8" width="16" height="8" rx="4"/><path d="M10.5 12h.01M14 12h.01M17.5 12h.01"/>',
+  '0.5x1': '<rect x="10" y="3" width="8" height="18" rx="4"/><path d="M14 7.5h.01M14 12h.01M14 16.5h.01"/>',
   '4x1': '<rect x="2" y="7" width="24" height="10" rx="3"/><rect x="4.5" y="9.5" width="2.8" height="2.2" rx=".6" fill="currentColor" stroke="none"/><path d="M4.5 14.3h19"/>',
   '2x2': '<rect x="5" y="3" width="18" height="18" rx="3.4"/><rect x="7.8" y="5.8" width="3.2" height="2.6" rx=".7" fill="currentColor" stroke="none"/><path d="M7.8 12.2h12.4M7.8 15h12.4M7.8 17.6h7.6"/>',
   '2x4': '<rect x="6.5" y="1.5" width="15" height="21" rx="3.2"/><rect x="9" y="4.2" width="3" height="2.4" rx=".6" fill="currentColor" stroke="none"/><path d="M9 11.5h10M9 14.5h10M9 17.5h7"/>',
@@ -616,7 +914,20 @@ function openWmenuAt(card, cx, cy) {
     };
     wmenu.appendChild(b);
   }
-  const mw = ok.length * 50 + 16, mh = 54;
+  const type = card.classList.contains('phw') ? 'photo' : card.classList.contains('fd') ? 'folders' : '';
+  if (type) {
+    const sep = document.createElement('div'); sep.className = 'wm-sep';
+    const del = document.createElement('button'); del.type = 'button'; del.className = 'wm-del';
+    const label = (t) => { del.textContent = window.dgI18n ? dgI18n.tr(t) : t; };
+    label('清除');
+    del.onclick = (ev) => {
+      ev.stopPropagation(); clearTimeout(wmenuCloseT);
+      if (!del.classList.contains('ask')) { del.classList.add('ask'); label('再按一次'); if (window.dgSendHits) dgSendHits(); wmenuCloseT = setTimeout(hideWmenu, 3000); return; }
+      hideWmenu(); removeWidgetCard(type, card);
+    };
+    wmenu.append(sep, del);
+  }
+  const mw = ok.length * 50 + 16 + (type ? 74 : 0), mh = 54;
   wmenu.style.left = Math.round(Math.min(Math.max(8, innerWidth - mw - 8), Math.max(8, cx - mw / 2))) + 'px';
   const cr = card.getBoundingClientRect();
   const topY = cy < 12 ? (cr.bottom + 10) : cy;
@@ -624,6 +935,26 @@ function openWmenuAt(card, cx, cy) {
   wmenu.classList.add('show');
   syncWmenuThumb(true);
   if (window.dgSendHits) dgSendHits();
+}
+// Takes one photo or folder card off the desktop. The cards after it move down a number, taking their content,
+// place and size with them, so every other card stays where it looks like it is.
+function removeWidgetCard(type, card) {
+  const cards = [...document.querySelectorAll(type === 'photo' ? '.card.phw' : '.card.fd')];
+  const count = type === 'photo' ? phCount : fdCount, data = (el) => (type === 'photo' ? el.phData : el.fdData);
+  const i = cards.indexOf(card); if (i < 0 || !data(card)) return;
+  const map = { ...(wdLayout || {}) }, sizes = { ...wdSizes };
+  if (wdLayout) for (const el of visBlocks()) map[el.dataset.wid] = { x: Math.round(parseFloat(el.style.left) || 0), y: Math.round(parseFloat(el.style.top) || 0) };
+  for (let j = i; j < count; j++) {
+    const to = cards[j].dataset.wid, from = j + 1 < count ? cards[j + 1].dataset.wid : '';
+    data(cards[j]).set(from ? data(cards[j + 1]).get().slice() : []);
+    for (const m of [map, sizes]) { if (from && m[from]) m[to] = m[from]; else delete m[to]; }
+  }
+  if (wdLayout) { wdLayout = map; dg.cfg.set('widgetLayout', map); }
+  applySizes(sizes); dg.cfg.set('widgetSizes', sizes);
+  if (count <= 1) { fdCards = { ...fdCards, [type]: false }; dg.cfg.set('widgetCards', fdCards); }
+  else if (type === 'photo') { phCount = count - 1; dg.cfg.set('widgetPhotoCards', phCount); }
+  else { fdCount = count - 1; dg.cfg.set('widgetFolderCards', fdCount); }
+  applyCards(fdCards);
 }
 let lastWmenuAt = 0;
 function openWmenuAtSafe(card, cx, cy) {
@@ -1028,7 +1359,7 @@ if (window.dg && dg.media) {
   }
 }
 enableHitTest();
-const SNAP_GAP = 8, SNAP_DIST = 24, EDGE_PAD = 18, BLOCK_W = 264, GRP_PAD = 10;
+const SNAP_GAP = 8, SNAP_DIST = 12, EDGE_PAD = 18, BLOCK_W = 264, GRP_PAD = 10;
 const blockEls = () => [...document.querySelectorAll('.card[data-wid]')];
 const visBlocks = () => blockEls().filter((el) => getComputedStyle(el).display !== 'none');
 let wdLocked = false, wdSide = 'right', wdLayout = null, dragState = null, justDragged = false;
@@ -1090,26 +1421,106 @@ function drawSnapGroups() {
   for (let i = 0; i < list.length; i++) {
     if (seen[i]) continue;
     const q = [i]; seen[i] = true;
-    let l = list[i].l, t = list[i].t, r = list[i].r, b = list[i].b, cnt = 0;
+    const members = [];
     while (q.length) {
-      const cur = q.pop(); cnt++;
-      const a = list[cur];
-      l = Math.min(l, a.l); t = Math.min(t, a.t); r = Math.max(r, a.r); b = Math.max(b, a.b);
+      const a = list[q.pop()];
+      members.push(a);
       for (let j = 0; j < list.length; j++) {
         if (!seen[j] && adj(a, list[j])) { seen[j] = true; q.push(j); }
       }
     }
-    if (cnt >= 2) groups.push({ l: l - GRP_PAD, t: t - GRP_PAD, w: r - l + GRP_PAD * 2, h: b - t + GRP_PAD * 2 });
+    if (members.length >= 2) groups.push(members.map((m) => ({ l: Math.max(4, Math.round(m.l - GRP_PAD)), t: Math.max(4, Math.round(m.t - GRP_PAD)), r: Math.min(FULL_W - 4, Math.round(m.r + GRP_PAD)), b: Math.min(FULL_H - 4, Math.round(m.b + GRP_PAD)) })));
   }
   while (box.children.length > groups.length) box.lastChild.remove();
-  while (box.children.length < groups.length) { const d = document.createElement('div'); d.className = 'snap-grp'; d.setAttribute('data-hit', ''); box.appendChild(d); }
-  for (let i = 0; i < groups.length; i++) {
-    const g = groups[i], el = box.children[i];
-    el.style.left = Math.round(Math.max(4, g.l)) + 'px';
-    el.style.top = Math.round(Math.max(4, g.t)) + 'px';
-    el.style.width = Math.round(Math.min(FULL_W - Math.max(4, g.l) - 4, g.w)) + 'px';
-    el.style.height = Math.round(Math.min(FULL_H - Math.max(4, g.t) - 4, g.h)) + 'px';
+  while (box.children.length < groups.length) { const d = document.createElement('div'); d.className = 'snap-grp'; box.appendChild(d); }
+  for (let i = 0; i < groups.length; i++) shapeGroup(box.children[i], groups[i]);
+}
+// The panel follows the cards' outer edge (the union of their padded rects), so an empty corner stays empty.
+function shapeGroup(el, rects) {
+  // edges that nearly line up are made to line up (outwards), or the outline gets little jogs
+  for (const [k, out] of [['l', Math.min], ['t', Math.min], ['r', Math.max], ['b', Math.max]]) {
+    const sorted = [...rects].sort((p, q) => p[k] - q[k]);
+    for (let i = 0, j; i < sorted.length; i = j) {
+      for (j = i + 1; j < sorted.length && sorted[j][k] - sorted[j - 1][k] <= 18; j++);
+      const v = out(...sorted.slice(i, j).map((p) => p[k]));
+      for (let n = i; n < j; n++) sorted[n][k] = v;
+    }
   }
+  const sig = JSON.stringify(rects) + document.body.className + document.documentElement.className;
+  if (el._sig === sig) return;
+  el._sig = sig;
+  const xs = [...new Set(rects.flatMap((r) => [r.l, r.r]))].sort((p, q) => p - q), ys = [...new Set(rects.flatMap((r) => [r.t, r.b]))].sort((p, q) => p - q);
+  const nx = xs.length - 1, ny = ys.length - 1;
+  const full = (i, j) => i >= 0 && j >= 0 && i < nx && j < ny && rects.some((r) => r.l <= xs[i] && r.r >= xs[i + 1] && r.t <= ys[j] && r.b >= ys[j + 1]);
+  // boundary edges, clockwise on screen, then chained into loops (a hole comes out anticlockwise)
+  const from = new Map(), add = (x1, y1, x2, y2) => { const k = x1 + ',' + y1; if (!from.has(k)) from.set(k, []); from.get(k).push([x2, y2]); };
+  for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) {
+    if (!full(i, j)) continue;
+    const x = xs[i], X = xs[i + 1], y = ys[j], Y = ys[j + 1];
+    if (!full(i, j - 1)) add(x, y, X, y);
+    if (!full(i + 1, j)) add(X, y, X, Y);
+    if (!full(i, j + 1)) add(X, Y, x, Y);
+    if (!full(i - 1, j)) add(x, Y, x, y);
+  }
+  const ox = xs[0], oy = ys[0], W = xs[nx] - ox, H = ys[ny] - oy;
+  let d = ''; const inner = [];   // inward corners: their fillet lies outside every rectangle above
+  for (const [key, list] of from) {
+    while (list.length) {
+      const start = key.split(',').map(Number), pts = [start];
+      let p = list.pop();
+      while (p && (p[0] !== start[0] || p[1] !== start[1])) { pts.push(p); p = (from.get(p[0] + ',' + p[1]) || []).pop(); }
+      const n = pts.length, v = pts.filter((c, i) => { const a = pts[(i + n - 1) % n], b = pts[(i + 1) % n]; return !((a[0] === c[0] && c[0] === b[0]) || (a[1] === c[1] && c[1] === b[1])); });
+      v.forEach((c, i) => {
+        const a = v[(i + v.length - 1) % v.length], b = v[(i + 1) % v.length];
+        const la = Math.hypot(c[0] - a[0], c[1] - a[1]), lb = Math.hypot(b[0] - c[0], b[1] - c[1]);
+        const convex = (c[0] - a[0]) * (b[1] - c[1]) - (c[1] - a[1]) * (b[0] - c[0]) > 0;
+        const rad = Math.min(convex ? 30 : 18, la / 2, lb / 2);
+        const inX = c[0] - (c[0] - a[0]) / la * rad - ox, inY = c[1] - (c[1] - a[1]) / la * rad - oy;
+        const outX = c[0] + (b[0] - c[0]) / lb * rad - ox, outY = c[1] + (b[1] - c[1]) / lb * rad - oy;
+        if (!convex) inner.push({ x: c[0] - ox, y: c[1] - oy, ex: Math.sign(inX + outX - 2 * (c[0] - ox)), ey: Math.sign(inY + outY - 2 * (c[1] - oy)) });
+        d += (i ? 'L' : 'M') + inX + ' ' + inY + 'A' + rad + ' ' + rad + ' 0 0 ' + (convex ? 1 : 0) + ' ' + outX + ' ' + outY;
+      });
+      d += 'Z';
+    }
+  }
+  el.style.cssText = 'left:' + ox + 'px;top:' + oy + 'px;width:' + W + 'px;height:' + H + 'px;border-width:0;border-radius:0;transition:none;';
+  el.style.clipPath = 'path("' + d + '")';
+  el.textContent = '';
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), line = document.createElementNS(NS, 'path');
+  svg.setAttribute('width', W); svg.setAttribute('height', H); svg.style.cssText = 'position:absolute;left:0;top:0;pointer-events:none';
+  line.setAttribute('d', d); line.setAttribute('fill', 'none'); line.setAttribute('stroke-width', '2');
+  line.style.stroke = getComputedStyle(el).borderTopColor;
+  svg.appendChild(line); el.appendChild(svg);
+  // the window is cut to these rectangles, so the rounded inward corners need one each or they come out jagged
+  for (const c of inner) {
+    const h = document.createElement('div'); h.setAttribute('data-hit', '');
+    h.style.cssText = 'position:absolute;pointer-events:auto;left:' + Math.min(c.x - 30 * c.ex, c.x + 40 * c.ex) + 'px;top:' + Math.min(c.y - 30 * c.ey, c.y + 40 * c.ey) + 'px;width:70px;height:70px';
+    el.appendChild(h);
+  }
+  // What the window takes clicks on: the biggest rectangles inside the shape. They overlap, so the window's rounded
+  // region leaves no pinholes where cards meet, and the empty corner stays click-through.
+  const column = (i, j0, j1) => { for (let j = j0; j <= j1; j++) if (!full(i, j)) return false; return true; };
+  for (let j0 = 0; j0 < ny; j0++) for (let j1 = j0; j1 < ny; j1++) {
+    for (let i = 0; i < nx; i++) {
+      if (!column(i, j0, j1)) continue;
+      let k = i; while (column(k + 1, j0, j1)) k++;
+      let above = j0 > 0, below = j1 < ny - 1;
+      for (let c = i; c <= k; c++) { above = above && full(c, j0 - 1); below = below && full(c, j1 + 1); }
+      if (!above && !below) {
+        const h = document.createElement('div'); h.setAttribute('data-hit', '');
+        h.style.cssText = 'position:absolute;pointer-events:auto;left:' + (xs[i] - ox) + 'px;top:' + (ys[j0] - oy) + 'px;width:' + (xs[k + 1] - xs[i]) + 'px;height:' + (ys[j1 + 1] - ys[j0]) + 'px';
+        el.appendChild(h);
+      }
+      i = k;
+    }
+  }
+}
+// Cards also move without anyone asking for the panel (sizes arriving, cards switched on, a resized window): follow them.
+{
+  let queued = 0;
+  const redraw = () => { if (!queued) queued = setTimeout(() => { queued = 0; drawSnapGroups(); }, 30); };
+  const mo = new MutationObserver(redraw), ro = new ResizeObserver(redraw);
+  setTimeout(() => { document.querySelectorAll('.card[data-wid]').forEach((c) => { mo.observe(c, { attributes: true, attributeFilter: ['style', 'data-size'] }); ro.observe(c); }); redraw(); }, 0);
 }
 function blockRect(el, x, y) {
   const w = el.offsetWidth || BLOCK_W, h = el.offsetHeight || 100;
@@ -1472,4 +1883,430 @@ col.addEventListener('scroll', sendGR, { passive: true }); addEventListener('res
 setInterval(() => { if (LIVEGLASS && GLASS_ON) sendGR(); }, 160); // safety net: a card that moved without changing size
 dg.widgetsMode((m) => { setLiveGlass(m === 'backers' || m === 'clear'); sendGR(); });
 reportSize();
+
+// ---- folder card: up to 9 apps or folders, a folder holds up to 9 apps. Shortcuts only, files are never touched
+if (window.dg) document.querySelectorAll('.card.fd').forEach((card, index) => {
+  const $f = (name) => card.querySelector('[data-f="' + name + '"]');
+  const grid = $f('fdGrid'), KEY = 'widgetFolders' + (index ? index + 1 : '');
+  const fdCard = grid.closest('.card');
+  const cap = () => ({ '2x4': 15, '4x2': 15 }[fdCard.dataset.size] || 9);
+  let slots = [], doomed = -1, editing = false, cur = -1, apps = null, files = [], seq = 0;
+  const isDir = (s) => !!s && Array.isArray(s.items);
+  const icons = new Map(), wanted = new Map(), queue = [];
+  // The app reads an icon on the thread that also carries the keyboard: ask for one at a time, and only for
+  // tiles still on screen, or typing in the search box stalls behind eighty of them.
+  let fetching = false;
+  const pump = () => {
+    if (fetching) return;
+    const j = queue.shift(); if (!j) return;
+    if (!(wanted.get(j.target) || []).some((e) => e.isConnected)) { icons.delete(j.target); wanted.delete(j.target); j.done(null); return pump(); }
+    fetching = true;
+    Promise.resolve(dg.icon && dg.icon(j.target)).catch(() => null).then((src) => { j.done(src); wanted.delete(j.target); fetching = false; setTimeout(pump, 15); });
+  };
+  const fetchIcon = (target) => {
+    if (!icons.has(target)) icons.set(target, new Promise((done) => { queue.push({ target, done }); setTimeout(pump, 0); }));
+    return icons.get(target);
+  };
+  const isPath = (s) => !!s && typeof s.dir === 'string';
+  let at = '', listSeq = 0, sub = -1, doomedSub = -1;   // sub: a path entry opened from inside a folder   // the folder being looked at inside a path entry
+  const leaf = (p) => p.replace(/\\+$/, '').split('\\').pop() || p;
+  const save = () => dg.cfg.set(KEY, slots);
+  const nameOf = (n) => (window.dgI18n ? dgI18n.tr('資料夾') : '資料夾') + ' ' + n;
+  const iconOf = (it) => {
+    if (it.icon) return Promise.resolve(it.icon);
+    return fetchIcon(it.target);
+  };
+  const pic = (it) => {
+    if (isPath(it)) it = { name: it.name, target: it.dir };
+    const ph = document.createElement('div'); ph.className = 'fd-ph'; ph.textContent = (it.name || '?').slice(0, 1);
+    if (!it.icon) (wanted.get(it.target) || wanted.set(it.target, []).get(it.target)).push(ph);
+    iconOf(it).then((src) => { if (!src) return; const im = document.createElement('img'); im.src = src; im.draggable = false; ph.replaceWith(im); });
+    return ph;
+  };
+  // a tile with its own × (shown on hover; right click does the same). `sure` asks for a second click
+  const tile = (cls, box, name, open, remove, cross) => {
+    const w = document.createElement('div'); w.className = 'fd-cell';
+    const b = document.createElement('button'); b.type = 'button'; b.className = cls;
+    const n = document.createElement('div'); n.className = 'fd-name'; n.textContent = name || '\u00a0'; n.setAttribute('data-noi18n', '');
+    b.append(box, n); b.onclick = open; w.appendChild(b);
+    // right click shows a small menu (open / clear) instead of the card's size menu
+    if (remove) {
+      w.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); showMenu(e, open, remove); };
+      w.addEventListener('mouseup', (e) => { if (e.button === 2) e.stopPropagation(); });
+    }
+    if (remove && cross) { const x = document.createElement('button'); x.type = 'button'; x.className = 'fd-x'; x.textContent = '×'; x.title = '移除'; x.onclick = (e) => { e.stopPropagation(); remove(); }; w.appendChild(x); }
+    return w;
+  };
+  // drag a tile onto another to move it there (pointer events: these windows get no HTML5 drag and drop)
+  const sortable = (box, list, redraw) => {
+    const cells = () => [...box.children].filter((c) => !c.querySelector('.fd-more'));
+    let cell = null, from = -1, to = -1, x0 = 0, y0 = 0, moving = false, dropped = 0;
+    const end = (commit) => {
+      if (!cell) return;
+      cells().forEach((c) => c.classList.remove('fd-target'));
+      cell.classList.remove('fd-moving'); cell.style.transform = '';
+      const items = commit && moving && to >= 0 && to !== from ? list() : null;
+      if (moving) dropped = performance.now();
+      cell = null; moving = false;
+      if (items) { items.splice(to, 0, items.splice(from, 1)[0]); save(); redraw(); }
+    };
+    box.addEventListener('pointerdown', (e) => {
+      const c = e.target.closest('.fd-cell');
+      if (e.button !== 0 || !c || !list() || e.target.closest('.fd-x')) return;
+      e.stopPropagation();
+      from = cells().indexOf(c); if (from < 0) return;
+      cell = c; to = -1; x0 = e.clientX; y0 = e.clientY;
+    });
+    box.addEventListener('mousedown', (e) => { if (e.target.closest('.fd-cell')) { e.stopPropagation(); e.preventDefault(); } });
+    addEventListener('pointermove', (e) => {
+      if (!cell) return;
+      if (!(e.buttons & 1) || !cell.isConnected) { end(false); return; }
+      if (!moving) { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) return; moving = true; cell.classList.add('fd-moving'); try { box.setPointerCapture(e.pointerId); } catch {} }
+      cell.style.transform = 'translate(' + (e.clientX - x0) + 'px,' + (e.clientY - y0) + 'px)';
+      const all = cells(), over = document.elementFromPoint(e.clientX, e.clientY)?.closest('.fd-cell');
+      to = over ? all.indexOf(over) : -1;
+      all.forEach((c, i) => c.classList.toggle('fd-target', i === to && c !== cell));
+    });
+    addEventListener('pointerup', () => end(true));
+    addEventListener('pointercancel', () => end(false));
+    box.addEventListener('click', (e) => { if (performance.now() - dropped < 60) { e.stopPropagation(); e.preventDefault(); } }, true);   // the drop is not a click
+  };
+  let onOpen = null, onDel = null;
+  const hideMenu = () => $f('fdMenu').classList.remove('on');
+  function showMenu(e, open, remove) {
+    const m = $f('fdMenu'), c = grid.closest('.card'), b = c.getBoundingClientRect();
+    onOpen = open; onDel = remove; m.classList.add('on');
+    const k = b.width / c.offsetWidth || 1;   // the card may be scaled
+    m.style.left = Math.max(6, Math.min((e.clientX - b.left) / k, c.offsetWidth - m.offsetWidth - 6)) + 'px';
+    m.style.top = Math.max(6, Math.min((e.clientY - b.top) / k, c.offsetHeight - m.offsetHeight - 6)) + 'px';
+  }
+  $f('fdMenuOpen').onclick = () => { hideMenu(); if (onOpen) onOpen(); };
+  $f('fdMenuDel').onclick = () => { hideMenu(); if (onDel) onDel(); };
+  for (const ev of ['pointerdown', 'mousedown']) $f('fdMenu').addEventListener(ev, (e) => e.stopPropagation());
+  addEventListener('pointerdown', (e) => { if (!$f('fdMenu').contains(e.target)) hideMenu(); }, true);
+  addEventListener('blur', hideMenu);
+  const plus = (cls, title, act) => {
+    const box = document.createElement('div'); box.className = cls; box.textContent = '+';
+    const t = tile('fd-more', box, '', act); t.title = title; return t;
+  };
+  sortable(grid, () => slots, () => draw());
+  sortable($f('fdItems'), () => (isDir(slots[cur]) && !openPath() ? slots[cur].items : null), () => { drawOpen(); draw(); });
+  function draw() {
+    grid.textContent = '';
+    slots.forEach((s, i) => {
+      const remove = () => { slots.splice(i, 1); save(); draw(); };
+      if (isPath(s)) { grid.appendChild(tile('fd-app', pic({ name: s.name, target: s.dir }), s.name, () => { cur = i; sub = -1; at = s.dir; editing = false; drawOpen(); }, remove)); return; }
+      if (!isDir(s)) { grid.appendChild(tile('fd-app', pic(s), s.name, () => dg.launch(s.target), remove)); return; }
+      const box = document.createElement('div'); box.className = 'fd-box';
+      s.items.slice(0, 9).forEach((it) => box.appendChild(pic(it)));
+      grid.appendChild(tile('fd-tile', box, s.name || nameOf(i + 1), () => { cur = i; sub = -1; editing = false; drawOpen(); }, s.items.length ? () => askRemove(i) : remove));
+    });
+    if (slots.length < cap()) grid.appendChild(plus('fd-box fd-plus', '新增', () => ask(true)));
+  }
+  // a folder with apps in it asks first, from the card as well as from inside it
+  function askRemove(i) {
+    doomed = i; doomedSub = -1;
+    $f('fdSureText').textContent = (window.dgI18n ? dgI18n.tr('確定清除資料夾？') : '確定清除資料夾？') + ' ' + (slots[i].name || nameOf(i + 1));
+    $f('fdSure').classList.add('on');
+  }
+  function drawOpen() {
+    const f = slots[cur], p = openPath(); $f('fdOpen').classList.toggle('on', isDir(f) || isPath(f)); $f('fdOpen').classList.toggle('browsing', !!p);
+    if (p) { editing = false; $f('fdOpen').classList.remove('editing'); browse(p); return; }
+    if (!isDir(f)) { editing = false; return; }
+    $f('fdOpen').classList.toggle('editing', editing); $f('fdName').readOnly = !editing;
+    if (document.activeElement !== $f('fdName')) $f('fdName').value = f.name || nameOf(cur + 1);
+    const box = $f('fdItems'); box.textContent = '';
+    f.items.forEach((it, i) => box.appendChild(tile('fd-app', pic(it), it.name, () => { if (editing) return; if (isPath(it)) { sub = i; at = it.dir; drawOpen(); } else dg.launch(it.target); }, () => { f.items.splice(i, 1); save(); drawOpen(); draw(); }, editing)));
+    if (f.items.length < cap()) box.appendChild(plus('fd-ph fd-plus', '新增', () => ask(true, true)));
+  }
+  function openPath() {
+    const f = slots[cur];
+    if (isPath(f)) return f;
+    return isDir(f) && sub >= 0 && isPath(f.items[sub]) ? f.items[sub] : null;
+  }
+  // inside a path entry: what is in the real folder right now, with the way back spelled out above it
+  async function browse(f) {
+    if (!at.startsWith(f.dir)) at = f.dir;
+    const here = at, mine = ++listSeq, box = $f('fdItems'), trail = $f('fdPath');
+    $f('fdName').readOnly = true; $f('fdName').value = here === f.dir ? f.name : leaf(here);
+    trail.textContent = ''; trail.title = here;
+    if (sub >= 0) { const b = document.createElement('button'); b.type = 'button'; b.textContent = slots[cur].name || nameOf(cur + 1); b.onclick = () => { sub = -1; drawOpen(); }; trail.append(b, '›'); }
+    const step = (label, to) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { at = to; drawOpen(); }; trail.appendChild(b); };
+    step(f.name, f.dir);
+    let walk = f.dir.replace(/\\+$/, '');
+    for (const part of here.slice(f.dir.length).split('\\').filter(Boolean)) { walk += '\\' + part; trail.append('›'); step(part, walk); }
+    trail.scrollLeft = trail.scrollWidth;
+    const r = dg.folderList ? await dg.folderList(here) : null;
+    if (mine !== listSeq) return;
+    box.textContent = '';
+    const note = (text) => { const d = document.createElement('div'); d.className = 'fd-note'; d.textContent = window.dgI18n ? dgI18n.tr(text) : text; box.appendChild(d); };
+    if (!r || !r.ok) return note('讀不到這個資料夾');
+    if (!r.items.length) return note('這個資料夾是空的');
+    for (const it of r.items) box.appendChild(tile('fd-app', pic(it), it.name, () => { if (it.dir) { at = it.target; drawOpen(); } else dg.launch(it.target); }));
+    if (r.more) note('+' + r.more);
+    box.scrollTop = 0;
+  }
+  // inside a folder the same question, without "new folder"
+  let askInside = false;
+  const ask = (on, inside = false) => { if (on) { askInside = inside; $f('fdNewDir').style.display = inside ? 'none' : ''; } $f('fdAsk').classList.toggle('on', on); };
+  $f('fdAskBack').onclick = () => ask(false);
+  $f('fdNewApp').onclick = () => { ask(false); openPick(); };
+  $f('fdNewDir').onclick = () => {
+    ask(false); if (slots.length >= cap()) return;
+    let n = 1; while (slots.some((x) => x.name === nameOf(n))) n++;
+    slots.push({ name: nameOf(n), items: [] }); save(); cur = slots.length - 1; sub = -1; draw(); drawOpen();
+  };
+  $f('fdNewPath').onclick = async () => {
+    ask(false);
+    const into = askInside && isDir(slots[cur]) ? slots[cur].items : slots;
+    if (into.length >= cap() || !dg.folderDir) return;
+    const p = await dg.folderDir();
+    if (p && into.length < cap() && !into.some((x) => x.dir === p)) { into.push({ name: leaf(p), dir: p }); save(); draw(); drawOpen(); }
+  };
+  const closePick = () => $f('fdPick').classList.remove('on');
+  function put(list, dir = slots[cur]) {
+    const into = isDir(dir) ? dir.items : slots;
+    for (const it of list) {
+      if (into.length >= cap()) break;
+      if (it && it.target && !into.some((x) => x.target === it.target)) into.push({ name: it.name || it.target, target: it.target, ...(it.icon ? { icon: it.icon } : {}) });
+    }
+    save(); closePick(); drawOpen(); draw();
+  }
+  function drawList() {
+    const q = $f('fdFind').value.trim().toLowerCase(), box = $f('fdList'); box.textContent = '';
+    const row = (icon, name, title, act) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'fd-row'; b.title = title;
+      const n = document.createElement('span'); n.textContent = name; b.append(icon, n); b.onclick = act; box.appendChild(b);
+    };
+    const hits = (apps || []).filter((x) => x.name.toLowerCase().includes(q)).concat(files);
+    for (const a of hits.slice(0, 80)) row(pic(a), a.name, a.target, () => put([a]));
+  }
+  async function openPick() {
+    $f('fdPick').classList.add('on'); $f('fdFind').value = ''; files = []; drawList();
+    if (!apps && dg.folderApps) { apps = (await dg.folderApps()) || []; drawList(); }
+  }
+  // dropped shortcuts go into the open folder, or the folder they land on, or else onto the card
+  card.fdDrop = (paths, at) => {
+    const cell = at.closest('.fd-cell'), i = cell && cell.parentNode === grid ? [...grid.children].indexOf(cell) : -1;
+    put(paths.map((p) => ({ name: p.split('\\').pop().replace(/\.(lnk|exe|url|appref-ms)$/i, ''), target: p })), isDir(slots[cur]) ? slots[cur] : slots[i]);
+  };
+  $f('fdFind').oninput = async () => {
+    const q = $f('fdFind').value.trim(), at = ++seq;
+    await new Promise((r) => setTimeout(r, 120));   // wait for a pause in the typing
+    if (at !== seq) return;
+    files = []; drawList();
+    if (!q || !dg.search) return;
+    const r = await dg.search(q); if (at !== seq || !r) return;
+    files = (r.files || []).map((f) => ({ name: f.name, target: f.path })); drawList();
+  };
+  $f('fdFile').onclick = async () => { const r = dg.folderPick ? await dg.folderPick() : null; if (r && r.length) put(r); };
+  $f('fdPickBack').onclick = closePick;
+  $f('fdEdit').onclick = () => { editing = !editing; drawOpen(); };
+  const sure = (on) => $f('fdSure').classList.toggle('on', on);
+  const askClear = () => {
+    if (sub >= 0 && openPath()) {   // a path opened from a folder: only that entry goes
+      doomed = cur; doomedSub = sub;
+      $f('fdSureText').textContent = (window.dgI18n ? dgI18n.tr('確定清除路徑？') : '確定清除路徑？') + ' ' + openPath().name;
+      $f('fdSure').classList.add('on');
+    } else if (isDir(slots[cur]) || isPath(slots[cur])) askRemove(cur);
+  };
+  $f('fdClear').onclick = askClear;
+  $f('fdSureNo').onclick = () => sure(false);
+  $f('fdSureYes').onclick = () => { sure(false); if (doomedSub >= 0) { slots[doomed].items.splice(doomedSub, 1); sub = -1; } else { slots.splice(doomed, 1); cur = -1; } save(); drawOpen(); draw(); };
+  $f('fdBack').onclick = () => {
+    const f = openPath();
+    if (f && at !== f.dir) { at = at.slice(0, at.lastIndexOf('\\')); if (at.length < f.dir.length) at = f.dir; drawOpen(); return; }   // one level up first
+    if (sub >= 0) { sub = -1; drawOpen(); return; }
+    editing = false; cur = -1; drawOpen(); draw(); grid.classList.remove('back'); void grid.offsetWidth; grid.classList.add('back'); };
+  $f('fdName').oninput = () => { const f = slots[cur]; if (isDir(f)) { f.name = $f('fdName').value; save(); } };
+  // the open folder is not a handle for dragging the card, and typing in it needs the keyboard
+  for (const id of ['fdAsk', 'fdSure', 'fdOpen', 'fdPick']) for (const ev of ['pointerdown', 'mousedown']) $f(id).addEventListener(ev, (e) => e.stopPropagation());
+  const load = (v) => { slots = Array.isArray(v) ? v.filter((s) => s && (isDir(s) || isPath(s) || s.target)).slice(0, 15) : []; draw(); drawOpen(); };
+  Promise.resolve(dg.cfg.get(KEY)).then(load);
+  new MutationObserver(() => { draw(); drawOpen(); }).observe(fdCard, { attributes: true, attributeFilter: ['data-size'] });
+  setTimeout(draw, 800);   // the language arrives after the first paint
+  card.fdData = { get: () => slots, set: (v) => { slots = v; cur = -1; save(); draw(); drawOpen(); } };   // for removing a whole card
+  dg.cfg.onChange((k, v) => { if (k === 'language') setTimeout(() => { draw(); drawOpen(); }, 100); if (k === KEY && JSON.stringify(v) !== JSON.stringify(slots)) load(v); });
+});
+if (window.dg && dg.onFolderDrop) dg.onFolderDrop((o) => {
+  const at = o && document.elementFromPoint(o.x, o.y), card = at && at.closest('.card.fd');
+  if (card && card.fdDrop) card.fdDrop(o.paths || [], at);
+});
+if (window.dg) {
+  const setCount = (v) => { fdCount = Math.min(8, Math.max(1, Number(v) || 1)); applyCards(fdCards); };
+  Promise.all([dg.cfg.get('widgetFolderCards'), dg.cfg.get('widgetCards')]).then(([n, c]) => { fdCards = c || {}; setCount(n); });
+  dg.cfg.onChange((k, v) => { if (k === 'widgetFolderCards') setCount(v); });
+}
+</script>
+<script>
+{ // photo cards: each holds up to 10 pictures, each with its own crop; they take turns every 30 s
+  const MAX = 10;
+document.querySelectorAll('.card.phw').forEach((card, index) => {
+  const q = (id) => card.querySelector('[data-ph="' + id + '"]');
+  const KEY = 'widgetPhotos' + (index ? index + 1 : '');
+  const img = q('phImg'), add = q('phAdd'), tools = q('phTools'), bar = q('phBar'), zoom = q('phZoom'), nav = q('phNav'), count = q('phCount'), more = q('phMore');
+  if (!window.dg || !dg.photo) return;
+  let turned = -1000, list = [], at = 0, crop = { x: .5, y: .5, z: 1 }, drag = null, seq = 0;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  const editing = () => card.classList.contains('crop');
+  const fix = (c) => { c = c || {}; return { x: clamp(Number.isFinite(c.x) ? c.x : .5, 0, 1), y: clamp(Number.isFinite(c.y) ? c.y : .5, 0, 1), z: clamp(Number(c.z) || 1, 1, 4) }; };
+  const apply = () => { const p = (crop.x * 100) + '% ' + (crop.y * 100) + '%'; img.style.objectPosition = p; img.style.transformOrigin = p; img.style.transform = 'scale(' + crop.z + ')'; zoom.value = crop.z; };
+  const save = () => dg.cfg.set(KEY, list);
+  async function draw() {
+    at = list.length ? ((at % list.length) + list.length) % list.length : 0;
+    const it = list[at], mine = ++seq;
+    const url = it ? await dg.photo(it.path) : '';
+    if (mine !== seq) return;
+    crop = fix(it && it.crop); apply();
+    img.hidden = !url; if (url) img.src = url;
+    add.hidden = !!url; tools.hidden = editing() || !it; bar.hidden = !editing(); nav.hidden = editing() || list.length < 2;
+    count.textContent = (at + 1) + ' / ' + list.length; more.hidden = list.length >= MAX;
+  }
+  const edit = (on) => { card.classList.toggle('crop', on); if (!on && list[at]) { list[at].crop = crop; save(); } tools.hidden = on; bar.hidden = !on; nav.hidden = on || list.length < 2; };
+  async function pick() {
+    const got = await dg.photoPick(); if (!got || !got.length) return;
+    const first = list.length;
+    for (const p of got) if (list.length < MAX && !list.some((x) => x.path === p)) list.push({ path: p });
+    if (list.length === first) return;
+    at = first; save(); await draw(); edit(true);
+  }
+  card.phData = { get: () => list, set: (v) => { list = v; at = 0; card.classList.remove('crop'); save(); draw(); } };   // for removing a whole card
+  add.onclick = more.onclick = pick;
+  q('phCrop').onclick = () => edit(true);
+  q('phDone').onclick = () => edit(false);
+  q('phDel').onclick = () => { list.splice(at, 1); save(); draw(); };
+  q('phPrev').onclick = () => { at--; draw(); };
+  q('phNext').onclick = () => { at++; draw(); };
+  setInterval(() => { if (list.length > 1 && !editing() && !card.matches(':hover')) { at++; draw(); } }, 30000);
+  zoom.oninput = () => { crop.z = clamp(+zoom.value, 1, 4); apply(); };
+  card.addEventListener('wheel', (e) => {
+    if (!editing()) {   // over a picture the wheel turns to the next one; one step per notch, not one per event
+      if (list.length < 2 || !e.deltaY) return;
+      e.preventDefault();
+      if (e.timeStamp - turned < 180) return;
+      turned = e.timeStamp; at += e.deltaY > 0 ? 1 : -1; draw(); return;
+    }
+    e.preventDefault(); crop.z = clamp(crop.z * (e.deltaY < 0 ? 1.08 : 1 / 1.08), 1, 4); apply(); }, { passive: false });
+  // while cropping, a drag moves the picture, not the card
+  for (const t of ['pointerdown', 'mousedown']) card.addEventListener(t, (e) => { if (editing()) e.stopPropagation(); });
+  img.draggable = false;
+  img.addEventListener('pointerdown', (e) => { if (!editing() || e.button !== 0) return; e.preventDefault(); drag = { px: e.clientX, py: e.clientY }; img.setPointerCapture(e.pointerId); });
+  img.addEventListener('pointermove', (e) => {
+    if (!drag || !img.naturalWidth) return;
+    const bw = img.offsetWidth, bh = img.offsetHeight, k = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);
+    const ex = img.naturalWidth * k * crop.z - bw, ey = img.naturalHeight * k * crop.z - bh;   // how much of the picture hangs outside
+    if (ex > 1) crop.x = clamp(crop.x - (e.clientX - drag.px) / ex, 0, 1);
+    if (ey > 1) crop.y = clamp(crop.y - (e.clientY - drag.py) / ey, 0, 1);
+    drag = { px: e.clientX, py: e.clientY }; apply();
+  });
+  for (const t of ['pointerup', 'pointercancel']) img.addEventListener(t, () => { drag = null; });
+  const load = (v) => { list = (Array.isArray(v) ? v : []).filter((x) => x && x.path).slice(0, MAX); draw(); };
+  // the single picture saved by the first version of this card carries over
+  Promise.all([dg.cfg.get(KEY), index ? null : dg.cfg.get('widgetPhoto'), index ? null : dg.cfg.get('widgetPhotoCrop')]).then(([v, p, c]) => load(Array.isArray(v) ? v : p ? [{ path: p, crop: c }] : []));
+  if (dg.cfg.onChange) dg.cfg.onChange((k, v) => { if (k === KEY && !editing() && JSON.stringify(v) !== JSON.stringify(list)) load(v); });
+});
+}
+if (window.dg) {
+  const setPhotos = (v) => { phCount = Math.min(10, Math.max(1, Number(v) || 1)); applyCards(fdCards); };
+  Promise.all([dg.cfg.get('widgetPhotoCards'), dg.cfg.get('widgetCards')]).then(([n, c]) => { fdCards = c || {}; setPhotos(n); });
+  dg.cfg.onChange((k, v) => { if (k === 'widgetPhotoCards') setPhotos(v); });
+}
+(() => { // power card: lock at once, restart and shut down want a second click within 3 s
+  let armed = null, timer = 0;
+  const calm = () => { clearTimeout(timer); if (armed) armed.classList.remove('ask'); armed = null; };
+  document.querySelectorAll('.pwr button').forEach((b) => b.onclick = () => {
+    const what = b.dataset.power;
+    if (what === 'lock' || armed === b) { calm(); if (dg.power) dg.power(what); return; }
+    calm(); armed = b; b.classList.add('ask'); timer = setTimeout(calm, 3000);
+  });
+})();
+</script>
+<script src="liquid.js"></script>
+<style>
+  /* Liquid Glass (液態玻璃): the card shows its own copy of the wallpaper, bent at the rim as measured on iOS */
+  html body .card.lg-on[data-wid], html.t-light body .card.lg-on[data-wid] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; backdrop-filter: none !important; }
+  /* the group panel under liquid glass: a clear thin sheet, no grey slab and no shadow */
+  html body.lg-mode .snap-grp, html.t-light body.lg-mode .snap-grp { background: rgba(255,255,255,.07) !important; border-color: rgba(255,255,255,.38) !important; box-shadow: none !important; backdrop-filter: none !important; }
+  /* an opened folder on the white glass: a clear inner sheet instead of the grey slab */
+  html.t-light body .card.lg-on[data-wid] .fd-items { background: rgba(255,255,255,.34) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 0 0 1px rgba(255,255,255,.4) !important; border-color: transparent !important; }
+  html.t-light body .card.lg-on[data-wid] .fd-items .fd-ph.fd-plus { background: rgba(255,255,255,.5) !important; border: 0 !important; box-shadow: inset 0 1px 0 #fff, 0 2px 8px rgba(0,0,0,.08) !important; }
+  /* the add / confirm choices inside a folder: solid capsules, the clear glass alone left them hard to read */
+  html body .card.lg-on[data-wid] .fd-ask button:not(.danger) { background: rgba(255,255,255,.24) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 2px 8px rgba(0,0,0,.18) !important; }
+  html.t-light body .card.lg-on[data-wid] .fd-ask button:not(.danger) { background: rgba(255,255,255,.9) !important; color: #0066d6 !important; box-shadow: inset 0 1px 0 #fff, 0 3px 12px rgba(40,40,80,.16) !important; }
+  html.t-light body .card.lg-on[data-wid] .fd-ask button.quiet { background: rgba(255,255,255,.68) !important; color: #3a3a3c !important; opacity: 1 !important; padding: 8px !important; }
+  html.t-light body .card.lg-on[data-wid] .fd-ask .fd-sure-text { color: #1d1d1f !important; font-weight: 600; }
+  .lg-cv { position: absolute; left: -1px; top: -1px; z-index: -1; pointer-events: none; max-width: none; }
+  html.t-light body .card.lg-on[data-wid], html.t-light body .card.lg-on[data-wid] * { text-shadow: none !important; }
+</style>
+<script>
+(() => {
+  const L = window.Liquid; if (!L || !window.dg || !dg.wall) return;
+
+  let wanted = false, theme = '', fit = 'cover', pic = null, asking = false, stamp = 0, lit = false;
+  const cards = () => [...document.querySelectorAll('.card[data-wid]:not(.phw)')];
+  // the picture really on the desktop (none when something moves there: then the cards keep the ordinary glass)
+  const fetchPic = async () => {
+    if (asking) return; asking = true;
+    const r = await Promise.resolve(dg.wall.get()).catch(() => null);
+    const none = () => { pic = null; asking = false; sync(); };
+    live = !!r && r.still === false;
+    if (!r || !r.url || r.still === false) return none();
+    const im = new Image();
+    im.onload = () => {
+      if (!L.source(im)) return none();
+      pic = { ...r, nw: im.naturalWidth, nh: im.naturalHeight }; stamp++; asking = false; sync();
+    };
+    im.onerror = none; im.src = r.url;
+  };
+  // something moves on the desktop: a native pane under each card captures and bends it live (as the menu bar's popups do)
+  let live = false, sent = '', fast = 0;
+  const panes = (list, light) => { const k = list.length ? JSON.stringify([list, light, window.screenX, window.screenY, innerWidth, innerHeight]) : ''; if (k !== sent && dg.lgPanes) { sent = k; dg.lgPanes(list, light); } };
+  // a big card has a wide flat middle that reads thin: give it a faint body and a little frost, none for the small ones
+  const body = (w, h) => Math.max(0, Math.min(1, (Math.min(w, h) - 60) / 140));
+  const off = (card) => { card.classList.remove('lg-on'); L.drop(card); };
+  const paint = (card, light) => {
+    const w = card.offsetWidth, h = card.offsetHeight; if (!w || !h) return;
+    card.classList.add('lg-on');
+    const x = card.offsetLeft, y = card.offsetTop, dpr = window.devicePixelRatio || 1;
+    // the desktop picture in this window's coordinates, sized the way the wallpaper shows it
+    let iw = pic.dw, ih = pic.dh;
+    if (fit !== 'fill') { const k = (fit === 'contain' ? Math.min : Math.max)(pic.dw / pic.nw, pic.dh / pic.nh); iw = pic.nw * k; ih = pic.nh * k; }
+    const k = body(w, h);
+    L.under(card, [w, h, x, y, dpr, stamp, light, fit].join(), { w, h, light, blur: k * 2, veil: light ? [1, 1, 1, .16 * k] : [.09, .1, .13, .2 * k], rad: parseFloat(getComputedStyle(card).borderTopLeftRadius) || 22,
+      at: [x + pic.wx - pic.dx, y + pic.wy - pic.dy], img: [(pic.dw - iw) / 2, (pic.dh - ih) / 2, iw, ih] });
+  };
+  const sync = () => {
+    const c = document.body.classList, light = theme === 'glass-white';
+    const on = wanted && (c.contains('t-glass') || c.contains('t-glass-white')) && (live || !!pic);
+    // 液態玻璃-白 wears the white theme's dark lettering; give it back only if it was us who put it on
+    if (on && light) { if (!document.documentElement.classList.contains('t-light')) lightLook(true); lit = true; }
+    else if (lit) { lit = false; if (theme !== 'light') lightLook(false); }
+    document.body.classList.toggle('lg-mode', on);
+    const list = [];
+    for (const card of cards()) {
+      if (!on || card.style.display === 'none') off(card);
+      else if (!live) paint(card, light);
+      else {
+        card.classList.add('lg-on'); L.drop(card);
+        const r = card.getBoundingClientRect();
+        if (r.width && r.height && list.length < 48) list.push({ l: r.left, t: r.top, w: r.width, h: r.height, r: (parseFloat(getComputedStyle(card).borderTopLeftRadius) || 22) * (r.width / (card.offsetWidth || r.width)), v: (light ? .16 : .2) * body(card.offsetWidth, card.offsetHeight), b: 2 * body(card.offsetWidth, card.offsetHeight) });
+      }
+    }
+    panes(list, light);
+    if (!!list.length !== !!fast) { if (fast) { clearInterval(fast); fast = 0; } else fast = setInterval(sync, 50); }   // a dragged card takes its glass along
+  };
+  window.lgSync = sync;
+  const later = () => setTimeout(sync, 60);
+  dg.cfg.all().then((c) => { wanted = !!(c && c.liquidGlass); theme = (c && c.uiTheme) || ''; fit = (c && c.wpFit) || 'cover'; fetchPic(); });
+  dg.cfg.onChange((k, v) => {
+    if (k === 'liquidGlass') wanted = !!v; if (k === 'uiTheme') theme = v; if (k === 'wpFit') fit = v;
+    if (k === 'liquidGlass' || k === 'uiTheme' || k === 'wpFit') later();
+    if (k === 'wpActiveId' || k === 'wpEnabled' || (k === 'liquidGlass' && v)) setTimeout(fetchPic, 800);
+  });
+  if (dg.wall.onChange) dg.wall.onChange(() => setTimeout(fetchPic, 800));
+  const watch = new MutationObserver(sync);
+  cards().forEach((card) => watch.observe(card, { attributes: true, attributeFilter: ['style', 'data-size'] }));
+  watch.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(sync, 500);
+})();
 </script>

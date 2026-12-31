@@ -1,4 +1,5 @@
 // Win32 implementation of PlatformBackend (port of the koffi calls in winutil.js).
+#include <thread>
 #include "../core/internal.h"
 #include <dwmapi.h>
 #include <shlobj.h>
@@ -67,15 +68,20 @@ struct Win32Backend : PlatformBackend {
   bool leftDown() override { return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0; }   // the primary button (swapped buttons count too)
   int taskbarState() override { APPBARDATA d = Abd(); return (int)SHAppBarMessage(ABM_GETSTATE, &d); }   // bit0 auto-hide, bit1 always on top
   bool taskbarVisible() override { for (HWND h : Taskbars()) if (IsWindowVisible(h)) return true; return false; }
+  std::jthread tbThread_;
   int hideTaskbar(int prev, bool have) override {
     if (S().selftest) return have ? prev : 0;   // auto-hide (so the work area grows to the full screen) and keep the bar itself hidden
     int p = have ? prev : taskbarState();
-    if (!(taskbarState() & 1)) { APPBARDATA d = Abd(p | 1); SHAppBarMessage(ABM_SETSTATE, &d); }
-    for (HWND h : Taskbars()) ShowWindow(h, SW_HIDE);
+    // Explorer takes about half a second to answer: do not hold up start-up (and the pages loading) for it
+    tbThread_ = std::jthread([this, p] {
+      if (!(taskbarState() & 1)) { APPBARDATA d = Abd(p | 1); SHAppBarMessage(ABM_SETSTATE, &d); }
+      for (HWND h : Taskbars()) ShowWindow(h, SW_HIDE);
+    });
     return p;
   }
   void restoreTaskbar(int prev, bool have) override {
     if (S().selftest) return;
+    if (tbThread_.joinable()) tbThread_.join();   // a pending hide must not land after the restore
     int st = have ? prev : (taskbarState() & ~1);
     APPBARDATA d = Abd(st); SHAppBarMessage(ABM_SETSTATE, &d);
     for (HWND h : Taskbars()) ShowWindow(h, SW_SHOW);
@@ -167,6 +173,7 @@ struct Win32Backend : PlatformBackend {
   void keepThroughPeek(HWND h) override {
     if (!h) return;
     BOOL one = TRUE;
+    SetPropW(h, L"dg.keepPeek", (HANDLE)1);   // read by the liquid glass under this window
     DwmSetWindowAttribute(h, DWMWA_EXCLUDED_FROM_PEEK, &one, 4);
     DwmSetWindowAttribute(h, DWMWA_DISALLOW_PEEK, &one, 4);
     EnumChildWindows(h, [](HWND ch, LPARAM) -> BOOL {

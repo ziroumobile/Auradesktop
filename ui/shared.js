@@ -72,7 +72,7 @@ async function loadWall() {
 // Follow the chosen look (淺黑 / 高斯模糊 / 液態玻璃-黑 / 液態玻璃-白) on every overlay page.
 (function () {
   const isG = (t) => t === 'glass' || t === 'glass-white' || t === 'gaussian';
-  const apply = (t) => { document.body.classList.remove('t-dark', 't-glass', 't-glass-white', 't-gaussian'); document.body.classList.add(t === 'glass-white' ? 't-glass-white' : t === 'glass' ? 't-glass' : t === 'gaussian' ? 't-gaussian' : 't-dark'); if (isG(t) && !WALL) loadWall(); else repaintGlass(); };
+  const apply = (t) => { if (t === 'light' && !/island/.test(location.pathname)) lightLook(true); else lightLook(false); document.body.classList.remove('t-dark', 't-glass', 't-glass-white', 't-gaussian'); document.body.classList.add(t === 'glass-white' ? 't-glass-white' : t === 'glass' ? 't-glass' : t === 'gaussian' ? 't-gaussian' : 't-dark'); if (isG(t) && !WALL) loadWall(); else repaintGlass(); };
   const go = () => {
     apply('dark'); if (!window.dg) return;
     dg.cfg.all().then((c) => apply(c.uiTheme)); dg.cfg.onChange((k, v) => { if (k === 'uiTheme') apply(v); });
@@ -81,3 +81,4 @@ async function loadWall() {
   };
   document.body ? go() : document.addEventListener('DOMContentLoaded', go);
 })();
+

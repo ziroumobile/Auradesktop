@@ -1,3 +1,4 @@
+#include <thread>
 #include "shell.h"
 #include <algorithm>
 #include <cmath>
@@ -265,7 +266,7 @@ void Shell::applyTaskbarVisibility() {
   if (a_.cfg.getBool("hideTaskbar", true) && a_.cfg.getBool("showDock", true)) {   // no Dock -> give the Windows taskbar back
     int prev = a_.plat.hideTaskbar(have ? tp.get<int>() : 0, have);
     if (!have) { a_.cfg.setQuiet("tbPrev", prev); tp = prev; }
-    if (!S().selftest && !tbDogRunning_) { SpawnTaskbarWatchdog(GetCurrentProcessId(), tp.get<int>()); tbDogRunning_ = true; }
+    if (!S().selftest && !tbDogRunning_) { std::thread([pid = GetCurrentProcessId(), st = tp.get<int>()] { SpawnTaskbarWatchdog(pid, st); }).detach(); tbDogRunning_ = true; }
     tbHideTimer_ = a_.wm.onTick(2000, [this] {
       Timed t("hideTaskbar");
       Json cur = a_.cfg.get("tbPrev");
@@ -412,6 +413,7 @@ void Shell::quitFlagCheck() {
 
 void Shell::start() {
   SetTheShell(this); registerChannels();
+  Log::d("[boot] channels");
   a_.cfg.onChange([this](const std::string& k, const Json& v) { onCfg(k, v); });
   a_.wm.onDisplaysChanged([this] { relayoutSoon(); });
   SetWindowProcessFailedHandler([this](Window& w, int kind) { onProcessFailed(w, kind); });
@@ -427,7 +429,9 @@ void Shell::start() {
       std::to_string(d.workArea.x) + "," + std::to_string(d.workArea.y) + "," + std::to_string(d.workArea.w) + "," + std::to_string(d.workArea.h) + "," + std::to_string(d.scale);
     if (!layoutSig_.empty() && sig != layoutSig_) relayoutSoon(); layoutSig_ = sig; });
   if (!S().selftest) a_.wm.onTick(1500, [this] { quitFlagCheck(); });
+  Log::d("[boot] before taskbar");
   applyTaskbarVisibility();
+  Log::d("[boot] taskbar applied");
 }
 void Shell::stop() {
   quitting = true;

@@ -32,7 +32,7 @@ struct Item {
 };
 
 std::thread g_thread; DWORD g_threadId = 0;
-std::atomic<int> g_theme{0};                 // 0 dark, 1 glass, 2 gaussian, 3 glass-white
+std::atomic<int> g_theme{0};                 // 0 dark, 1 glass, 2 gaussian, 3 glass-white, 4 light
 HHOOK g_hook = nullptr; HWND g_win = nullptr;
 std::atomic<bool> g_active{false};           // a switch is in progress (Alt still held)
 std::vector<Item> g_items; int g_sel = 0, g_hover = -1; bool g_shown = false, g_onClose = false;
@@ -119,14 +119,14 @@ void Paint() {
     }
     rt->BeginDraw();
     // the same backgrounds as the Start panel (start.html): dark, glass, gaussian, glass-white
-    rt->Clear(theme == 3 ? Col(24 / 255.f, 26 / 255.f, 32 / 255.f, .20f) : theme == 2 ? Col(18 / 255.f, 20 / 255.f, 26 / 255.f, .46f)
+    rt->Clear(theme == 4 ? Col(243 / 255.f, 243 / 255.f, 247 / 255.f, .95f) : theme == 3 ? Col(24 / 255.f, 26 / 255.f, 32 / 255.f, .20f) : theme == 2 ? Col(18 / 255.f, 20 / 255.f, 26 / 255.f, .46f)
               : theme == 1 ? Col(34 / 255.f, 36 / 255.f, 44 / 255.f, .52f) : Col(32 / 255.f, 34 / 255.f, 40 / 255.f, .92f));
     rt->SetTextAntialiasMode(D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE);
     if (br && tf) {
-      const float s = g_scale, ink = 1.f;
+      const float s = g_scale, ink = theme == 4 ? 0.f : 1.f;
       DWORD argb = 0xFF0078D4; BOOL opaque = FALSE; DwmGetColorizationColor(&argb, &opaque);
       const auto accent = Col(((argb >> 16) & 255) / 255.f, ((argb >> 8) & 255) / 255.f, (argb & 255) / 255.f, 1.f);
-      br->SetColor(Col(1, 1, 1, theme == 0 ? 0.10f : 0.22f));
+      br->SetColor(Col(ink, ink, ink, theme == 0 || theme == 4 ? 0.10f : 0.22f));
       rt->DrawRoundedRectangle(D2D1::RoundedRect(D2D1::RectF(.5f, .5f, w - .5f, ht - .5f), 8 * s, 8 * s), br, 1);
       for (int i = 0; i < (int)g_items.size(); i++) {
         const Item& it = g_items[i];
@@ -406,7 +406,7 @@ void SetEnabled(bool on) {
   }
 }
 
-int ThemeNo(const std::string& t) { return t == "gaussian" ? 2 : t == "glass-white" ? 3 : t == "glass" ? 1 : 0; }
+int ThemeNo(const std::string& t) { return t == "light" ? 4 : t == "gaussian" ? 2 : t == "glass-white" ? 3 : t == "glass" ? 1 : 0; }
 
 void RegisterAltTab(App& app) {
   g_theme = ThemeNo(app.cfg.getStr("uiTheme", "dark"));

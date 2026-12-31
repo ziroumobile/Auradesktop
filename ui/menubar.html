@@ -51,7 +51,7 @@
   body.mb-hide-logo #logo, body.mb-hide-app #app, body.mb-hide-bat #bat, body.mb-hide-weather #wxbtn, body.mb-hide-bt #btbtn,
   body.mb-hide-ime #im1, body.mb-hide-ime #im2, body.mb-hide-media #mdbtn,
   body.mb-hide-tray #trbtn, body.mb-hide-vol #vlbtn, body.mb-hide-net #net,
-  body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn, body.mb-hide-search #srchbtn { display: none !important; }
+  body.mb-hide-snip #snipbtn, body.mb-hide-perf #perfbtn, body.mb-hide-cc #ccbtn, body.mb-hide-search #srchbtn, body.mb-hide-dnd #dndbtn { display: none !important; }
   /* control centre panel */
   #veil { position: fixed; inset: 0; display: none; } #veil.show { display: block; }
   #cc { position: fixed; top: 34px; right: 8px; width: 330px; padding: 14px; border-radius: 24px; display: none; transform-origin: top right;
@@ -85,6 +85,20 @@
   /* macOS-style right-edge Notification Center */
   #notifp { position: fixed; top: 34px; right: 10px; left: auto; width: 340px; max-height: min(600px, calc(var(--sh, 760px) - 52px)); padding: 12px; border-radius: 22px; display: none; flex-direction: column; overflow: hidden; transform-origin: right center; }
   #notifp.show { display: flex; animation: ncSlideIn .24s cubic-bezier(.18,.9,.24,1); }
+  /* a new notification, as on macOS: a banner slides in under the right end of the bar */
+  #nban, #nban.show { position: fixed; top: 34px; right: 10px; left: auto; width: 344px; box-sizing: border-box; padding: 12px 14px; border-radius: 20px; animation: none; transform: translateX(calc(100% + 24px)); transition: transform .34s cubic-bezier(.4,0,.7,.4); cursor: default; }
+  #nban.show { display: flex; gap: 11px; align-items: center; }
+  #nban.in { transform: translateX(0); transition: transform .4s cubic-bezier(.22,.9,.28,1); }
+  body.pos-bottom #nban { top: auto; bottom: 36px; } body.pos-right #nban { top: 10px; right: 46px; } body.pos-left #nban { top: 10px; }
+  body.mb-notch #nban { top: var(--nt); }
+  #nban .nb-ic { flex: none; width: 38px; height: 38px; border-radius: 9px; display: grid; place-items: center; font-size: 17px; font-weight: 700; color: #fff; text-shadow: none; }
+  #nban .nb-tx { flex: 1; min-width: 0; }
+  #nban .nb-hd { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  #nban .nb-t { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #nban .nb-when { flex: none; font-size: 11px; opacity: .55; }
+  #nban .nb-b { font-size: 12.5px; line-height: 1.35; opacity: .9; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  #nban .nb-x { position: absolute; left: -5px; top: -5px; width: 20px; height: 20px; padding: 0; border-radius: 50%; border: 1px solid rgba(255,255,255,.25); background: rgba(70,70,76,.95); color: #fff; font-size: 12px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .12s; }
+  #nban:hover .nb-x { opacity: 1; }
   @keyframes ncSlideIn { from { opacity: 0; transform: translateX(calc(100% + 22px)); } to { opacity: 1; transform: translateX(0); } }
   body.pos-bottom #notifp { top: auto; bottom: 36px; right: 10px; }
   body.pos-right #notifp { top: 10px; right: 46px; }
@@ -232,15 +246,25 @@
   #wxbtn { gap: 5px; font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; }
   #wxbtn svg { width: 17px; height: 17px; flex: none; fill: currentColor; stroke: none; }
   body.pos-left #wxbtn #wxt, body.pos-right #wxbtn #wxt { display: none; }
-  #wxp { width: 268px; }
-  .wx-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
-  .wx-city { font-size: 13px; font-weight: 650; opacity: .92; }
-  .wx-desc { font-size: 12px; opacity: .74; margin-top: 2px; }
-  .wx-temp { font-size: 36px; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; }
-  .wx-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
-  .wx-cell { padding: 8px 6px; border-radius: 12px; background: var(--tile); border: 1px solid var(--tile-line); text-align: center; }
-  .wx-cell small { display: block; font-size: 10.5px; opacity: .66; margin-bottom: 3px; }
-  .wx-cell b { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  #wxp { width: 292px; }
+  .wx-top { display: flex; justify-content: space-between; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,.16); }
+  .wx-city { display: flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 650; }
+  .wx-city svg { width: 11px; height: 11px; fill: currentColor; }
+  .wx-temp { font-size: 40px; font-weight: 300; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .wx-right { text-align: right; font-size: 12.5px; font-weight: 600; }
+  .wx-right svg { width: 26px; height: 26px; fill: currentColor; }
+  .wx-hours { display: grid; grid-template-columns: repeat(5, 1fr); text-align: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.16); font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .wx-hours:empty { display: none; }
+  .wx-hours > div { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .wx-hours svg { width: 22px; height: 22px; fill: currentColor; }
+  .wx-hours small { display: block; height: 12px; font-size: 10.5px; opacity: .6; margin-top: -5px; }
+  .wx-cities:not(:empty) { padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.16); }
+  .wx-row { display: grid; grid-template-columns: 1fr 34px 44px; align-items: center; padding: 6px 0; font-size: 13px; font-weight: 600; }
+  .wx-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wx-row span:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  .wx-row svg { width: 20px; height: 20px; fill: currentColor; }
+  .wx-add input { width: 100%; box-sizing: border-box; background: none; border: 0; outline: none; color: inherit; font: inherit; font-size: 12.5px; padding: 8px 0; user-select: text; }
+  .wx-link { padding-top: 8px; border-top: 1px solid rgba(255,255,255,.16); font-size: 13px; font-weight: 600; cursor: pointer; }
   /* macOS-style Wi-Fi panel */
   #netp { width: 308px; padding: 12px 14px 10px; border-radius: 20px; }
   .wf-hd { display: flex; align-items: center; justify-content: space-between; padding: 2px 2px 10px; }
@@ -300,7 +324,7 @@
   #srchp { width: 440px; padding: 0; border-radius: 24px; overflow: hidden; }
   .mb-sbox { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 12px 0 18px; }
   .mb-sbox svg { width: 18px; height: 18px; flex: none; fill: none; stroke: rgba(255,255,255,.68); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .mb-sbox input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: 15px "Segoe UI Variable", "Segoe UI", "Microsoft JhengHei UI", sans-serif; user-select: text; }
+  .mb-sbox input { flex: 1; min-width: 0; background: none; border: 0; outline: none; color: #fff; font: 15px "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei UI", sans-serif; user-select: text; }
   .mb-sbox input::placeholder { color: rgba(255,255,255,.46); }
   #mbSrchClose { width: 26px; height: 26px; border-radius: 50%; flex: none; background: rgba(255,255,255,.12); color: rgba(255,255,255,.85); font-size: 16px; line-height: 1; display: grid; place-items: center; cursor: pointer; transition: background .12s; }
   #mbSrchClose:hover { background: rgba(255,255,255,.22); color: #fff; }
@@ -338,6 +362,7 @@
     <div class="mi" id="btbtn" title="藍牙"><svg viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg></div>
     <div class="mi" id="net"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10.5 10.5 0 0 1 14 0M8.5 16a5.5 5.5 0 0 1 7 0"/><circle cx="12" cy="19.2" r=".9" fill="#fff"/></svg></div>
     <div class="mi" id="srchbtn" title="搜尋"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg></div>
+<div class="mi" id="dndbtn" title="勿擾模式"><svg viewBox="0 0 24 24"><path d="M21 14.6A9.4 9.4 0 0 1 9.4 3 9.4 9.4 0 1 0 21 14.6z"/></svg></div>
 <div class="mi" id="ccbtn"><svg viewBox="0 0 24 24"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg></div>
     <div class="mi" id="clk"><span id="clkt"></span></div>
     <div class="mi" id="priv"></div>
@@ -358,13 +383,14 @@
   <div id="mbSres" data-noi18n></div>
 </div>
 <div id="wxp" class="panel" data-hit>
-  <div class="wx-top"><div><div class="wx-city" id="wxCity">天氣</div><div class="wx-desc" id="wxDesc">載入中…</div></div><div class="wx-temp" id="wxTemp">--°</div></div>
-  <div class="wx-grid">
-    <div class="wx-cell"><small>體感</small><b id="wxFeel">--°</b></div>
-    <div class="wx-cell"><small>濕度</small><b id="wxHum">--%</b></div>
-    <div class="wx-cell"><small>風速</small><b id="wxWind">--</b></div>
+  <div class="wx-top">
+    <div class="wx-left"><div class="wx-city"><span id="wxCity" data-noi18n>--</span><svg id="wxLoc" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7z"/></svg></div><div class="wx-temp" id="wxTemp">--°</div></div>
+    <div class="wx-right"><svg id="wxBig" viewBox="0 0 24 24"></svg><div class="wx-desc" id="wxDesc">載入中…</div><div class="wx-hl" id="wxHL" data-noi18n></div></div>
   </div>
-  <div class="btn" id="wxRef">重新整理天氣</div>
+  <div class="wx-hours" id="wxHours"></div>
+  <div class="wx-cities" id="wxCities"></div>
+  <div class="wx-add"><input id="wxAddIn" maxlength="40" placeholder="＋ 新增城市"></div>
+  <div class="wx-link" id="wxOpen">開啟天氣</div>
 </div>
 <div id="imep" class="panel" data-hit>
   <div id="imeList" data-noi18n></div>
@@ -431,6 +457,7 @@
   </div>
   <div class="btn" id="pfTaskmgr">開啟工作管理員</div>
 </div>
+<div id="nban" class="panel" data-hit data-noi18n><div class="nb-ic" id="nbIc"></div><div class="nb-tx"><div class="nb-hd"><div class="nb-t" id="nbT"></div><div class="nb-when" id="nbWhen"></div></div><div class="nb-b" id="nbB"></div></div><button type="button" class="nb-x" id="nbX">×</button></div>
 <div id="notifp" class="panel" data-hit>
   <div class="nc-hd">
     <div class="nc-title">通知中心</div>
@@ -446,8 +473,9 @@
   <div class="btn" id="open">開啟控制介面…</div>
 </div>
 <script>window.NOWALL = true;</script>
-<script src="shared.js"></script>
+<script src="light.js"></script><script src="shared.js"></script>
 <script src="i18n.js"></script>
+<script src="liquid.js"></script>
 <script>
 enableHitTest();
 const $ = (s) => document.querySelector(s);
@@ -689,6 +717,7 @@ addEventListener('online', drawNet); addEventListener('offline', drawNet); drawN
 
 // control centre
 const SVG = {
+  moon: '<path d="M21 14.6A9.4 9.4 0 0 1 9.4 3 9.4 9.4 0 1 0 21 14.6z" style="fill:#fff;stroke:none"/>',
   wid: '<path d="M3 3h8v8H3zM13 3h8v5h-8zM13 10h8v11h-8zM3 13h8v8H3z"/>',
   dock: '<rect x="3" y="14" width="18" height="6" rx="3"/><path d="M7 9h2M11 7h2M15 9h2"/>',
   isl: '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M8 12h.01M12 12h4"/>',
@@ -697,6 +726,7 @@ const SVG = {
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
 };
 const TILES = [
+  ['dnd', '勿擾模式', 'moon'],
   ['showWidgets', '桌面小工具', 'wid'], ['showDock', 'Dock', 'dock'], ['showIsland', '靈動島', 'isl'],
   ['hideTaskbar', '隱藏工作列', 'bar'], ['dockAutoHide', 'Dock 自動隱藏', 'hide'], ['dockMagnify', '鎖定圖示大小', 'lock', true], // locked = the icons no longer swell under the pointer
 ];
@@ -704,7 +734,10 @@ let cfg = {};
 function drawTiles() {
   $('#tiles').innerHTML = TILES.map(([k, l, ic, inv]) => { const on = inv ? cfg[k] === false : !!cfg[k]; return `<div class="tile ${on ? 'on' : ''}" data-k="${k}"><div class="ic"><svg viewBox="0 0 24 24">${SVG[ic]}</svg></div><div><div class="l">${l}</div><div class="s">${on ? (inv ? '已鎖定' : '開啟') : (inv ? '可放大' : '關閉')}</div></div></div>`; }).join('');
 }
-$('#tiles').onclick = (e) => { const t = e.target.closest('.tile'); if (!t) return; const k = t.dataset.k; cfg[k] = cfg[k] === undefined && k === 'dockMagnify' ? false : !cfg[k]; dg.cfg.set(k, cfg[k]); drawTiles(); };
+// always on the bar: a solid moon, dimmed while off
+const dndMark = () => { const s = $('#dndbtn svg'); s.style.opacity = cfg.dnd ? '1' : '.45'; s.style.fill = '#fff'; s.style.stroke = 'none'; };
+$('#dndbtn').onclick = (e) => { e.stopPropagation(); cfg.dnd = !cfg.dnd; dg.cfg.set('dnd', cfg.dnd); dndMark(); drawTiles(); };
+$('#tiles').onclick = (e) => { const t = e.target.closest('.tile'); if (!t) return; const k = t.dataset.k; cfg[k] = cfg[k] === undefined && k === 'dockMagnify' ? false : !cfg[k]; dg.cfg.set(k, cfg[k]); drawTiles(); dndMark(); };
 // ---- Windows controls: volume, brightness (laptops), shortcuts into Windows panels
 const SPK = (muted, v) => muted || v === 0 ? '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="m16 9 5 6M21 9l-5 6"/>' : '<path d="M4 9v6h4l5 4V5L8 9z"/>' + (v > .5 ? '<path d="M16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/>' : '<path d="M16 9a4 4 0 0 1 0 6"/>');
 let vol = { v: 0.5, m: false }, dragging = false;
@@ -896,7 +929,7 @@ let fitObs = null, fitRaf = 0;
 const fitSoon = () => { if (!fitRaf) fitRaf = requestAnimationFrame(() => { fitRaf = 0; fitNotch(); }); };
 let wantTucked = false;
 let pendingPanel = false;
-const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show, #lmenu.show, #tmenu.show'));
+const applyTuck = () => $('#bar').classList.toggle('tucked', wantTucked && !pendingPanel && !document.querySelector('.panel.show:not(#nban), #lmenu.show, #tmenu.show'));   // a notification banner never brings the bar out
 dg.onMbTuck((on) => { wantTucked = on; applyTuck(); });
 // Original two-item menu bar indicator (#im2 中/A + #im1 繁/ENG) with macOS-style dropdown card
 const IME_LANG = { 0x0404: '繁', 0x0804: '简', 0x0c04: '繁', 0x0411: 'あ', 0x0412: '한', 0x0409: 'ENG', 0x0809: 'ENG' };
@@ -1044,8 +1077,8 @@ $('#im2').onclick = () => dg.ime.toggle('mode');
 const PANELS = { cc: ['#cc', '#ccbtn'], vol: ['#volp', '#vlbtn'], md: ['#mdp', '#mdbtn'], tray: ['#tray', '#trbtn'], priv: ['#privp', '#priv'], net: ['#netp', '#net'], bt: ['#btp', '#btbtn'], bat: ['#batpop', '#bat'], notif: ['#notifp', '#clk'], perf: ['#perfp', '#perfbtn'], wx: ['#wxp', '#wxbtn'], ime: ['#imep', '#im1'], srch: ['#srchp', '#srchbtn'] };
 let shrinkT;
 // the window is exactly as tall as the bar until a panel opens, then as tall as that panel (top gap + panel + shadow); the real height follows the content
-const PH = { cc: 560, vol: 200, md: 260, tray: 220, priv: 160, net: 240, bt: 300, bat: 185, notif: 540, perf: 320, wx: 210, ime: 280, srch: 480 };
-const PW = { cc: 330, vol: 410, md: 300, tray: 292, priv: 280, net: 316, bt: 316, bat: 272, notif: 350, perf: 288, wx: 276, ime: 272, srch: 448 };
+const PH = { cc: 560, vol: 200, md: 260, tray: 220, priv: 160, net: 240, bt: 300, bat: 185, notif: 540, perf: 320, wx: 440, ime: 280, srch: 480 };
+const PW = { cc: 330, vol: 410, md: 300, tray: 292, priv: 280, net: 316, bt: 316, bat: 272, notif: 350, perf: 288, wx: 300, ime: 272, srch: 448 };
 const mbVert = () => mbPos === 'left' || mbPos === 'right';
 const mbWant = (k) => mbVert() ? (44 + (PW[k] || 320) + 32) : (34 + (PH[k] || 400) + 44);
 function reportMb() { const k = Object.keys(PANELS).find((x) => $(PANELS[x][0]).classList.contains('show')); if (!k) return; PH[k] = $(PANELS[k][0]).offsetHeight; PW[k] = $(PANELS[k][0]).offsetWidth || PW[k]; dg.mbExpand(mbWant(k)); }
@@ -1053,6 +1086,7 @@ function reportMb() { const k = Object.keys(PANELS).find((x) => $(PANELS[x][0]).
 function closeCC() { wifiAskEnd(); if (typeof mbSrchEnd === 'function') mbSrchEnd(); hideTmenu(); hideLmenu(); pendingPanel = false; for (const [p, b] of Object.values(PANELS)) { $(p).classList.remove('show'); $(b).classList.remove('on'); } $('#veil').classList.remove('show'); applyTuck(); clearTimeout(shrinkT); shrinkT = setTimeout(() => { if (!document.querySelector('.panel.show') && !$('#lmenu').classList.contains('show')) dg.mbExpand(false); }, 300); }
 function openPanel(k, onOpen) {
   const [p, b] = PANELS[k], el = $(p), was = el.classList.contains('show'); closeCC(); if (was) return;
+  nbanDrop();
   clearTimeout(shrinkT); dg.mbExpand(mbWant(k)); pendingPanel = true;
   const r = $(b).getBoundingClientRect();
   el.style.left = ''; el.style.right = ''; el.style.top = ''; el.style.bottom = '';
@@ -1318,12 +1352,12 @@ function wifiMenu(e, n) {
 }
 // ---- Menu bar Weather (reuses native weather cache)
 function wxSvgPath(code) {
-  if (code === 0) return '<circle cx="12" cy="12" r="4.8"/><path d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
-  if (code >= 95) return '<path d="M7.2 15.8h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.8z"/><path d="M12.8 15.5 10.4 19.6h2.2l-1.2 3.2 3.8-4.7h-2.3l1.1-2.6z"/>';
-  if (code >= 71 && code <= 77) return '<path d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><circle cx="8.8" cy="18.8" r="1.1"/><circle cx="12.2" cy="20" r="1.1"/><circle cx="15.5" cy="18.8" r="1.1"/>';
-  if (code >= 51 && code <= 86) return '<path d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><path d="M9 17.4 8 20.6M12.4 17.4l-1 3.2M15.8 17.4l-1 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
-  if (code === 1 || code === 2) return '<circle cx="15.8" cy="8.2" r="3.4" opacity=".92"/><path d="M7.2 18.5h9.2a4 4 0 0 0 .7-7.93 5.3 5.3 0 0 0-10.2-.9A4.4 4.4 0 0 0 7.2 18.5z"/>';
-  return '<path d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/>';
+  if (code === 0) return '<circle class="wx-sun" cx="12" cy="12" r="4.8"/><path class="wx-sun" d="M12 2.2v2.4M12 19.4v2.4M2.2 12h2.4M19.4 12h2.4M5.1 5.1l1.7 1.7M17.2 17.2l1.7 1.7M18.9 5.1l-1.7 1.7M6.8 17.2l-1.7 1.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>';
+  if (code >= 95) return '<path class="wx-cloud" d="M7.2 15.8h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.8z"/><path class="wx-bolt" d="M12.8 15.5 10.4 19.6h2.2l-1.2 3.2 3.8-4.7h-2.3l1.1-2.6z"/>';
+  if (code >= 71 && code <= 77) return '<path class="wx-cloud" d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><circle class="wx-drop" cx="8.8" cy="18.8" r="1.1"/><circle class="wx-drop" cx="12.2" cy="20" r="1.1"/><circle class="wx-drop" cx="15.5" cy="18.8" r="1.1"/>';
+  if (code >= 51 && code <= 86) return '<path class="wx-cloud" d="M7.2 15.6h9.6a3.9 3.9 0 0 0 .7-7.73 5.2 5.2 0 0 0-10.1-1A4.2 4.2 0 0 0 7.2 15.6z"/><path class="wx-drop" d="M9 17.4 8 20.6M12.4 17.4l-1 3.2M15.8 17.4l-1 3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>';
+  if (code === 1 || code === 2) return '<circle class="wx-sun" cx="15.8" cy="8.2" r="3.4" opacity=".92"/><path class="wx-cloud" d="M7.2 18.5h9.2a4 4 0 0 0 .7-7.93 5.3 5.3 0 0 0-10.2-.9A4.4 4.4 0 0 0 7.2 18.5z"/>';
+  return '<path class="wx-cloud" d="M7.5 18.5h9.2a4.3 4.3 0 0 0 .8-8.52A5.8 5.8 0 0 0 6.3 8.9 4.6 4.6 0 0 0 7.5 18.5z"/>';
 }
 function wxCodeText(code) {
   if (code === 0) return '晴朗';
@@ -1345,14 +1379,11 @@ function paintWeather(w, save) {
   $('#wxt').textContent = t + '°C';
   $('#wxic').innerHTML = wxSvgPath(Number(w.code));
   $('#wxbtn').title = (w.city ? w.city + ' · ' : '') + wxCodeText(Number(w.code)) + ' ' + t + '°C';
-  $('#wxCity').textContent = w.city || '目前位置';
-  $('#wxDesc').textContent = w.desc || wxCodeText(Number(w.code));
+  $('#wxCity').textContent = w.city || '--';
+  $('#wxLoc').style.display = cfg.widgetWeatherCity ? 'none' : '';   // the arrow: this is where you are
+  $('#wxDesc').textContent = wxCodeText(Number(w.code));
+  $('#wxBig').innerHTML = wxSvgPath(Number(w.code));
   $('#wxTemp').textContent = t + '°';
-  const feelVal = w.feels != null ? w.feels : w.feel;
-  const humVal = w.humidity != null ? w.humidity : w.hum;
-  $('#wxFeel').textContent = (feelVal != null ? Math.round(Number(feelVal)) : t) + '°';
-  $('#wxHum').textContent = (humVal != null ? Math.round(Number(humVal)) : '--') + '%';
-  $('#wxWind').textContent = (w.wind != null ? Math.round(Number(w.wind)) + ' km/h' : '--');
 }
 try { const cached = JSON.parse(localStorage.getItem('dgLastWeather') || 'null'); if (cached && cached.temp != null) paintWeather(cached, false); } catch {}
 async function pollWeather(force) {
@@ -1366,8 +1397,70 @@ async function pollWeather(force) {
   const ms = delays[Math.min(wxRetryN++, delays.length - 1)];
   wxRetryT = setTimeout(() => pollWeather(false), ms);
 }
-$('#wxbtn').onclick = () => openPanel('wx', () => { if (lastWx) paintWeather(lastWx, false); pollWeather(false); });
-$('#wxRef').onclick = () => pollWeather(true);
+// hourly forecast, today's high / low and sunrise / sunset, plus the cities the user added (all from Open-Meteo)
+const wxCache = new Map();
+async function wxGet(url) {
+  const c = wxCache.get(url);
+  if (c && Date.now() - c.at < 10 * 60 * 1000) return c.v;
+  const v = await (await fetch(url)).json();
+  wxCache.set(url, { at: Date.now(), v });
+  return v;
+}
+const WX_SUN = (up) => '<path class="wx-sun" d="M6.5 17a5.5 5.5 0 0 1 11 0z"/><path d="M2.5 17.8h19M6 21h12M12 3v6M' + (up ? '9.2 5.8 12 3l2.8 2.8' : '9.2 6.2 12 9l2.8-2.8') + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>';
+const wxEl = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+const wxSvg = (body) => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.innerHTML = body; return s; };
+async function wxForecast() {
+  if (!lastWx || lastWx.lat == null) return;
+  try {
+    const j = await wxGet('https://api.open-meteo.com/v1/forecast?latitude=' + lastWx.lat + '&longitude=' + lastWx.lon + '&hourly=temperature_2m,weather_code,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset&forecast_days=2&timeformat=unixtime&timezone=auto');
+    const off = j.utc_offset_seconds || 0, at = (s) => new Date((s + off) * 1000).toISOString(), now = Date.now() / 1000;
+    $('#wxHL').textContent = 'H:' + Math.round(j.daily.temperature_2m_max[0]) + '° L:' + Math.round(j.daily.temperature_2m_min[0]) + '°';
+    const list = [];
+    j.hourly.time.forEach((s, i) => { if (s > now) list.push({ s, head: at(s).slice(11, 13), code: j.hourly.weather_code[i], rain: j.hourly.precipitation_probability[i], foot: Math.round(j.hourly.temperature_2m[i]) + '°' }); });
+    for (const [key, up, label] of [['sunrise', true, '日出'], ['sunset', false, '日落']]) for (const s of j.daily[key]) if (s > now) list.push({ s, head: at(s).slice(11, 16), sun: up, foot: label });
+    list.sort((x, y) => x.s - y.s);
+    const box = $('#wxHours'); box.textContent = '';
+    for (const h of list.slice(0, 5)) {
+      const col = wxEl('div');
+      col.append(wxEl('span', h.head), wxSvg(h.sun === undefined ? wxSvgPath(h.code) : WX_SUN(h.sun)), wxEl('small', h.rain >= 10 ? h.rain + '%' : ''), wxEl('span', h.foot));
+      box.appendChild(col);
+    }
+  } catch {}
+}
+let wxCityList = [];
+async function wxDrawCities() {
+  const rows = [];
+  for (const name of wxCityList) {
+    const row = wxEl('div'); row.className = 'wx-row'; row.title = '右鍵移除';
+    const n = wxEl('span', name); n.setAttribute('data-noi18n', '');
+    let icon = wxEl('span'), temp = wxEl('span', '—');
+    try {
+      const g = await wxGet('https://geocoding-api.open-meteo.com/v1/search?count=1&language=zh&name=' + encodeURIComponent(name));
+      const loc = g.results[0];
+      const w = await wxGet('https://api.open-meteo.com/v1/forecast?latitude=' + loc.latitude + '&longitude=' + loc.longitude + '&current=temperature_2m,weather_code');
+      icon = wxSvg(wxSvgPath(w.current.weather_code)); temp.textContent = Math.round(w.current.temperature_2m) + '°';
+    } catch {}
+    row.append(n, icon, temp);
+    row.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); wxCityList = wxCityList.filter((c) => c !== name); dg.cfg.set('wxPanelCities', wxCityList); wxDrawCities(); };
+    rows.push(row);
+  }
+  $('#wxCities').replaceChildren(...rows);
+}
+$('#wxAddIn').onfocus = () => { if (dg.mbFocus) dg.mbFocus(true); };
+$('#wxAddIn').onpointerdown = () => { if (dg.mbFocus) dg.mbFocus(true); };
+$('#wxAddIn').onkeydown = (e) => {
+  const v = e.target.value.trim();
+  if (e.key !== 'Enter' || e.isComposing || !v) return;
+  e.target.value = '';
+  if (!wxCityList.includes(v)) wxCityList = [...wxCityList, v].slice(-4);
+  dg.cfg.set('wxPanelCities', wxCityList); wxDrawCities();
+};
+$('#wxOpen').onclick = () => { closeCC(); if (dg.launch) dg.launch('https://www.msn.com/weather'); };
+$('#wxbtn').onclick = () => openPanel('wx', async () => {
+  if (lastWx) paintWeather(lastWx, false);
+  const v = await dg.cfg.get('wxPanelCities'); wxCityList = Array.isArray(v) ? v.slice(0, 4) : [];
+  wxDrawCities(); await pollWeather(false); wxForecast();
+});
 pollWeather(false);
 setInterval(() => pollWeather(false), 5 * 60 * 1000);
 
@@ -1646,26 +1739,27 @@ function sendGR() { if (grRaf) return; grRaf = requestAnimationFrame(() => { grR
 function _sendGR() {
   let bar = null, panel = null;
   if (document.body.classList.contains('t-glass') || document.body.classList.contains('t-glass-white') || document.body.classList.contains('t-gaussian')) {
-    if (!$('#bar').classList.contains('tucked')) {
+    if (!$('#bar').classList.contains('tucked') && !document.body.classList.contains('lg-mode')) {
       const b = $('#bar');   // where it will rest, not where the slide is now: the blur is there as the bar arrives, not after
       if (b.offsetWidth > 0 && b.offsetHeight > 0) bar = { l: b.offsetLeft, t: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight, r: 0 };
     }
-    const p = document.querySelector('.panel.show, #lmenu.show'); if (p && p.offsetWidth > 0 && p.offsetHeight > 0) panel = { l: p.offsetLeft, t: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight, r: parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0 };
+    const p = document.body.classList.contains('lg-mode') ? null : document.querySelector('.panel.show, #lmenu.show'); if (p && p.offsetWidth > 0 && p.offsetHeight > 0) panel = { l: p.offsetLeft, t: p.offsetTop, w: p.offsetWidth, h: p.offsetHeight, r: parseFloat(getComputedStyle(p).borderTopLeftRadius) || 0 };
   }
   const k = JSON.stringify([bar, panel]); if (k !== lastGR) { lastGR = k; dg.glassRects({ bar, panel }); }
 }
+new MutationObserver(applyTuck).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });   // any card or menu closing puts the bar away again
 new MutationObserver(sendGR).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
 for (const ev of ['animationend', 'animationcancel', 'transitionend', 'resize']) addEventListener(ev, sendGR, true);
 sendGR();
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCC(); });
 function applyMbItems(m) {
   m = m || {};
-  for (const k of ['logo', 'app', 'weather', 'bt', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'search', 'cc']) {
+  for (const k of ['logo', 'app', 'weather', 'bt', 'bat', 'ime', 'media', 'tray', 'vol', 'net', 'perf', 'snip', 'search', 'dnd', 'cc']) {
     document.body.classList.toggle('mb-hide-' + k, m[k] === false);
   }
   fitSoon(); // the pin limit and the notch layout depend on which items are on
 }
-const DEFAULT_MB_ORDER = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'cc'];
+const DEFAULT_MB_ORDER = ['search', 'weather', 'bat', 'perf', 'snip', 'ime', 'media', 'tray', 'vol', 'bt', 'net', 'dnd', 'cc'];
 function applyMbOrder(order) {
   const grp = $('#rgrp'), clk = $('#clk');
   if (!grp || !clk) return;
@@ -1681,6 +1775,7 @@ function applyMbOrder(order) {
     perf: ['#perfbtn'],
     snip: ['#snipbtn'],
     search: ['#srchbtn'],
+    dnd: ['#dndbtn'],
     cc: ['#ccbtn']
   };
   const list = Array.isArray(order) ? order.filter((k) => map[k]) : []; if (!list.includes('search')) list.unshift('search');
@@ -1757,7 +1852,7 @@ fitObs = new MutationObserver(fitSoon);
 fitObs.observe($('#bar'), { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
 addEventListener('resize', fitSoon);
 dg.cfg.onChange((k, v) => {
-  cfg[k] = v;
+  cfg[k] = v; if (k === 'dnd') dndMark();
   if (k === 'menubarClear') document.body.classList.toggle('clear', v !== false);
   else if (k === 'menubarPos') applyMbPos(v);
   else if (k === 'menubarItems') { applyMbItems(v); closeCC(); }
@@ -1769,5 +1864,49 @@ dg.cfg.onChange((k, v) => {
   if (k === 'islandNotch' || k === 'showIsland' || k === 'islandSize' || k === 'islandWidth') applyNotch();
   if ($('#cc').classList.contains('show')) drawTiles();
 });
-dg.cfg.all().then((c) => { cfg = c; document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); drawImeBtn(); });
+dg.cfg.all().then((c) => { cfg = c; dndMark(); document.body.classList.toggle('clear', c.menubarClear !== false); applyMbPos(c.menubarPos); applyMbItems(c.menubarItems); applyMbOrder(c.menubarOrder); applyMbPins(c.menubarPins); clockFmt = c.menubarClockFmt || 'default'; restartClock(); drawImeBtn(); });
+
+// ---------------- notification banners (from the notifications we read ourselves); none while do-not-disturb is on
+let nbanDrop = () => {};
+(() => {
+  if (!window.dg || !dg.notifList) return;
+  const el = $('#nban'), seen = new Set(), queue = [];
+  let ready = false, busy = false, t = 0, out = 0;
+  const hits = () => { if (window.dgSendHits) setTimeout(dgSendHits, 380); };
+  const busyElsewhere = () => [...document.querySelectorAll('.panel.show')].some((p) => p !== el) || $('#lmenu').classList.contains('show') || $('#tmenu').classList.contains('show');
+  const gone = () => { el.classList.remove('show', 'in'); busy = false; hits(); if (!busyElsewhere()) dg.mbExpand(false); setTimeout(next, 250); };
+  const hide = () => { clearTimeout(t); el.classList.remove('in'); clearTimeout(out); out = setTimeout(gone, 360); };
+  const next = () => {
+    if (busy || cfg.dnd || !queue.length || busyElsewhere()) return;
+    const n = queue.shift(); busy = true;
+    const app = String(n.app || '');
+    $('#nbIc').textContent = app.trim().charAt(0).toUpperCase() || '•';
+    // the letter tile stands in until the program's own icon arrives (or when there is none)
+    const ic = $('#nbIc'); ic.dataset.app = n.appId || '';
+    if (dg.notifIcon && n.appId) dg.notifIcon(n.appId).then((u) => { if (u && ic.dataset.app === n.appId) { ic.textContent = ''; ic.style.background = `center / contain no-repeat url("${u}")`; } }).catch(() => {});
+    $('#nbIc').style.background = `hsl(${[...app].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 210)} 62% 50%)`;
+    $('#nbT').textContent = n.title || app; $('#nbB').textContent = n.body || ''; $('#nbWhen').textContent = '現在'; el.title = app;
+    dg.mbExpand(200); el.classList.add('show');
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    hits(); t = setTimeout(hide, 5000);
+  };
+  // a panel is about to open: the banner steps aside at once
+  nbanDrop = () => { if (!busy) return; clearTimeout(t); clearTimeout(out); el.classList.remove('show', 'in'); busy = false; };
+  el.addEventListener('mouseenter', () => clearTimeout(t));
+  el.addEventListener('mouseleave', () => { if (busy && el.classList.contains('in')) t = setTimeout(hide, 2500); });
+  el.addEventListener('click', (e) => { e.stopPropagation(); hide(); });
+  const poll = async () => {
+    let list; try { list = await dg.notifList(); } catch { return; }
+    if (!Array.isArray(list)) return;
+    for (const n of list.slice().sort((a, b) => a.timeMs - b.timeMs)) {
+      if (seen.has(n.id)) continue;
+      seen.add(n.id);
+      // what was already there at start, or arrived while silenced, never pops up later
+      if (ready && !cfg.dnd && Date.now() - n.timeMs < 60000) { queue.push(n); if (queue.length > 3) queue.shift(); }
+    }
+    ready = true; next();
+  };
+  dg.cfg.onChange((k, v) => { if (k === 'dnd' && v) { queue.length = 0; if (busy) hide(); } });
+  poll(); setInterval(poll, 3000);
+})();
 </script>

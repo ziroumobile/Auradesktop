@@ -22,6 +22,7 @@
 <body>
 <video id="vidA" class="vp" autoplay loop playsinline preload="auto"></video>
 <video id="vidB" class="vp" autoplay loop playsinline preload="auto"></video>
+<img id="pic" class="vp" alt="">
 <div id="dim" style="position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:99"></div>
 <script>
 (() => {
@@ -66,6 +67,7 @@
     applyEl(active, false);
     if (standby) {
       standby.muted = true;
+      document.getElementById('pic').style.objectFit = (state.fit === 'contain' || state.fit === 'fill') ? state.fit : 'cover';
       standby.style.objectFit = (state.fit === 'contain' || state.fit === 'fill') ? state.fit : 'cover';
     }
   }
@@ -110,6 +112,17 @@
       if ('fit' in opts && typeof opts.fit === 'string') state.fit = opts.fit;
     }
     const seq = ++swapSeq;
+    const pic = document.getElementById('pic');
+    pic.style.objectFit = (state.fit === 'contain' || state.fit === 'fill') ? state.fit : 'cover';
+    if (/\.(jpe?g|png|bmp|webp|gif)(\?|$)/i.test(src)) {   // a photo: shown in <img>, both videos let go
+      pic.onload = () => {
+        if (seq !== swapSeq) return;
+        pic.style.zIndex = '3'; pic.classList.add('show');
+        for (const v of [vidA, vidB]) { v.classList.remove('show'); try { v.pause(); } catch {} v.removeAttribute('src'); try { v.load(); } catch {} }
+      };
+      pic.src = src;
+      return;
+    }
     const prev = active;
     const next = standby;
 
@@ -117,6 +130,7 @@
       if (seq !== swapSeq) return;
       next.removeEventListener('loadeddata', finish);
       next.removeEventListener('canplay', finish);
+      pic.classList.remove('show'); pic.removeAttribute('src');
       active = next;
       standby = prev;
       applyEl(active, false);
