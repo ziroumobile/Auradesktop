@@ -2,7 +2,7 @@
 
 # Auradesktop
 
-[English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文** · [日本語](README.ja.md)
+[English](README.md) · [繁體中文](README.zh-TW.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 **给 Windows 的 macOS 风格桌面：菜单栏、灵动岛、Dock、开始面板、搜索、小组件、动态壁纸与音乐播放器。**
 

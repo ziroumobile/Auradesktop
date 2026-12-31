@@ -2,7 +2,7 @@
 
 # Auradesktop
 
-**English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+**English** · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 **A macOS-style desktop for Windows: Menu Bar, Dynamic Island, Dock, Start panel, Search, Widgets, Live wallpaper and a music Player.**
 

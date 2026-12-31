@@ -2,7 +2,7 @@
 
 # Auradesktop
 
-[English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語**
+[English](README.md) · [繁體中文](README.zh-TW.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md)
 
 **Windows 向けの macOS 風デスクトップ：メニューバー、Dynamic Island、Dock、スタートパネル、検索、ウィジェット、ライブ壁紙、音楽プレーヤー。**
 
